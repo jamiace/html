@@ -14,3 +14,11 @@
 * 建築、道路、高架橋：[Overture Maps Foundation](https://overturemaps.org) release 2026-11-18.0。© OpenStreetMap contributors · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)；建築另含 Shi et al. (2023) East Asian building data（doi:10.5281/zenodo.8174931，CC BY 4.0）
 * 地形：AWS Terrain Tiles（Mapzen；USGS SRTM／GMTED2010、NOAA ETOPO1、EU-DEM／Copernicus）
 * 淡江大橋：依公開資料（維基百科、Zaha Hadid Architects）的尺寸自行建模，未使用第三方模型
+* 海岸線、河岸、防波堤、碼頭（第 45.27 版）：Overture Maps base 主題（land、water、infrastructure），同上 © OpenStreetMap contributors · ODbL 1.0
+* 淡江大橋的平面線形（第 45.27 版）：OpenStreetMap 的「淡江大橋」車道中線與自行車道線（經 Overture Maps，ODbL）
+* 關渡大橋（第 45.27 版）：依公開資料的尺寸自行建模（中路式五孔連續鋼繫拱橋，跨徑 44＋143＋165＋143＋44 m、寬 19 m、紅色拋物線拱，1983 年通車），位置照 OpenStreetMap 的「關渡大橋」路段。資料來源：[Wikipedia: Guandu Bridge](https://en.wikipedia.org/wiki/Guandu_Bridge)、[Structurae: Guandu Bridge](https://structurae.net/structures/guandu-bridge)、[新北市觀光旅遊網](https://newtaipei.travel/en/Attractions/Detail/402160)。未使用第三方模型
+* 淡水漁人碼頭情人橋、漁港小燈塔（第 45.27 版）：位置照 OpenStreetMap 的「情人橋」橋面與漁人碼頭防波堤，外形為簡化的自行建模（白色人行斜張橋，2003 年 2 月 14 日啟用；[Wikipedia: Tamsui Lover's Bridge](https://en.wikipedia.org/wiki/Tamsui_Lover%27s_Bridge)）
+
+## 反鋸齒（第 45.27 版）
+
+時間性反鋸齒照 AMD FidelityFX Super Resolution 2 公開的原理自行實作；銳化是 AMD FidelityFX FSR 1 的 RCAS（Robust Contrast Adaptive Sharpening）演算法移植成 WebGL。© Advanced Micro Devices, Inc. · [MIT License](https://github.com/GPUOpen-Effects/FidelityFX-FSR/blob/master/license.txt)
