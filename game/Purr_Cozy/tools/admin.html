@@ -155,7 +155,8 @@ i.cd-p{background:var(--card);border:3px solid var(--ink)}i.cd-a{background:var(
    <label>年級帶 <select id="f-grade"><option value="">全部</option><option value="e">國小</option><option value="j">國中</option><option value="s1">高一</option><option value="s2">高二</option><option value="s3">高三</option></select></label>
    <label>版本 <select id="f-app"><option value="">全部</option></select></label>
    <label>帳號 <select id="f-acct"><option value="">全部帳號</option></select></label>
-   <label>玩家 <select id="f-who"><option value="all">全部（真人與測試帳號）</option><option value="real">真實玩家</option><option value="test">測試帳號</option></select></label>
+   <label>玩家 <select id="f-who"><option value="all">全部（真人與測試帳號）</option><option value="real" selected>真實玩家</option><option value="test">測試帳號</option></select></label>
+   <label title="玩家帳號的「群組」欄位；先到玩家帳號頁按「讀取玩家」">批次 <select id="f-cohort"><option value="">全部批次</option></select></label>
    <label>單字最少作答數 <input type="number" id="f-min" value="20" min="1" style="width:70px"></label>
    <button id="btn-apply" class="primary">套用</button>
   </div>
@@ -167,7 +168,7 @@ i.cd-p{background:var(--card);border:3px solid var(--ink)}i.cd-a{background:var(
    </div>
    <div class="page hidden" data-page="oprep">
     <section><h2>營運報告</h2><p class="why">每天或每週一份：先看這一天／這一週整體發生了什麼、哪裡要處理、接下來要觀察或調整什麼，細節再到各分頁看。報告用這個後台已經讀到的資料即時算出來（學習紀錄、使用行為、問題回報，每週報告另外讀該週的挑戰賽），不會另外存檔。</p>
-     <div class="row"><label>報告 <select id="op-mode"><option value="day">每日</option><option value="week">每週（週一起）</option></select></label><button id="op-prev" aria-label="上一期">◀</button><input type="date" id="op-day" aria-label="日期"><button id="op-next" aria-label="下一期">▶</button><label>對象 <select id="op-who"><option value="all">全部（真人與測試帳號）</option><option value="real">真實玩家</option><option value="test">測試帳號</option></select></label><button id="op-copy">複製成文字</button><button id="op-dl">下載文字檔</button><span class="muted" id="op-msg"></span></div>
+     <div class="row"><label>報告 <select id="op-mode"><option value="day">每日</option><option value="week">每週（週一起）</option></select></label><button id="op-prev" aria-label="上一期">◀</button><input type="date" id="op-day" aria-label="日期"><button id="op-next" aria-label="下一期">▶</button><label>對象 <select id="op-who"><option value="all">全部（真人與測試帳號）</option><option value="real" selected>真實玩家</option><option value="test">測試帳號</option></select></label><button id="op-copy">複製成文字</button><button id="op-dl">下載文字檔</button><span class="muted" id="op-msg"></span></div>
      <div id="op-src" class="row" style="margin-top:8px"></div></section>
     <div id="op-out"></div>
    </div>
@@ -235,13 +236,14 @@ i.cd-p{background:var(--card);border:3px solid var(--ink)}i.cd-a{background:var(
  </section></div>
 <div class="sub" data-sub="s-kinds"><section id="s-kinds"><h2>哪個入口學得最好</h2><p class="why">每個學習入口的答題量、答對率、完成率，以及「下次再遇到同一個字時答對率」（記得住的程度）。</p><div class="tbl"><table id="t-kinds"></table></div></section></div>
 <div class="sub" data-sub="s-drop"><section id="s-drop"><h2>在哪裡放棄</h2><p class="why">沒有完成的回合停在哪一步（複習第幾張、測驗第幾題、什麼題型），以及怎麼離開的（改做別的學習、直接關掉遊戲、放著太久）。集中在某一步或某種題型，就代表那裡太難、太長或卡住。舊紀錄沒有記位置，改顯示「答完幾題後」。</p><div class="grid2"><div class="chart"><canvas id="c-drop"></canvas></div><div class="tbl"><table id="t-drop"></table></div></div><h3 style="margin-top:16px">放棄時正在作答的題型</h3><p class="why">離開率＝未作答就離開的題次 ÷（已作答題次＋未作答就離開的題次），只採用可追蹤的紀錄。</p><p class="note hidden" id="dropq-need"></p><div class="tbl"><table id="t-dropq"></table></div></section></div>
-<div class="sub" data-sub="s-retain"><section id="s-retain"><h2>留存與習慣</h2><p class="why">選取期間內第一次學習的玩家，再用完整紀錄查隔天、第 2 週（第 7–13 天）及第 5 週（第 28–34 天）的回訪。入口與版本套在首次學習，回訪可來自任何入口與版本。最新紀錄日暫不當作完整觀察日。</p><div class="grid2"><div class="tbl"><table id="t-retain"></table></div><div class="chart"><canvas id="c-hour"></canvas></div></div></section></div>
+<div class="sub" data-sub="s-retain"><section id="s-retain"><h2>留存與習慣</h2><p class="why">選取期間內第一次學習的玩家，再用完整紀錄查隔天、第 2 週（第 7–13 天）及第 5 週（第 28–34 天）的回訪。入口與版本套在首次學習，回訪可來自任何入口與版本。最新紀錄日暫不當作完整觀察日。</p><div class="grid2"><div class="tbl"><table id="t-retain"></table></div><div class="chart"><canvas id="c-hour"></canvas></div></div>
+<h3 style="margin-top:14px">依批次與年級：第 1／7／14 天回來率</h3><p class="why">第 N 天＝第一次學習那天之後的第 N 天有任何學習紀錄。批次來自玩家帳號的「群組」，年級來自玩家自填年級（玩家帳號頁要先讀取）。目標：第 1 天 ≥ 40%、第 7 天 ≥ 20%。</p><div class="tbl"><table id="t-retain-co"></table></div></section></div>
 <div class="sub" data-sub="s-typo"><section id="s-typo"><h2>貓咪打字（Meow Typo）</h2><p class="why">一次就拼對的比例、平均嘗試次數、直接看答案的比例，以及小貓搗蛋對結果的影響。</p><div class="kpis" id="typo-kpis"></div><p class="why" id="typo-note" style="margin-top:8px"></p><div class="tbl" style="margin-top:8px"><table id="t-typo"></table></div></section></div>
 <div class="sub" data-sub="s-help"><section id="s-help"><h2>提示與重聽</h2><p class="why">拼字題的提示分三種：無提示、首字母提示（一般拼字題）、遮字提示（故事的模糊標籤）。0.92.45 以前的紀錄把「首字母提示」和「無提示」都記成 0，無法區分，會單獨列一行。聽力題的重聽次數不含自動播放的第一次。</p><div class="tbl"><table id="t-help"></table></div></section></div></div>
    <div class="page hidden" data-page="behavior">
     <section><h2>使用行為</h2><p class="why">每位玩家每天一份摘要（遊戲在背景累計，一天只上傳幾次）。人數一律分成「不重複玩家」（同一個人只算一次）和「人次」（一個人來一天算一次）。可以看全體，也可以單獨看一位玩家（會同時顯示全體做比較）。</p>
      <div class="row" style="margin-bottom:8px"><label>期間 <select id="bh-span"></select></label><button id="bh-prev" title="往前一段">◀</button><label>從 <input type="date" id="bh-from"></label><label>到 <input type="date" id="bh-to"></label><button id="bh-next" title="往後一段">▶</button><span class="muted" id="bh-range-note"></span></div>
-     <div class="row" style="margin-bottom:8px"><label>對象 <select id="bh-who"><option value="all">全部（真人與測試帳號）</option><option value="real">真實玩家</option><option value="test">測試帳號</option></select></label>
+     <div class="row" style="margin-bottom:8px"><label>對象 <select id="bh-who"><option value="all">全部（真人與測試帳號）</option><option value="real" selected>真實玩家</option><option value="test">測試帳號</option></select></label>
       <label>玩家 <select id="bh-user"><option value="">全部玩家（綜合）</option></select></label>
       <button id="bh-reload" class="primary">從 Firestore 讀取</button><button id="bh-demo">示範資料</button><button id="bh-csv">下載玩家表（CSV）</button></div>
      <p class="muted" id="bh-note">尚未載入</p><p class="note" id="bh-sel-note"></p><div class="kpis" id="bh-kpis"></div></section>
@@ -278,6 +280,39 @@ i.cd-p{background:var(--card);border:3px solid var(--ink)}i.cd-a{background:var(
      <div class="row" style="margin-top:10px;align-items:flex-start"><label>狀態 <select id="rp-d-status"><option value="new">新收到</option><option value="doing">處理中</option><option value="done">已處理</option><option value="wontfix">先不處理</option></select></label>
       <label style="flex:1">備註（只有後台看得到） <textarea id="rp-d-note" rows="2" style="width:100%" maxlength="1000"></textarea></label><button id="rp-d-save" class="primary">儲存</button></div><p class="muted" id="rp-d-msg"></p></section>
    </div>
+   <div class="page hidden" data-page="alerts">
+    <section><h2>自動警報</h2><p class="why">你電腦上的監控程式（遊戲資料夾的 monitor，開著不關機）會自動偵測三件事，並用 Telegram 和 Email 通知後台帳號：①玩家<b>正在操作</b>卻卡住（載入卡住、存檔一直失敗、登入失敗、權限被拒、程式錯誤後點不動、操作中斷線；放著不動不算）；②數據異常（學習紀錄突然歸零或暴增、單一帳號大量寫入、數值不合理、問題回報暴增、答對率明顯下降）；③流量與費用壓力（同時在線人數、Firestore 讀寫量、暴衝、Google Cloud 預算）。同一種警報 30 分鐘內只通知一次，期間累計次數。</p>
+     <div class="row" style="margin-bottom:8px"><label>狀態 <select id="al-status"><option value="">全部</option><option value="new" selected>未處理</option><option value="ack">處理中</option><option value="done">已處理</option></select></label>
+      <label>等級 <select id="al-level"><option value="">全部</option><option value="urgent">緊急</option><option value="warn">警告</option><option value="info">資訊</option></select></label>
+      <button id="al-load" class="primary">重新讀取</button></div>
+     <p class="muted" id="al-note">尚未載入</p><div class="kpis" id="al-kpis"></div></section>
+    <section><h2>警報紀錄</h2><p class="why">新的在上面（最近 300 則）。點一列看內容、改狀態。「次數」是 30 分鐘冷卻期間又發生的次數。</p><div class="tbl" style="max-height:460px"><table id="t-al"></table></div></section>
+    <section id="al-detail" class="hidden"><h2 id="al-d-title">警報內容</h2><pre id="al-d-body" style="white-space:pre-wrap;margin:0"></pre><p class="muted" id="al-d-meta"></p>
+     <div class="row" style="margin-top:10px;align-items:flex-start"><label>狀態 <select id="al-d-status"><option value="new">未處理</option><option value="ack">處理中</option><option value="done">已處理</option></select></label>
+      <label style="flex:1">備註 <textarea id="al-d-note" rows="2" style="width:100%" maxlength="1000"></textarea></label><button id="al-d-save" class="primary">儲存</button></div><p class="muted" id="al-d-msg"></p></section>
+    <section><h2>我的接收設定</h2><p class="why">每位後台帳號自己設定。先按「綁定 Telegram」把警報機器人和你的 Telegram 連起來，再按「發送測試給我」確認收得到。勿擾時段（台灣時間）只發緊急，其他的會出現在隔天 09:00 的每日摘要信。</p>
+     <div class="row"><label><input type="checkbox" id="al-s-on"> 接收警報</label>
+      <label>最低等級 <select id="al-s-min"><option value="urgent">只收緊急</option><option value="warn">警告以上</option><option value="info">全部（資訊只在每日摘要）</option></select></label>
+      <label>勿擾 <input type="time" id="al-s-qf" style="width:110px"> 到 <input type="time" id="al-s-qt" style="width:110px"></label></div>
+     <div class="row hidden"><label><input type="checkbox" id="al-s-mailon"> Email</label><label>寄到 <input type="email" id="al-s-mail" style="width:240px" placeholder="留空＝登入的信箱"></label><label><input type="checkbox" id="al-s-digest"> 每日摘要信</label></div>
+     <div class="row"><label><input type="checkbox" id="al-s-tgon"> Telegram</label><span class="muted" id="al-s-tgst"></span><button id="al-s-tgbind">綁定 Telegram</button><button id="al-s-tgun">解除</button></div>
+     <div class="row hidden"><label><input type="checkbox" id="al-s-lineon"> LINE</label><label><input type="checkbox" id="al-s-linewarn"> 警告也用 LINE</label><span class="muted" id="al-s-linest"></span><button id="al-s-linebind">綁定 LINE</button><button id="al-s-lineun">解除</button></div>
+     <div id="al-s-code" class="hidden" style="border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:8px 0"></div>
+     <div class="row"><button id="al-s-save" class="primary">儲存設定</button><button id="al-s-test">發送測試給我</button></div><p class="muted" id="al-s-msg"></p></section>
+    <section><h2>系統狀態</h2><p class="why">監控在一台不關機的電腦上、由最高管理者把這個數據後台開著執行，每 5 分鐘回報一次狀態。超過 10 分鐘沒回報，代表那台電腦關機、睡著、斷網，或後台分頁被關掉了。每天固定時間它也會用 Telegram 傳一則「監控正常運作」的心跳。</p>
+     <div class="row"><button id="al-st-load">重新整理</button></div>
+     <div class="kpis" id="al-st-kpis"></div><p class="muted" id="al-st-msg"></p>
+     <div id="am-box" class="hidden" style="border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin-top:10px"><b>用這台電腦當監控主機</b>（只有最高管理者看得到）
+      <p class="why" style="margin:4px 0 8px">勾選後，這台電腦的瀏覽器只要開著數據後台並登入，就會每分鐘檢查新的玩家卡住事件與問題回報、每 15 分鐘檢查學習紀錄與在線人數，有狀況用 Telegram 通知。只讀「上次之後」新增的資料。設定只存在這台電腦的瀏覽器。電腦不要睡眠；同一台電腦開好幾個後台分頁時只有一個會監控。</p>
+      <div class="row"><label><input type="checkbox" id="am-on"> 啟用監控</label><label>Telegram 機器人 token <input type="password" id="am-tg" autocomplete="off" style="width:280px"></label><label>每日心跳 <input type="time" id="am-hb" style="width:110px"></label><button id="am-save" class="primary">儲存</button></div>
+      <p class="muted" id="am-state"></p><p class="muted" id="am-msg"></p><pre id="am-log" class="muted" style="white-space:pre-wrap;max-height:160px;overflow:auto;margin:4px 0 0;font-size:12px"></pre></div></section>
+    <section><h2>玩家卡住事件（最近 24 小時）</h2><p class="why">遊戲送來的原始事件。「進房間」是每次成功進入的耗時，用來算中位數；其他是玩家正在操作卻失敗的紀錄。單一玩家載入慢、偶爾斷線不會立刻通知，但會在這裡和每日摘要看到。</p>
+     <div class="row"><button id="al-tr-load">讀取</button><label>種類 <select id="al-tr-kind"><option value="">全部（不含進房間）</option><option value="enter">進房間</option></select></label></div>
+     <div class="kpis" id="al-tr-kpis"></div><div class="tbl" style="max-height:420px"><table id="t-al-tr"></table></div></section>
+    <section><h2>門檻設定</h2><p class="why">留空＝使用預設值（括號內）。只有最高管理者可以修改；改完約 5 分鐘內生效。</p>
+     <div id="al-cfg" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 14px"></div>
+     <div class="row" style="margin-top:8px"><button id="al-cfg-save" class="primary">儲存門檻</button></div><p class="muted" id="al-cfg-msg"></p></section>
+   </div>
    <div class="page hidden" data-page="ai"><section id="s-ai"><h2>AI 分析報告</h2>
   <p class="why">把上面算好的「統計摘要」（不含任何玩家 ID）送給 Claude 或 ChatGPT，請它寫成給團隊看的報告。API 金鑰只存在你這台電腦的瀏覽器。</p>
   <div class="row">
@@ -306,6 +341,12 @@ i.cd-p{background:var(--card);border:3px solid var(--ink)}i.cd-a{background:var(
       <span class="muted" id="pl-count"></span><span class="muted" id="pl-note"></span></div>
      <div class="tbl" style="max-height:520px"><table id="t-players"></table></div></section>
     <section id="pl-detail" class="hidden"></section>
+    <section id="su-sec"><h2>報名資料與批次</h2><p class="why">貼上或選擇報名表匯出的 CSV。第一列是欄位名稱，至少要有 <code>email</code>；可用欄位：<code>email, 批次, 年級, 成績年級, 學校, 裝置, 家長同意</code>（年級、成績年級填 1–12，國一＝7）。報名資料只存在這台電腦的瀏覽器，不會上傳到 Firebase；「套用批次」只把批次寫進玩家帳號的「群組」欄位。批次建議用：內測、小量、150、300、模擬。</p>
+     <div class="row"><input type="file" id="su-file" accept=".csv,text/csv"><button id="su-clear">清除這台電腦的報名資料</button><span class="muted" id="su-note"></span></div>
+     <textarea id="su-text" rows="4" style="width:100%;margin-top:8px" placeholder="email,批次,年級,成績年級,學校,裝置,家長同意"></textarea>
+     <div class="row" style="margin-top:8px"><button id="su-parse">讀入貼上的內容</button><button id="su-apply" class="primary pl-edit-only">套用批次到玩家帳號</button><span class="muted" id="su-msg"></span></div>
+     <h3 style="margin-top:12px">程度測驗 vs 學校成績</h3><p class="why">遊戲測出的年級（程度測驗）和報名填的成績換算年級，差 1 個年級以內算準（成功標準）。要先「讀取玩家」。</p><div class="kpis" id="su-kpis"></div>
+     <div class="tbl" style="max-height:420px"><table id="t-signup"></table></div></section>
     <section class="pl-edit-only"><h2>建立玩家帳號</h2><p class="why">建立 Email／密碼登入的遊戲帳號（Firebase 要先開啟「電子郵件/密碼」登入）。可以先設定第一次登入時的名稱、金幣、等級、自填年級與出題程度。密碼不會存到資料庫，只會在這裡顯示一次。</p>
      <div class="form"><label>Email<input type="email" id="pc-email" autocomplete="off" placeholder="student01@example.com"></label><label>密碼<input type="text" id="pc-pw" autocomplete="off" placeholder="留空自動產生"></label><div class="row"><button id="pc-gen">產生密碼</button></div>
       <label>名稱<input type="text" id="pc-name" maxlength="20"></label><label>群組<input type="text" id="pc-group" maxlength="40" placeholder="例如：三年二班"></label><label>備註<input type="text" id="pc-note" maxlength="200"></label>
@@ -485,7 +526,9 @@ const whoOf=r=>/^(test-)?sim\d/.test(r.dev||'')?'sim':/^test-/.test(r.dev||'')||
 // every 對象 menu works the same way: all = 全部（真人與測試帳號）, real = 真實玩家, test = 測試帳號 (the 30 simulated students and every other test account)
 const isTestRec=r=>!!r.tester||whoOf(r)!=='real';
 const whoMatch=(w,r)=>w==='real'?!isTestRec(r):w==='test'?isTestRec(r):true;
-function who(r){return whoMatch($('f-who').value||'all',r)}
+// 0.5.18: 批次 = the player's group in players/{uid} (內測 / 小量 / 150 / 300 / 模擬 …); known after 玩家帳號 → 讀取玩家
+function cohortOf(uid){const p=window.PLAYER_INFO&&uid&&PLAYER_INFO.get(uid);return p&&p.group||''}
+function who(r){if(!whoMatch($('f-who').value||'all',r))return false;const c=$('f-cohort')?$('f-cohort').value:'';if(!c)return true;const g=cohortOf(r.acct);return c==='(none)'?!g:g===c}
 function filtered(){
  const from=$('f-from').value?new Date($('f-from').value+'T00:00').getTime():-Infinity,to=$('f-to').value?new Date($('f-to').value+'T23:59:59.999').getTime():Infinity,kind=$('f-kind').value,app=$('f-app').value,lvl=+$('f-level').value||0,gb=$('f-grade').value,inG=a=>!gb||bandOf(a.gr||0)===gb;
  const acct=$('f-acct')?$('f-acct').value:'',sess=S.raw.filter(r=>r.t0>=from&&r.t0<=to&&(!kind||r.kind===kind)&&(!app||r.app===app)&&(acct?r.pk===acct:who(r)));
@@ -891,6 +934,12 @@ function analyse(){
   const n=c['e'+k]||0,back=c[k]||0;
   return n?{v:back/n,h:pct(back/n)+' <span class="muted">('+fmt(back)+' / '+fmt(n)+')</span>'}:{v:-1,h:'還沒到'};
  })]));
+ // 0.5.18: by 批次 × 年級帶, exact day 1 / 7 / 14
+ {const BAND=d=>!d?'未填':d<=2?'小一～小二':d<=6?'小三～小六':d<=9?'國中':d<=12?'高中':'成人',D3=[1,7,14],rows=new Map();
+  for(const [pk,r] of first){const key=dayKey(r.t0);if((from&&key<from)||(to&&key>to)||(kind&&r.kind!==kind)||(app&&r.app!==app))continue;
+   const info=window.PLAYER_INFO&&PLAYER_INFO.get(r.acct)||{},k=(info.group||'（未分批）')+'\u0001'+BAND(info.declared||0),c=rows.get(k)||{n:0};rows.set(k,c);c.n++;const d0=dayNo(r.t0);
+   for(const n of D3){if(d0+n>observedThrough)continue;c['e'+n]=(c['e'+n]||0)+1;if(active.get(pk).has(d0+n))c[n]=(c[n]||0)+1}}
+  table('t-retain-co',['批次','年級','人數',...D3.map(n=>'第 '+n+' 天')],[...rows.entries()].sort().map(([k,c])=>{const [g,b]=k.split('\u0001');return [esc(g),b,c.n,...D3.map(n=>{const e=c['e'+n]||0,back=c[n]||0;return e?{v:back/e,h:pct(back/e)+' <span class="muted">('+fmt(back)+' / '+fmt(e)+')</span>'}:{v:-1,h:'還沒到'}})]}))}
  const H=Array.from({length:7},()=>Array(24).fill(0));for(const r of sess){const d=new Date(r.t0);H[d.getDay()][d.getHours()]++}
  const wd=['日','一','二','三','四','五','六'];
  chart('c-hour',{type:'bar',data:{labels:Array.from({length:24},(_,h)=>h+'時'),datasets:[{label:'平日',data:Array.from({length:24},(_,h)=>[1,2,3,4,5].reduce((s,d)=>s+H[d][h],0)),backgroundColor:'#8c5aa8'},{label:'週末',data:Array.from({length:24},(_,h)=>H[0][h]+H[6][h]),backgroundColor:'#d9566f'}]},options:{scales:{x:{stacked:true},y:{stacked:true,title:{display:true,text:'回合數'}}}}});
@@ -1026,17 +1075,17 @@ function md(src){const lines=esc(src).split('\n'),out=[];let list=null,tbl=null;
 
 
 /* ================= 後台：登入、角色、頁面切換、帳號管理、操作紀錄 ================= */
-const ADMIN_VERSION='0.5.17';
-const CHANGELOG=[['0.5.17','2026/11/23','支援遊戲 0.93.10 的題型離開紀錄。區分未作答離開、作答後離開及等待出題，並支援可追蹤但沒有離開樣本時顯示 0%。'],['0.5.16','2026/11/23','修正題型離開率的資料覆蓋與分母、留存的首學分組、小測完成判定、使用行為人天統計，以及跨裝置的單字複習配對。'],['0.5.15','2026/11/20','三個小修正：程度挑戰賽選「全部」時，真實玩家和測試帳號各自排名（和遊戲一樣），名次和「榜外」不再被測試帳號擠掉；「訪客 N」改成依第一次出現在資料裡的時間編號，每一頁都是同一個號碼；複製網址失敗時的備用視窗恢復正常。'],['0.5.14','2026/11/20','放棄點看得出「停在哪種題型」：遊戲（learn-log.js 更新後）中途離開或改做別的學習時，會記下停在第幾題、是什麼題型，例如「測驗第 4 題（拼字）・改做別的學習」。「在哪裡放棄」新增「放棄時正在作答的題型」表（每種題型出現時有多少比例在這一題離開）；營運報告新增「在某種題型前放棄」判讀。舊紀錄沒有位置時，改顯示「答完幾題後」。'],['0.5.13','2026/11/20','讀取量大幅減少：學習紀錄、使用行為、玩家存檔第一次讀完後存在這台電腦的瀏覽器，之後只向 Firebase 要「上次之後」新上傳或有更新的資料（「資料與匯出」可以清除快取、全部重新讀取；登出時會清除快取）。玩家名單不再保留完整存檔，打開單一玩家時才讀。操作紀錄只在進入頁面或按「重新整理」時讀取，搜尋不再每打一個字就讀一次。「平均每天學習人數」只算有資料、而且已經過完的日子（原本連資料開始前和今天都算進去，數字被低估）。營運報告的每日基準改成「前 7 天平均」，題型答對率的基準加起來不到 300 題就不判斷，避免假警報。'],['0.5.12','2026/11/20','新增淺色／深色切換：右上角（登入畫面也有）的按鈕可以切換，選擇會記在這台電腦的瀏覽器；沒選過就跟著系統設定。切換時圖表會用新的顏色重畫。深色模式下問題回報選中的那一列、營運報告的燈號標籤也改成看得清楚的顏色。'],['0.5.11','2026/11/13','營運報告改用 0:00 換日（原本用遊戲任務刷新的早上 6 點），每日報告的 0–23 時圖表就是當天的 0 點到 23 點；每週報告從週一 0:00 起算。'],['0.5.10','2026/11/12','玩家帳號頁新增「和測試帳號互加好友」：選一個帳號，直接和所有測試帳號成為好友（可選測試帳號之間也互加）。只有最高管理者能用。'],['0.5.09','2026/11/12','模擬學生的裝置代號其實是 test-simNN 開頭，後台原本認不出來；現在不用等玩家名單也會顯示「測試-暱稱」。'],['0.5.08','2026/11/12','玩家名稱：還沒讀過名字的帳號，後台會自動從玩家名片讀取（每人一次）；模擬學生一律顯示「測試-暱稱」。「帳號」選單照名稱排序，真實玩家在前、測試帳號在後。不再出現一整排「名字還沒讀取」。'],['0.5.07','2026/11/12','所有「對象」選單統一成「全部（真人與測試帳號）／真實玩家／測試帳號」，預設是全部：儀表板與學習分析的篩選、營運報告、使用行為、程度挑戰賽（全部會同時讀兩個榜）、問題回報、玩家帳號。30 位模擬學生算在測試帳號裡。'],['0.5.06','2026/11/12','角色與權限：可以新增自己的角色，在每一頁勾選「查詢」或「修改」（伺服器規則同步把關，只能指派不超過自己權限的角色）。玩家帳號新增「封停與踢下線」：封停（可設期限、原因，玩家看得到）、解除、所有裝置立刻登出。報告與名單裡，30 位模擬學生顯示成「測試-暱稱」，沒登入的玩家顯示成「訪客 1、訪客 2」；放棄點改成「測驗第 4 題」這種說法。'],['0.5.05','2026/11/12','新增「營運報告」頁：每日／每週報告。用 21 條判讀規則自動整理這一天／這一週的參與、學習量、學習品質、體驗、留存，列出要處理和要注意的重點、判讀方式、下一步要觀察或調整什麼，以及要關心的個別玩家；可以複製成文字或下載。'],['0.5.04','2026/11/11','新增「問題回報」頁：看玩家在遊戲裡送出的回報（類型、玩家的答案和留言、版本、裝置、當時的畫面和題目、截圖），可以篩選、改處理狀態、寫備註、下載 CSV、複製成文字給 AI 整理。'],['0.5.03','2026/11/10','學習分析「模型校正」改成先講結論：一句話判讀、各題型「遊戲猜的 vs 實際」對照、依預測分組（一次看一種題型）、每週變化、條列的調整建議與各程度表；原本的統計指標、偏差圖、預測分布、各技能／年級帶／入口表與修正公式收在「進階數據」。玩家帳號：批次建立時可一起建立模擬控制帳號、套用模擬人物暱稱。圖表：長條＋折線時折線一律畫在上層，雙軸圖刻度帶單位。深色／淺色模式：主要按鈕、目前所在的選單、頁籤的文字改成和底色相反的顏色；太淡的背景長條、熱度表數字、圖上的預測點與線都改成兩種模式都看得清楚的顏色（所有頁面文字對比 ≥ 3:1）。'],['0.5.02','2026/11/07','儀表板、學習分析、使用行為都可以選期間：過去 7 天、一週（週日起）、過去 30 天、一個月、過去 90 天、過去一年或自訂（最短 7 天、最長 1 年，◀ ▶ 前後切換），超過 92 天改成每週一根。人數一律分成「不重複人數」和「人次」，人數的座標軸只有整數。學習分析：同一個人以登入帳號計算；聽寫、遺忘曲線、題目難度標準在資料不夠時說明原因和目前的量。使用行為重寫（需要遊戲 0.92.49）：音樂以真的在播放的分鐘計算、時間分配每分鐘只算正在用的那件事、名稱和遊戲一致、上線時段可看人數或分鐘、每位玩家用「主要在做／來的節奏／陪伴」描述。新增「程度挑戰賽」頁：每週成績分布、各階突破比例、完整排行與 CSV。'],['0.5.01','2026/11/07','玩家帳號：列出所有玩家、查看與修改存檔（先備份、玩家端自動採用）、備份還原、原始 JSON；建立玩家帳號與批次建立測試帳號（下載 accounts.json 給模擬程式）。使用行為：每人每天的遊玩摘要（時段、功能時間、小遊戲、寵物、音樂、佈置），全體與單一玩家並存檢視。學習分析可以只看單一帳號；測試帳號預設排除。'],['0.5.0','2026/11/06','後台改版：左側功能選單、帳號與權限（最高管理者／管理者／分析者）、操作紀錄、Email 登入與應用程式內瀏覽器相容、程度測驗分析頁、Meow Typo 單字清單修正、自適應模型校正圖表重做。']];
+const ADMIN_VERSION='0.5.20';
+const CHANGELOG=[['0.5.20','2026/12/04','自動警報改成在數據後台裡監控：最高管理者在一台不關機的電腦上，到「自動警報 → 系統狀態」勾選「啟用監控」、貼上 Telegram 機器人 token，之後只要那台電腦開著後台，就會自動判斷並用 Telegram（@PurrCozyAlertBot）通知，不需要伺服器、服務帳戶金鑰或另外執行程式。只讀「上次之後」新增的資料；同一台電腦開多個分頁只有一個在監控。Email 通知暫停（瀏覽器不能寄信）。'],['0.5.19','2026/12/04','新增「自動警報」頁：在一台不關機的電腦上執行遊戲資料夾的 monitor（本機監控程式，不需要伺服器）自動偵測玩家正在操作卻卡住（載入、存檔、登入、權限、程式錯誤、斷線）、數據異常（學習紀錄歸零或暴增、單一帳號大量寫入、數值不合理、回報暴增、答對率下降）與流量費用壓力（在線人數、Firestore 讀寫量、暴衝、預算），用 Telegram 機器人和 Email 通知，每天固定時間傳心跳確認監控還在跑。每位後台帳號自己設定管道、等級與勿擾時段，可綁定 Telegram、發送測試；警報可標處理中／已處理；最高管理者可改門檻。新權限「自動警報」：管理者可查看與修改、分析者可查看。設定方式見 docs/警報設定說明.md。'],['0.5.18','2026/12/04','內測與外測準備：玩家的「群組」當作報名批次（內測、小量、150、300、模擬），分析頁可依批次篩選；分析、營運報告、使用行為預設只看真實玩家；留存加上依批次與年級的第 1／7／14 天回來率；玩家帳號頁可匯入報名 CSV（只存在這台電腦）、一次設定批次，並比對程度測驗和學校成績。'],['0.5.17','2026/11/23','支援遊戲 0.93.10 的題型離開紀錄。區分未作答離開、作答後離開及等待出題，並支援可追蹤但沒有離開樣本時顯示 0%。'],['0.5.16','2026/11/23','修正題型離開率的資料覆蓋與分母、留存的首學分組、小測完成判定、使用行為人天統計，以及跨裝置的單字複習配對。'],['0.5.15','2026/11/20','三個小修正：程度挑戰賽選「全部」時，真實玩家和測試帳號各自排名（和遊戲一樣），名次和「榜外」不再被測試帳號擠掉；「訪客 N」改成依第一次出現在資料裡的時間編號，每一頁都是同一個號碼；複製網址失敗時的備用視窗恢復正常。'],['0.5.14','2026/11/20','放棄點看得出「停在哪種題型」：遊戲（learn-log.js 更新後）中途離開或改做別的學習時，會記下停在第幾題、是什麼題型，例如「測驗第 4 題（拼字）・改做別的學習」。「在哪裡放棄」新增「放棄時正在作答的題型」表（每種題型出現時有多少比例在這一題離開）；營運報告新增「在某種題型前放棄」判讀。舊紀錄沒有位置時，改顯示「答完幾題後」。'],['0.5.13','2026/11/20','讀取量大幅減少：學習紀錄、使用行為、玩家存檔第一次讀完後存在這台電腦的瀏覽器，之後只向 Firebase 要「上次之後」新上傳或有更新的資料（「資料與匯出」可以清除快取、全部重新讀取；登出時會清除快取）。玩家名單不再保留完整存檔，打開單一玩家時才讀。操作紀錄只在進入頁面或按「重新整理」時讀取，搜尋不再每打一個字就讀一次。「平均每天學習人數」只算有資料、而且已經過完的日子（原本連資料開始前和今天都算進去，數字被低估）。營運報告的每日基準改成「前 7 天平均」，題型答對率的基準加起來不到 300 題就不判斷，避免假警報。'],['0.5.12','2026/11/20','新增淺色／深色切換：右上角（登入畫面也有）的按鈕可以切換，選擇會記在這台電腦的瀏覽器；沒選過就跟著系統設定。切換時圖表會用新的顏色重畫。深色模式下問題回報選中的那一列、營運報告的燈號標籤也改成看得清楚的顏色。'],['0.5.11','2026/11/13','營運報告改用 0:00 換日（原本用遊戲任務刷新的早上 6 點），每日報告的 0–23 時圖表就是當天的 0 點到 23 點；每週報告從週一 0:00 起算。'],['0.5.10','2026/11/12','玩家帳號頁新增「和測試帳號互加好友」：選一個帳號，直接和所有測試帳號成為好友（可選測試帳號之間也互加）。只有最高管理者能用。'],['0.5.09','2026/11/12','模擬學生的裝置代號其實是 test-simNN 開頭，後台原本認不出來；現在不用等玩家名單也會顯示「測試-暱稱」。'],['0.5.08','2026/11/12','玩家名稱：還沒讀過名字的帳號，後台會自動從玩家名片讀取（每人一次）；模擬學生一律顯示「測試-暱稱」。「帳號」選單照名稱排序，真實玩家在前、測試帳號在後。不再出現一整排「名字還沒讀取」。'],['0.5.07','2026/11/12','所有「對象」選單統一成「全部（真人與測試帳號）／真實玩家／測試帳號」，預設是全部：儀表板與學習分析的篩選、營運報告、使用行為、程度挑戰賽（全部會同時讀兩個榜）、問題回報、玩家帳號。30 位模擬學生算在測試帳號裡。'],['0.5.06','2026/11/12','角色與權限：可以新增自己的角色，在每一頁勾選「查詢」或「修改」（伺服器規則同步把關，只能指派不超過自己權限的角色）。玩家帳號新增「封停與踢下線」：封停（可設期限、原因，玩家看得到）、解除、所有裝置立刻登出。報告與名單裡，30 位模擬學生顯示成「測試-暱稱」，沒登入的玩家顯示成「訪客 1、訪客 2」；放棄點改成「測驗第 4 題」這種說法。'],['0.5.05','2026/11/12','新增「營運報告」頁：每日／每週報告。用 21 條判讀規則自動整理這一天／這一週的參與、學習量、學習品質、體驗、留存，列出要處理和要注意的重點、判讀方式、下一步要觀察或調整什麼，以及要關心的個別玩家；可以複製成文字或下載。'],['0.5.04','2026/11/11','新增「問題回報」頁：看玩家在遊戲裡送出的回報（類型、玩家的答案和留言、版本、裝置、當時的畫面和題目、截圖），可以篩選、改處理狀態、寫備註、下載 CSV、複製成文字給 AI 整理。'],['0.5.03','2026/11/10','學習分析「模型校正」改成先講結論：一句話判讀、各題型「遊戲猜的 vs 實際」對照、依預測分組（一次看一種題型）、每週變化、條列的調整建議與各程度表；原本的統計指標、偏差圖、預測分布、各技能／年級帶／入口表與修正公式收在「進階數據」。玩家帳號：批次建立時可一起建立模擬控制帳號、套用模擬人物暱稱。圖表：長條＋折線時折線一律畫在上層，雙軸圖刻度帶單位。深色／淺色模式：主要按鈕、目前所在的選單、頁籤的文字改成和底色相反的顏色；太淡的背景長條、熱度表數字、圖上的預測點與線都改成兩種模式都看得清楚的顏色（所有頁面文字對比 ≥ 3:1）。'],['0.5.02','2026/11/07','儀表板、學習分析、使用行為都可以選期間：過去 7 天、一週（週日起）、過去 30 天、一個月、過去 90 天、過去一年或自訂（最短 7 天、最長 1 年，◀ ▶ 前後切換），超過 92 天改成每週一根。人數一律分成「不重複人數」和「人次」，人數的座標軸只有整數。學習分析：同一個人以登入帳號計算；聽寫、遺忘曲線、題目難度標準在資料不夠時說明原因和目前的量。使用行為重寫（需要遊戲 0.92.49）：音樂以真的在播放的分鐘計算、時間分配每分鐘只算正在用的那件事、名稱和遊戲一致、上線時段可看人數或分鐘、每位玩家用「主要在做／來的節奏／陪伴」描述。新增「程度挑戰賽」頁：每週成績分布、各階突破比例、完整排行與 CSV。'],['0.5.01','2026/11/07','玩家帳號：列出所有玩家、查看與修改存檔（先備份、玩家端自動採用）、備份還原、原始 JSON；建立玩家帳號與批次建立測試帳號（下載 accounts.json 給模擬程式）。使用行為：每人每天的遊玩摘要（時段、功能時間、小遊戲、寵物、音樂、佈置），全體與單一玩家並存檢視。學習分析可以只看單一帳號；測試帳號預設排除。'],['0.5.0','2026/11/06','後台改版：左側功能選單、帳號與權限（最高管理者／管理者／分析者）、操作紀錄、Email 登入與應用程式內瀏覽器相容、程度測驗分析頁、Meow Typo 單字清單修正、自適應模型校正圖表重做。']];
 // 0.5.06 permissions: every role is a list of tokens「頁面.v」(查詢) /「頁面.e」(修改). firestore.rules checks the same tokens.
 const PERM_PAGES=[['dashboard','儀表板','查看',''],['oprep','營運報告','查看',''],['analysis','學習分析','查看',''],['behavior','使用行為','查看',''],
- ['contest','程度挑戰賽','查看','刪除成績'],['reports','問題回報','查看','改處理狀態、寫備註'],['ai','AI 報告','產生報告',''],['data','資料與匯出','查看、下載','刪除學習紀錄（刪除問題回報也需要）'],
+ ['contest','程度挑戰賽','查看','刪除成績'],['reports','問題回報','查看','改處理狀態、寫備註'],['alerts','自動警報','查看警報與玩家卡住事件','改警報處理狀態、寫備註'],['ai','AI 報告','產生報告',''],['data','資料與匯出','查看、下載','刪除學習紀錄（刪除問題回報也需要）'],
  ['players','玩家帳號','查看名單與存檔','修改存檔、建立與刪除帳號'],['pctl','封停與踢下線','查看狀態','封停、解除封停、踢下線'],
  ['accounts','後台帳號','查看','新增、修改、停用、刪除後台帳號'],['roles','角色與權限','查看','新增、修改、刪除角色'],['audit','操作紀錄','查看','']];
 const ALL_PERMS=PERM_PAGES.flatMap(([k,,v,e])=>[k+'.v',...(e?[k+'.e']:[])]);
 const BUILTIN_ROLES={
- manager:{name:'管理者',desc:'內建角色：看全部分析、管理玩家帳號（含封停、踢下線）、管理權限不超過自己的後台帳號、查看操作紀錄。',p:['dashboard.v','oprep.v','analysis.v','behavior.v','contest.v','contest.e','reports.v','reports.e','ai.v','data.v','data.e','players.v','players.e','pctl.v','pctl.e','accounts.v','accounts.e','roles.v','audit.v']},
- analyst:{name:'分析者',desc:'內建角色：看全部分析、下載資料、產生 AI 報告、處理問題回報。不能管理帳號。',p:['dashboard.v','oprep.v','analysis.v','behavior.v','contest.v','reports.v','reports.e','ai.v','data.v']}};
+ manager:{name:'管理者',desc:'內建角色：看全部分析、管理玩家帳號（含封停、踢下線）、管理權限不超過自己的後台帳號、查看操作紀錄。',p:['dashboard.v','oprep.v','analysis.v','behavior.v','contest.v','contest.e','reports.v','reports.e','ai.v','data.v','data.e','players.v','players.e','pctl.v','pctl.e','accounts.v','accounts.e','roles.v','audit.v','alerts.v','alerts.e']},
+ analyst:{name:'分析者',desc:'內建角色：看全部分析、下載資料、產生 AI 報告、處理問題回報。不能管理帳號。',p:['dashboard.v','oprep.v','analysis.v','behavior.v','contest.v','reports.v','reports.e','ai.v','data.v','alerts.v']}};
 const ROLES={super:{n:'最高管理者',lv:3,d:'在 Firebase 主控台的 admins 集合設定；擁有全部權限。'}};
 const PAGES=[
  {id:'dashboard',n:'儀表板',i:'◧',lv:0},
@@ -1045,6 +1094,7 @@ const PAGES=[
  {id:'behavior',n:'使用行為',i:'☷',lv:0},
  {id:'contest',n:'程度挑戰賽',i:'♛',lv:0},
  {id:'reports',n:'問題回報',i:'✉',lv:0},
+ {id:'alerts',n:'自動警報',i:'⚠',lv:0},
  {id:'ai',n:'AI 報告',i:'✦',lv:0},
  {id:'data',n:'資料與匯出',i:'⇅',lv:0},
  {id:'players',n:'玩家帳號',i:'♟',lv:2,group:'管理'},
@@ -1079,7 +1129,7 @@ const Admin={
   document.body.classList.remove('navopen');this.renderNav();
   requestAnimationFrame(()=>Object.values(S.charts).forEach(c=>{try{c.resize()}catch(e){}}));
   if(id==='players'&&!this.players.length)this.loadPlayers();if(id==='behavior'){if(!B.loaded&&!this.me.offline)this.loadBehavior();else this.renderBehavior()}
-  if(id==='contest'){this.ctInit();if(!CTA.rows.length&&!this.me.offline)this.ctLoad()}if(id==='reports'&&!RPA.rows.length&&!this.me.offline)this.rpLoad();if(id==='accounts')this.loadStaff();if(id==='audit')this.loadAudit();if(id==='me')this.renderMe();if(id==='oprep')this.opOpen()},
+  if(id==='contest'){this.ctInit();if(!CTA.rows.length&&!this.me.offline)this.ctLoad()}if(id==='reports'&&!RPA.rows.length&&!this.me.offline)this.rpLoad();if(id==='alerts')this.alInit();if(id==='accounts')this.loadStaff();if(id==='audit')this.loadAudit();if(id==='me')this.renderMe();if(id==='oprep')this.opOpen()},
  // ---------- auth ----------
  // In-app browsers (LINE, Facebook, Instagram ...) cannot open the Google sign-in window, and on iPhone the Google
  // helper page on firebaseapp.com may lose its state when this page is on another domain (storage partitioning).
@@ -1126,7 +1176,7 @@ const Admin={
    if(!role)try{const d=await F.getDoc(F.doc(db,'staff',mail));if(d.exists()&&d.data().active===true)role=d.data().role;else if(d.exists())this.disabled=true}catch(e){}}
   let perms=null;this.noRole=false;if(role==='super')perms=new Set(ALL_PERMS);else if(role){await this.loadRoles();const def=this.roleDef(role);perms=def?new Set(def.p):null;if(!perms||!perms.size){role=null;this.noRole=true}}
   if(!role){$('login-msg').innerHTML=`<b>${esc(mail)}</b> 沒有後台權限${this.disabled?'（帳號已停用）':this.noRole?'（指派的角色已被刪除或沒有任何權限）':''}。請最高管理者或管理者在「帳號與權限」幫你新增。`;await U.signOut(auth);return}
-  this.me={email:mail,role,lv:role==='super'?3:role==='manager'?2:1,perms,offline:false};this.enter();if(this.canV('players'))setTimeout(()=>this.loadPlayers(),1500);this.log('login','',((u.providerData[0]||{}).providerId||'')+(this.inApp()?' '+this.inApp():''));if(['dashboard','oprep','analysis','ai','data'].some(k=>this.canV(k)))this.loadFirestore();else status('你的角色沒有讀取學習紀錄的權限。')},
+  this.me={email:mail,role,lv:role==='super'?3:role==='manager'?2:1,perms,offline:false};this.enter();if(role==='super')setTimeout(()=>AM.start(),3000);if(this.canV('players'))setTimeout(()=>this.loadPlayers(),1500);this.log('login','',((u.providerData[0]||{}).providerId||'')+(this.inApp()?' '+this.inApp():''));if(['dashboard','oprep','analysis','ai','data'].some(k=>this.canV(k)))this.loadFirestore();else status('你的角色沒有讀取學習紀錄的權限。')},
  offline(){this.me={email:'',role:null,lv:0,perms:new Set(['dashboard.v','oprep.v','analysis.v','behavior.v','contest.v','reports.v','reports.e','ai.v','data.v']),offline:true};this.enter();status('離線模式：可以開啟 JSON 檔或用示範資料。帳號管理需要登入。')},
  enter(){$('login').classList.add('hidden');$('app').classList.remove('hidden');
   $('me-badge').innerHTML=this.me.offline?'<span class="role r0">離線模式</span>':`<span class="mono">${esc(this.me.email)}</span> <span class="role r${this.me.lv}">${esc(this.roleName(this.me.role))}</span>`;
@@ -1253,6 +1303,33 @@ Object.assign(Admin,{
   return {name:(S.avatar&&S.avatar.name)||'',lvl:S.lvl||doc&&doc.lvl||1,xp:Math.round(S.xp||0),coins:S.coins!=null?S.coins:(doc&&doc.coins)||0,grade:G.theta!=null?G.theta:null,se:G.se,tests:(G.hist||[]).length,declared:G.declared||0,
    seen:keys.length,mastered:keys.filter(k=>Array.isArray(V[k])&&V[k][0]>=5).length,streak:L.streak||0,best:L.best||0,levels:(L.levels&&L.levels.length?L.levels:[1,2,3,4,5,6]),
    pets:(Z.pets||[]).length,items:(S.items||[]).length,tester:!!f.tester,dev:!!f.dev,admin:S.admin||null,showGrade:!(S.settings&&S.settings.showGrade===false)}},
+ // ---------- 0.5.18 批次 and sign-up data ----------
+ fillCohorts(out){window.PLAYER_INFO=new Map(out.map(p=>[p.uid,{group:(p.reg&&p.reg.group)||'',declared:(p.sum&&p.sum.declared)||0,theta:p.sum&&p.sum.grade,email:((p.reg&&p.reg.email)||(p.doc&&p.doc.email)||'').toLowerCase()}]));
+  const sel=$('f-cohort');if(sel){const cur=sel.value,gs=[...new Set(out.map(p=>(p.reg&&p.reg.group)||'').filter(Boolean))].sort();sel.replaceChildren(new Option('全部批次',''),...gs.map(g=>new Option(g,g)),new Option('（未分批）','(none)'));sel.value=[...sel.options].some(o=>o.value===cur)?cur:''}
+  this.renderSignup()},
+ SU_KEY:'purr-admin.signup',
+ suLoad(){try{return JSON.parse(localStorage.getItem(this.SU_KEY)||'[]')}catch(e){return[]}},
+ suParse(text){const lines=String(text||'').replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim());if(lines.length<2)return[];
+  const cells=l=>{const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'&&l[i+1]==='"'){cur+='"';i++}else if(ch==='"')q=false;else cur+=ch}else if(ch==='"')q=true;else if(ch===','||ch==='\t'){out.push(cur.trim());cur=''}else cur+=ch}out.push(cur.trim());return out};
+  const head=cells(lines[0]).map(x=>x.toLowerCase()),col=(...names)=>head.findIndex(x=>names.includes(x)),ci={email:col('email','e-mail','信箱','電子郵件'),group:col('批次','cohort','group','群組'),grade:col('年級','grade'),school:col('成績年級','school_grade','schoolgrade','成績'),sch:col('學校','school','班級'),dev:col('裝置','device'),ok:col('家長同意','consent')};
+  if(ci.email<0)throw Error('找不到 email 欄位');
+  return lines.slice(1).map(cells).map(c=>({email:(c[ci.email]||'').toLowerCase(),group:ci.group>=0?(c[ci.group]||'').slice(0,40):'',grade:ci.grade>=0?+c[ci.grade]||0:0,school:ci.school>=0?+c[ci.school]||0:0,sch:ci.sch>=0?c[ci.sch]||'':'',dev:ci.dev>=0?c[ci.dev]||'':'',ok:ci.ok>=0?/^(y|yes|是|1|true|同意|v)$/i.test(c[ci.ok]||''):null})).filter(r=>r.email.includes('@'))},
+ suStore(rows){try{localStorage.setItem(this.SU_KEY,JSON.stringify(rows))}catch(e){}$('su-msg').textContent=`讀入 ${rows.length} 筆報名資料`;this.renderSignup()},
+ renderSignup(){const rows=this.suLoad(),info=window.PLAYER_INFO||new Map(),byEmail=new Map([...info].map(([uid,p])=>[p.email,Object.assign({uid},p)]));if(!$('t-signup'))return;
+  $('su-note').textContent=rows.length?`這台電腦有 ${rows.length} 筆報名資料`:'';
+  const out=rows.map(r=>{const p=byEmail.get(r.email),g=p&&p.theta!=null?Math.round(p.theta):null,d=g!=null&&r.school?g-r.school:null;return {r,p,g,d}});
+  const cmp=out.filter(x=>x.d!=null),ok=cmp.filter(x=>Math.abs(x.d)<=1).length;
+  $('su-kpis').innerHTML=`<div class="kpi"><b>${fmt(rows.length)}</b><span>報名</span></div><div class="kpi"><b>${fmt(out.filter(x=>x.p).length)}</b><span>對到遊戲帳號</span></div><div class="kpi"><b>${fmt(cmp.length)}</b><span>可比對程度</span></div><div class="kpi"><b>${cmp.length?pct(ok/cmp.length):'–'}</b><span>差 ≤ 1 個年級</span></div>`;
+  table('t-signup',['Email','批次（報名）','批次（帳號）','年級','成績年級','遊戲測出','差','家長同意'],out.map(({r,p,g,d})=>[esc(r.email),esc(r.group||'–'),p?esc(p.group||'–'):'<span class="muted">沒有帳號</span>',r.grade||'–',r.school||'–',g!=null?g:'–',d==null?{v:-99,h:'–'}:{v:Math.abs(d),h:(d>0?'+':'')+d+(Math.abs(d)>1?' ⚠':'')},r.ok==null?'–':r.ok?'✓':'✗']))},
+ async suApply(){const rows=this.suLoad().filter(r=>r.group),info=window.PLAYER_INFO,msg=$('su-msg');if(!info)return msg.textContent='請先按「讀取玩家」。';if(!rows.length)return msg.textContent='報名資料裡沒有「批次」欄。';
+  const byEmail=new Map([...info].map(([uid,p])=>[p.email,uid])),todo=rows.map(r=>[byEmail.get(r.email),r]).filter(([uid,r])=>uid&&(info.get(uid).group||'')!==r.group);
+  if(!todo.length)return msg.textContent='沒有需要更新的玩家（找不到帳號，或批次已經一樣）。';
+  if(!confirm(`要把 ${todo.length} 位玩家的「群組」改成報名表上的批次嗎？`))return;
+  const {F,db}=await firebase();let n=0,bad=0;
+  for(const [uid,r] of todo){try{const ref=F.doc(db,'players',uid);if(this.reg&&this.reg[uid])await F.updateDoc(ref,{group:r.group,updatedBy:this.me.email,updatedAt:F.serverTimestamp()});
+    else await F.setDoc(ref,{email:r.email,name:'',test:r.group==='模擬',group:r.group,note:'',disabled:false,createdBy:this.me.email,createdAt:F.serverTimestamp(),updatedBy:this.me.email,updatedAt:F.serverTimestamp()});
+    info.get(uid).group=r.group;if(this.reg)this.reg[uid]=Object.assign({},this.reg[uid]||{email:r.email},{group:r.group});const pl=(this.players||[]).find(x=>x.uid===uid);if(pl)pl.reg=this.reg?this.reg[uid]:Object.assign({},pl.reg,{group:r.group});n++}catch(e){bad++;console.warn('[signup]',uid,e.code||e)}msg.textContent=`更新中… ${n}／${todo.length}`}
+  this.log('player.batch','',`套用報名批次 ${n} 位`+(bad?`，失敗 ${bad}`:''));msg.textContent=`已更新 ${n} 位`+(bad?`，${bad} 位失敗（權限不足？）`:'');this.fillCohorts(this.players||[])},
  async loadPlayers(full){if(!this.canV('players'))return;document.querySelectorAll('.pl-edit-only').forEach(x=>x.classList.toggle('hidden',!this.canE('players')));const {F,db}=await firebase(),note=$('pl-note');note.textContent='讀取中…（每位玩家算 1 次讀取）';
   try{const reg={};(await F.getDocs(F.collection(db,'players'))).forEach(d=>reg[d.id]=d.data());this.reg=reg;
    // 0.5.13: only saves written since the last read; the list keeps a summary, the full save is read when a player is opened
@@ -1261,7 +1338,7 @@ Object.assign(Admin,{
    const out=r.rows.filter(p=>p.doc.device!=='claude-sim').map(p=>({uid:p.uid,doc:p.doc,sum:p.sum,reg:reg[p.uid]||null}));   // claude-sim: the simulation's own state document, not a player
    for(const uid in reg)if(!out.some(p=>p.uid===uid))out.push({uid,doc:null,sum:null,reg:reg[uid]});
    this.ctrl={};if(this.canV('pctl'))try{(await F.getDocs(F.collection(db,'ctrl'))).forEach(d=>this.ctrl[d.id]=d.data())}catch(e){console.warn('[ctrl]',e.code||e)}
-   this.players=out;setTimeout(()=>this.refreshNames(),0);window.TEST_UIDS=new Set(out.filter(p=>(p.reg&&p.reg.test)||(p.sum&&p.sum.tester)).map(p=>p.uid));
+   this.players=out;setTimeout(()=>this.refreshNames(),0);window.TEST_UIDS=new Set(out.filter(p=>(p.reg&&p.reg.test)||(p.sum&&p.sum.tester)).map(p=>p.uid));this.fillCohorts(out);
    note.textContent=(this.syncInfo&&this.syncInfo.saves)||'';this.renderPlayers();this.fillFriendPick()}catch(e){note.textContent=e.code==='permission-denied'?'讀取被拒：請確認 firestore.rules 已發布 0.5.01 版，而且你是管理者以上。':'讀取失敗：'+(e.code||e.message)}},
  renderPlayers(){const q=$('pl-q').value.trim().toLowerCase(),kind=$('pl-kind').value,ts=n=>n?new Date(n).toLocaleString('zh-TW',{hour12:false}):'–';
   const list=this.players.filter(p=>{const s=p.sum,test=(p.reg&&p.reg.test)||(s&&s.tester);
@@ -1476,6 +1553,10 @@ $('pl-reload').onclick=()=>Admin.loadPlayers();$('pl-full').onclick=()=>Admin.lo
 $('t-players').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)Admin.openPlayer(b.dataset.open)});
 $('pl-detail').addEventListener('click',e=>{const b=e.target.closest('[data-restore]');if(b)Admin.restoreBackup(b.dataset.restore)});
 $('pt-declared').append(...GRADE_LABEL.map((g,i)=>new Option(g,i+1)));
+$('su-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{Admin.suStore(Admin.suParse(await f.text()))}catch(err){$('su-msg').textContent='讀取失敗：'+err.message}};
+$('su-parse').onclick=()=>{try{Admin.suStore(Admin.suParse($('su-text').value))}catch(err){$('su-msg').textContent='讀取失敗：'+err.message}};
+$('su-clear').onclick=()=>{if(confirm('清除這台電腦上的報名資料？（Firebase 上的批次不會變）')){localStorage.removeItem(Admin.SU_KEY);Admin.renderSignup()}};
+$('su-apply').onclick=()=>Admin.suApply();
 $('pc-go').onclick=()=>Admin.createSingle();$('pc-gen').onclick=()=>{$('pc-pw').value=Admin.pw()};$('pt-go').onclick=()=>Admin.createBatch();$('pt-ctl-only').onclick=()=>Admin.createControllerOnly();$('pt-names').onclick=()=>Admin.applySimNames();$('pf-go').onclick=()=>Admin.friendTesters();$('pt-dl').onclick=()=>Admin.downloadBatch('json');$('pt-csv').onclick=()=>Admin.downloadBatch('csv');
 for(const el of document.querySelectorAll('#audit-act'))el.append(...['player.view','player.edit','player.json','player.restore','player.export','player.create','player.batch','player.rename','player.unreg','player.ban','player.unban','player.kick','role.add','role.edit','role.del'].map(k=>new Option(Admin.ACT[k],k)));
 
@@ -1705,6 +1786,261 @@ Object.assign(Admin,{
   const b=new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='purr-reports-'+dayKey(Date.now())+'.csv';a.click();this.log('export','reports',R.length+' 份')}});
 for(const c of RP_CATS){const o=document.createElement('option');o.value=c;o.textContent=RP_L['c.'+c];$('rp-cat').append(o)}
 $('rp-load').onclick=()=>Admin.rpLoad();$('rp-demo').onclick=()=>Admin.rpDemo();$('rp-csv').onclick=()=>Admin.rpCsv();$('rp-copy').onclick=()=>Admin.rpCopy();$('rp-d-save').onclick=()=>Admin.rpSave();
+// ---------- 0.5.19 自動警報（Cloud Functions：functions/；規則：firestore.rules 的 trouble／alerts／alertsub／alertcode／alertlink／alertcfg）----------
+const AL={rows:[],cur:null,tr:[],sub:null,link:{},status:null,cfg:null};
+const AL_LV={urgent:'緊急',warn:'警告',info:'資訊'},AL_ST={new:'未處理',ack:'處理中',done:'已處理'};
+const AL_KIND={load:'卡在載入',enter:'進房間',save:'存檔失敗',perm:'權限被拒',conflict:'存檔衝突',toobig:'存檔太大',auth:'登入失敗',jserr:'程式錯誤',net:'操作中斷線'};
+const AL_CFG=[['adminUrl','後台網址（訊息附連結）','',''],['cooldownMin','同種警報冷卻（分鐘）',30],
+ ['loadPeople','載入卡住：幾人 → 緊急',3],['loadWinMin','載入卡住：時間窗（分鐘）',10],['authSelfN','登入失敗：同一人幾次 → 警告',3],['authSelfWinMin','登入失敗：同一人時間窗（分鐘）',5],
+ ['authPeople','登入失敗：10 分鐘幾人 → 緊急',3],['jserrPeople','同一程式錯誤：幾人 → 緊急',3],['jserrWinMin','程式錯誤時間窗（分鐘）',15],['netPeople','操作中斷線：10 分鐘幾人 → 警告',5],
+ ['samePeople','存檔類同一錯誤：15 分鐘幾人 → 緊急',3],['enterMedianSec','進房間中位數超過（秒）',30],['enterMinSamples','中位數最少次數',5],
+ ['sessZeroBaseline','學習歸零：平常每小時至少幾回合才檢查',5],['sessSpikeX','學習暴增：平常的幾倍',5],['sessSpikeMin','學習暴增：至少幾回合',200],['floodPer15','單一帳號 15 分鐘回合上限',500],
+ ['maxSessQ','單回合題數上限',300],['maxSessCoins','單回合金幣上限',5000],['maxSessXp','單回合經驗上限',5000],['reportsPerHour','1 小時問題回報幾份 → 警告',5],
+ ['learnDropPts','答對率比 7 天平均低幾個百分點',15],['learnMinQ','答對率檢查：當天至少幾題',300],['onlineMax','同時在線超過幾人',100],
+ ['readsDay','Firestore 每日免費讀取',50000],['writesDay','Firestore 每日免費寫入',20000],['dayWarnPct','用量到幾 % → 警告',70],['dayUrgentPct','用量到幾 % → 緊急',100],
+ ['burstX','15 分鐘讀寫暴衝：平常的幾倍',10],['burstMin','暴衝：至少幾次',2000]];
+Object.assign(Admin,{
+ alInit(){if(!AL.inited){AL.inited=1;this.alCfgForm()}if(this.me.offline){$('al-note').textContent='離線模式看不到警報。';return}
+  if(!AL.loaded)this.alLoad();if(!AL.sub)this.alSubLoad();if(!AL.status)this.alStatus();if(!AL.cfg)this.alCfgLoad();AM.ui()},
+ async alLoad(){const {F,db}=await firebase();$('al-note').textContent='讀取中…';
+  try{const snap=await F.getDocs(F.query(F.collection(db,'alerts'),F.orderBy('first','desc'),F.limit(300)));AL.rows=[];snap.forEach(d=>AL.rows.push(Object.assign({id:d.id},d.data())));AL.loaded=1;
+   $('al-note').textContent=`最近 ${AL.rows.length} 則警報`;this.alRender()}catch(e){$('al-note').textContent=e.code==='permission-denied'?'讀取被拒：請部署 0.5.19 的 firestore.rules（Deploy-Alerts.cmd），並確認你的角色有「自動警報」權限。':'讀取失敗：'+(e.code||e.message)}},
+ alRender(){const st=$('al-status').value,lv=$('al-level').value,all=AL.rows,kpi=(v,l)=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`,day=Date.now()-864e5;
+  $('al-kpis').innerHTML=kpi(all.filter(r=>r.status==='new').length,'未處理')+kpi(all.filter(r=>r.status==='new'&&r.level==='urgent').length,'未處理的緊急')+kpi(all.filter(r=>r.first>=day).length,'24 小時內')+kpi(all.filter(r=>r.status==='ack').length,'處理中');
+  const R=all.filter(r=>(!st||r.status===st)&&(!lv||r.level===lv)),t=$('t-al');t.replaceChildren();const head=document.createElement('tr');['時間','等級','警報','次數','已通知','狀態'].forEach(x=>{const th=document.createElement('th');th.textContent=x;head.append(th)});const th=document.createElement('thead');th.append(head);t.append(th);
+  const tb=document.createElement('tbody');for(const r of R){const tr=document.createElement('tr');tr.style.cursor='pointer';tr.onclick=()=>this.alOpen(r.id);const s=r.sent||{};
+   for(const c of [new Date(r.first).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}),AL_LV[r.level]||r.level,r.title,String(r.count||1),[s.tg?'TG '+s.tg:'',s.mail?'信 '+s.mail:'',s.line?'LINE '+s.line:''].filter(Boolean).join('・')||(s.err&&s.err.length?'發送失敗':'—'),(AL_ST[r.status]||r.status)+(r.by2?'・'+r.by2.split('@')[0]:'')]){const td=document.createElement('td');td.textContent=c;tr.append(td)}
+   if(r.level==='urgent'&&r.status==='new')tr.style.fontWeight='600';if(AL.cur===r.id)tr.style.background='var(--hl)';tb.append(tr)}t.append(tb);
+  if(!R.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.textContent=all.length?'沒有符合條件的警報':'目前沒有警報 🎉';tr.append(td);tb.append(tr)}},
+ alOpen(id){const r=AL.rows.find(x=>x.id===id);if(!r)return;AL.cur=id;this.alRender();$('al-detail').classList.remove('hidden');$('al-d-title').textContent=`【${AL_LV[r.level]}】${r.title}`;$('al-d-body').textContent=r.body||'';
+  const s=r.sent||{};$('al-d-meta').textContent=`第一次 ${new Date(r.first).toLocaleString('zh-TW')}・最後 ${new Date(r.last||r.first).toLocaleString('zh-TW')}・共 ${r.count||1} 次${r.suppressed?`・上次通知後又發生 ${r.suppressed} 次`:''}・代號 ${r.key}${s.err&&s.err.length?'・發送錯誤：'+s.err.join('；'):''}`;
+  $('al-d-status').value=r.status||'new';$('al-d-note').value=r.note||'';$('al-d-save').disabled=!this.canE('alerts');$('al-d-msg').textContent=this.canE('alerts')?'':'你的角色只能查看警報。';$('al-detail').scrollIntoView({behavior:'smooth',block:'nearest'})},
+ async alSave(){const r=AL.rows.find(x=>x.id===AL.cur);if(!r||!this.canE('alerts'))return;const status=$('al-d-status').value,note=$('al-d-note').value.slice(0,1000),{F,db}=await firebase();$('al-d-msg').textContent='儲存中…';
+  try{await F.updateDoc(F.doc(db,'alerts',r.id),{status,note,by2:this.me.email,at2:F.serverTimestamp()});Object.assign(r,{status,note,by2:this.me.email});this.alRender();$('al-d-msg').textContent='已儲存';this.log('alert',r.id,status)}catch(e){$('al-d-msg').textContent='儲存失敗：'+(e.code||e.message)}},
+ // my settings
+ async alSubLoad(){const {F,db}=await firebase(),me=this.me.email;
+  try{const [s,l]=await Promise.all([F.getDoc(F.doc(db,'alertsub',me)),F.getDoc(F.doc(db,'alertlink',me))]);AL.sub=s.exists()?s.data():{on:true,min:'warn',mail:'',mailOn:true,tgOn:true,lineOn:true,lineWarn:false,digest:true,quiet:{from:'00:00',to:'08:00'},_new:1};AL.link=l.exists()?l.data():{}}
+  catch(e){AL.sub=null;$('al-s-msg').textContent='讀不到設定：'+(e.code||e.message);return}
+  const S=AL.sub;$('al-s-on').checked=S.on!==false;$('al-s-min').value=S.min||'warn';$('al-s-qf').value=(S.quiet||{}).from||'';$('al-s-qt').value=(S.quiet||{}).to||'';$('al-s-mailon').checked=S.mailOn!==false;$('al-s-mail').value=S.mail||'';$('al-s-digest').checked=S.digest!==false;
+  $('al-s-tgon').checked=S.tgOn!==false;$('al-s-lineon').checked=S.lineOn!==false;$('al-s-linewarn').checked=!!S.lineWarn;this.alLinkText();if(S._new)$('al-s-msg').textContent='你還沒有儲存過接收設定：按「儲存設定」後才會收到警報。'},
+ alLinkText(){const L=AL.link||{};$('al-s-tgst').textContent=L.tg?'已綁定':'未綁定';$('al-s-linest').textContent=L.line?'已綁定':'未綁定'},
+ async alSubSave(){const {F,db}=await firebase(),mail=$('al-s-mail').value.trim().toLowerCase();if(mail&&!/^[^@ ]+@[^@ ]+\.[^@ ]+$/.test(mail)){$('al-s-msg').textContent='Email 格式不對';return}
+  const d={on:$('al-s-on').checked,min:$('al-s-min').value,mail,mailOn:$('al-s-mailon').checked,tgOn:$('al-s-tgon').checked,lineOn:false,lineWarn:false,digest:$('al-s-digest').checked,quiet:{from:$('al-s-qf').value||'',to:$('al-s-qt').value||''},at:F.serverTimestamp()};
+  $('al-s-msg').textContent='儲存中…';try{await F.setDoc(F.doc(db,'alertsub',this.me.email),d);AL.sub=d;$('al-s-msg').textContent='已儲存';this.log('alertsub',this.me.email,`${d.min}${d.on?'':' 關閉'}`)}catch(e){$('al-s-msg').textContent='儲存失敗：'+(e.code||e.message)}},
+ async alBind(which){const {F,db}=await firebase(),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint8Array(8)),code=[...b].map(x=>A[x%A.length]).join('');
+  if(!AL.sub||AL.sub._new){await this.alSubSave()}
+  try{await F.setDoc(F.doc(db,'alertcode',code),{email:this.me.email,at:F.serverTimestamp()})}catch(e){$('al-s-msg').textContent='產生代碼失敗：'+(e.code||e.message);return}
+  const st=Object.assign({tgBot:(AM.tgBot||'PurrCozyAlertBot')},AL.status||{}),box=$('al-s-code');box.classList.remove('hidden');
+  if(which==='tg')box.innerHTML=`<b>綁定 Telegram</b>：${st.tgBot?`打開 <a href="https://t.me/${esc(st.tgBot)}?start=${code}" target="_blank" rel="noopener">t.me/${esc(st.tgBot)}</a> 按「開始」就完成；或`:'在 Telegram 找到警報機器人，'}傳送代碼 <b style="font-size:18px;letter-spacing:2px">${code}</b>。代碼 30 分鐘內有效，只能用一次。完成後按「重新整理狀態」。 <button onclick="Admin.alSubLoad()">重新整理狀態</button>`;
+  else box.innerHTML=`<b>綁定 LINE</b>：${st.lineId?`先加 <a href="https://line.me/R/ti/p/${encodeURIComponent(st.lineId)}" target="_blank" rel="noopener">${esc(st.lineId)}</a> 為好友，再`:'加警報官方帳號為好友後，'}傳送代碼 <b style="font-size:18px;letter-spacing:2px">${code}</b>。代碼 30 分鐘內有效，只能用一次。完成後按「重新整理狀態」。 <button onclick="Admin.alSubLoad()">重新整理狀態</button>`},
+ async alUnbind(which){const {F,db}=await firebase();if(!(AL.link||{})[which]){$('al-s-msg').textContent='本來就沒有綁定';return}
+  try{await F.updateDoc(F.doc(db,'alertlink',this.me.email),{[which]:'',[which+'At']:Date.now()});AL.link[which]='';this.alLinkText();$('al-s-msg').textContent='已解除'}catch(e){$('al-s-msg').textContent='解除失敗：'+(e.code||e.message)}},
+ async alTest(){const {F,db}=await firebase();if(AL.sub&&AL.sub._new)await this.alSubSave();$('al-s-msg').textContent='已請監控程式發送，等它回覆…';const t0=Date.now();
+  try{await F.addDoc(F.collection(db,'alertcmd'),{op:'test',by:this.me.email,at:F.serverTimestamp()})}catch(e){$('al-s-msg').textContent='送出失敗：'+(e.code==='permission-denied'?'請發布最新的 firestore.rules。':(e.code||e.message));return}
+  for(let k=0;k<12;k++){await new Promise(r=>setTimeout(r,2500));try{const d=(await F.getDoc(F.doc(db,'alertcfg','health'))).data()||{},r=d.lastTest;if(r&&r.by===this.me.email&&r.at>=t0-5e3){$('al-s-msg').textContent=`已送出 Telegram ${r.tg} 則${r.err&&r.err.length?'；錯誤：'+r.err.join('；'):''}。${!r.tg?'沒有送出：請先綁定 Telegram、勾選 Telegram 並按「儲存設定」。':''}`;return}}catch(e){}}
+  $('al-s-msg').textContent='30 秒內沒有回應：監控可能沒有在跑，請看下面的「系統狀態」。'},
+ // status
+ async alStatus(){const {F,db}=await firebase();$('al-st-msg').textContent='讀取中…';
+  try{const d=await F.getDoc(F.doc(db,'alertcfg','health')),s=AL.status=d.exists()?d.data():null,kpi=(v,l)=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`,ok=v=>v?'✓':'✗',hm=t=>t?new Date(t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
+   if(!s||!['local','browser'].includes(s.mode)){$('al-st-kpis').innerHTML='';$('al-st-msg').textContent='還沒有收到監控的回報：最高管理者在要一直開著的電腦上，勾選下面的「啟用監控」並保持數據後台開著。';return}
+   const stale=Date.now()-(s.lastRun||0)>10*60e3,num=v=>typeof v==='number'&&v>=0;
+   $('al-st-kpis').innerHTML=kpi(stale?'⚠ 停了':'✓ 運作中','監控程式'+(s.host?'（'+esc(s.host)+'）':''))+kpi(hm(s.lastRun),'最後回報')+kpi(ok(s.tg)+(s.tgBot?' @'+esc(s.tgBot):''),'Telegram 機器人')+(s.mode==='local'?kpi(ok(s.mail),'Email'+(s.mailFrom?'（'+esc(s.mailFrom)+'）':'')):'')+kpi(esc(s.heartbeat||'09:00'),'每日心跳')+
+    (num(s.online)?kpi(s.online,'近 15 分鐘在線'):'')+(num(s.sess1h)?kpi(s.sess1h,'近 1 小時學習回合'):'')+(num(s.readsDay)?kpi(fmt(s.readsDay),'今天讀取'):'')+(num(s.writesDay)?kpi(fmt(s.writesDay),'今天寫入'):'');
+   $('al-st-msg').textContent=stale?`監控從 ${hm(s.lastRun)} 之後就沒有回報：請確認那台電腦開著、沒有睡著、有網路，數據後台還開著並登入。`:`v${s.version||''}，${hm(s.startedAt)} 啟動。`}
+  catch(e){AL.status=null;$('al-st-msg').textContent='讀取失敗：'+(e.code||e.message);$('al-st-kpis').innerHTML=''}},
+ // trouble events
+ async alTrouble(){const {F,db}=await firebase();try{const snap=await F.getDocs(F.query(F.collection(db,'trouble'),F.where('at','>=',F.Timestamp.fromMillis(Date.now()-864e5)),F.orderBy('at','desc'),F.limit(2000)));AL.tr=[];snap.forEach(d=>{const x=d.data();AL.tr.push(Object.assign({id:d.id},x,{at:msOf(x.at)}))});this.alTrRender()}
+  catch(e){$('al-tr-kpis').textContent=e.code==='permission-denied'?'讀取被拒：請部署 0.5.19 的 firestore.rules。':'讀取失敗：'+(e.code||e.message)}},
+ alTrRender(){const k=$('al-tr-kind').value,all=AL.tr,ent=all.filter(r=>r.kind==='enter'),bad=all.filter(r=>r.kind!=='enter'),kpi=(v,l)=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
+  const ms=ent.map(r=>r.ms).sort((a,b)=>a-b),med=ms.length?ms[ms.length>>1]/1000:0,by={};for(const r of bad)(by[r.kind]=by[r.kind]||new Set()).add(r.by);
+  $('al-tr-kpis').innerHTML=kpi(ent.length,'進房間次數')+kpi(med?med.toFixed(1)+' 秒':'—','進房間中位數')+Object.entries(by).sort((a,b)=>b[1].size-a[1].size).slice(0,5).map(([x,s])=>kpi(s.size+' 人',AL_KIND[x]||x)).join('');
+  const R=k==='enter'?ent:bad;table('t-al-tr',['時間','種類','代碼','訊息','耗時（秒）','次數','操作中','玩家','版本'],R.map(r=>[{v:r.at,h:new Date(r.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}),n:false},AL_KIND[r.kind]||r.kind,r.code||'',r.msg||'',+(r.ms/1000).toFixed(1),r.n||0,r.active?'是':'否',(r.test?'測試・':'')+(this.nameOf?this.nameOf(r.by):r.acct||r.by),r.ver||'']))},
+ // thresholds
+ alCfgForm(){const box=$('al-cfg');box.replaceChildren();for(const [k,l,def] of AL_CFG){const lab=document.createElement('label');lab.style.display='flex';lab.style.justifyContent='space-between';lab.style.gap='8px';
+  lab.innerHTML=`<span>${esc(l)}${def!==''?` <span class="muted">（${fmt(def)}）</span>`:''}</span>`;const inp=document.createElement('input');inp.id='al-c-'+k;inp.type=k==='adminUrl'?'url':'number';inp.min='0';inp.style.width=k==='adminUrl'?'220px':'90px';if(k==='adminUrl')inp.placeholder='https://…/tools/admin.html';lab.append(inp);box.append(lab)}},
+ async alCfgLoad(){const {F,db}=await firebase();try{const s=await F.getDoc(F.doc(db,'alertcfg','main'));AL.cfg=s.exists()?s.data():{};for(const [k] of AL_CFG){const v=AL.cfg[k];$('al-c-'+k).value=v==null?'':v}
+  const sup=this.me.role==='super';$('al-cfg').querySelectorAll('input').forEach(i=>i.disabled=!sup);$('al-cfg-save').disabled=!sup;$('al-cfg-msg').textContent=sup?(AL.cfg.updatedBy?`上次由 ${AL.cfg.updatedBy} 修改`:''):'只有最高管理者可以修改門檻。'}catch(e){$('al-cfg-msg').textContent='讀取失敗：'+(e.code||e.message)}},
+ async alCfgSave(){if(this.me.role!=='super')return;const {F,db}=await firebase(),d={updatedBy:this.me.email,updatedAt:F.serverTimestamp()};
+  for(const [k] of AL_CFG){const v=$('al-c-'+k).value.trim();if(v==='')continue;if(k==='adminUrl'){if(!/^https:\/\//.test(v)){$('al-cfg-msg').textContent='後台網址要用 https:// 開頭';return}d[k]=v.slice(0,300)}else{const n=Number(v);if(!Number.isFinite(n)||n<0){$('al-cfg-msg').textContent=`「${AL_CFG.find(x=>x[0]===k)[1]}」要填 0 以上的數字`;return}d[k]=n}}
+  $('al-cfg-msg').textContent='儲存中…';try{await F.setDoc(F.doc(db,'alertcfg','main'),d);AL.cfg=d;$('al-cfg-msg').textContent='已儲存，約 5 分鐘內生效';this.log('alertcfg','main',Object.keys(d).filter(x=>!/^updated/.test(x)).join(',').slice(0,300))}catch(e){$('al-cfg-msg').textContent='儲存失敗：'+(e.code||e.message)}}
+});
+$('al-load').onclick=()=>Admin.alLoad();$('al-status').onchange=$('al-level').onchange=()=>Admin.alRender();$('al-d-save').onclick=()=>Admin.alSave();
+$('al-s-save').onclick=()=>Admin.alSubSave();$('al-s-test').onclick=()=>Admin.alTest();$('al-s-tgbind').onclick=()=>Admin.alBind('tg');$('al-s-linebind').onclick=()=>Admin.alBind('line');
+$('al-s-tgun').onclick=()=>Admin.alUnbind('tg');$('al-s-lineun').onclick=()=>Admin.alUnbind('line');$('al-st-load').onclick=()=>Admin.alStatus();
+$('al-tr-load').onclick=()=>Admin.alTrouble();$('al-tr-kind').onchange=()=>Admin.alTrRender();$('al-cfg-save').onclick=()=>Admin.alCfgSave();
+// ---------- 0.5.20 自動警報監控（在數據後台裡跑：最高管理者在一台不關機的電腦上把後台開著，就會自動判斷並用 Telegram 通知）----------
+// 只讀「上次之後」新增的資料（狀態存在這台電腦的瀏覽器 localStorage），多個分頁同時開著時只有一個在監控（Web Locks）。
+const AM_VER='2.0.0',AM_KEY='pc-alert-mon',AM_ST='pc-alert-mon-st',AM_MIN=6e4,AM_HOUR=36e5,AM_DAY=864e5;
+const AM_DEF={adminUrl:'',cooldownMin:30,loadPeople:3,loadWinMin:10,authSelfN:3,authSelfWinMin:5,authPeople:3,jserrPeople:3,jserrWinMin:15,netPeople:5,samePeople:3,enterMedianSec:30,enterMinSamples:5,
+ sessZeroBaseline:5,sessSpikeX:5,sessSpikeMin:200,floodPer15:500,maxSessQ:300,maxSessCoins:5000,maxSessXp:5000,reportsPerHour:5,learnDropPts:15,learnMinQ:300,onlineMax:100,
+ readsDay:50000,writesDay:20000,dayWarnPct:70,dayUrgentPct:100,burstX:10,burstMin:2000};
+const AMD=(()=>{ // 偵測規則（和 monitor/lib/detect.js 相同的判斷）
+ const LV=['info','warn','urgent'],KN={load:'卡在載入畫面',enter:'進房間',save:'存檔一直失敗',perm:'存讀檔權限被拒',conflict:'存檔衝突迴圈',toobig:'存檔太大寫不進去',auth:'登入失敗',jserr:'程式錯誤後點不動',net:'操作中斷線'};
+ const atLeast=(a,b)=>LV.indexOf(a)>=LV.indexOf(b),ms=n=>n*6e4,short=(s,n)=>String(s==null?'':s).replace(/\s+/g,' ').slice(0,n),who=r=>(r.test?'測試帳號 ':'')+(short(r.acct,40)||short(r.by,10));
+ const distinct=(rows,f)=>new Set(rows.filter(f).map(r=>r.by)).size,median=a=>{if(!a.length)return 0;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+ function trouble(row,recent,cfg,now){const out=[],kind=row.kind,code=short(row.code,60);if(kind==='enter')return out;if(row.active!==true&&kind!=='toobig')return out;
+  const win=m=>recent.filter(r=>r.kind===kind&&r.active!==false&&r.atMs>=now-ms(m)),detail=`${who(row)}・${row.ver||'?'}・${code}${row.msg?'\n'+short(row.msg,200):''}`;
+  if(kind==='load'){const n=distinct(win(cfg.loadWinMin),()=>true);if(n>=cfg.loadPeople)out.push({key:'g:load',level:'urgent',kind,title:`${n} 位玩家卡在載入畫面`,body:`${cfg.loadWinMin} 分鐘內 ${n} 位玩家載入超過 60 秒或出現重試鈕，可能是新版素材或主機出問題。\n最新一筆：${detail}`});return out}
+  if(kind==='auth'){const p=distinct(win(10),()=>true);if(p>=cfg.authPeople){out.push({key:'g:auth',level:'urgent',kind,title:`${p} 位玩家登入失敗`,body:`10 分鐘內 ${p} 位玩家登入失敗，可能是 Firebase 登入設定或網域授權出問題。\n最新一筆：${detail}`});return out}
+   const self=win(cfg.authSelfWinMin).filter(r=>r.by===row.by).length;if(self>=cfg.authSelfN)out.push({key:`p:auth:${row.by}`,level:'warn',kind,title:'玩家一直登入失敗',body:`${cfg.authSelfWinMin} 分鐘內失敗 ${self} 次。\n${detail}`});return out}
+  if(kind==='jserr'){const n=distinct(win(cfg.jserrWinMin),r=>short(r.code,60)===code);if(n>=cfg.jserrPeople)out.push({key:`g:jserr:${code}`,level:'urgent',kind,title:`${n} 位玩家遇到同一個程式錯誤`,body:`${cfg.jserrWinMin} 分鐘內 ${n} 位玩家在錯誤後點擊沒反應。\n錯誤：${code}\n最新一筆：${detail}`});return out}
+  if(kind==='net'){const n=distinct(win(10),()=>true);if(n>=cfg.netPeople)out.push({key:'g:net',level:'warn',kind,title:`${n} 位玩家操作中斷線`,body:`10 分鐘內 ${n} 位玩家在操作中斷線 2 分鐘以上（恢復後補報），可能是 Firebase 或主機連線不穩。\n最新一筆：${detail}`});return out}
+  if(KN[kind]){const n=distinct(win(15),r=>short(r.code,60)===code);
+   if(n>=cfg.samePeople)out.push({key:`g:${kind}:${code}`,level:'urgent',kind,title:`${n} 位玩家${KN[kind]}`,body:`15 分鐘內 ${n} 位玩家遇到同樣的問題（${code}），可能是規則或伺服器問題。\n最新一筆：${detail}`});
+   else{const level=kind==='toobig'?'urgent':'warn',extra=kind==='save'?`連續失敗 ${row.n|0} 次`:kind==='conflict'?`10 分鐘內衝突 ${row.n|0} 次`:kind==='toobig'?'存檔超過上限，進度可能沒有存到雲端':'';
+    out.push({key:`p:${kind}:${row.by}`,level,kind,title:`玩家${KN[kind]}`,body:`${extra?extra+'。\n':''}${detail}`})}}
+  return out}
+ function report(rep,n,cfg){const out=[];if(rep.cat==='stuck')out.push({key:`r:stuck:${rep.by}`,level:'warn',kind:'report',title:'玩家回報「卡住」',body:`${who(rep)}・${rep.ver||'?'}\n${short(rep.text,300)}`});
+  if(n>=cfg.reportsPerHour)out.push({key:'r:surge',level:'warn',kind:'report',title:`1 小時內 ${n} 份問題回報`,body:'問題回報突然變多，請到後台「問題回報」查看是否同一個問題。'});return out}
+ function sessRate(h,base,cfg){if(base==null)return[];if(base>=cfg.sessZeroBaseline&&h===0)return[{key:'m:sess0',level:'urgent',kind:'data',title:'學習紀錄突然歸零',body:`平常這個時段每小時約 ${Math.round(base)} 回合，最近 1 小時是 0。可能整站壞掉、Firebase 寫入失敗或規則有誤。`}];
+  if(h>=cfg.sessSpikeMin&&h>base*cfg.sessSpikeX)return[{key:'m:sessSpike',level:'warn',kind:'data',title:'學習紀錄暴增',body:`最近 1 小時 ${h} 回合，平常這個時段約 ${Math.round(base)}（${(h/Math.max(base,1)).toFixed(1)} 倍）。可能是程式迴圈重複上傳或有人灌資料。`}];return[]}
+ function sessions(rows,cfg){const out=[],per=new Map(),bad=[];
+  for(const r of rows){per.set(r.lid,(per.get(r.lid)||0)+1);const why=[];if(typeof r.dur==='number'&&r.dur<0)why.push(`時間為負（${r.dur}）`);if((r.n|0)>cfg.maxSessQ)why.push(`題數 ${r.n}`);if((r.coins|0)>cfg.maxSessCoins)why.push(`金幣 +${r.coins}`);if((r.xp|0)>cfg.maxSessXp)why.push(`經驗 +${r.xp}`);if(why.length)bad.push({r,why})}
+  for(const [lid,n] of per)if(n>cfg.floodPer15){const acct=(rows.find(r=>r.lid===lid)||{}).acct||lid;out.push({key:`m:flood:${lid}`,level:'warn',kind:'data',title:'單一帳號大量寫入',body:`${short(acct,40)} 15 分鐘內寫入 ${n} 個學習回合（上限 ${cfg.floodPer15}）。可能是程式迴圈或惡意灌資料，可到後台「封停與踢下線」處理。`})}
+  const by=new Map();for(const b of bad){if(!by.has(b.r.lid))by.set(b.r.lid,[]);by.get(b.r.lid).push(b)}
+  for(const [lid,l] of by)out.push({key:`m:odd:${lid}`,level:'warn',kind:'data',title:'學習紀錄數值異常',body:`${short(l[0].r.acct||lid,40)} 有 ${l.length} 個回合數值不合理：${l.slice(0,3).map(b=>b.why.join('、')).join('；')}`});return out}
+ function enter(list,cfg){if(list.length<cfg.enterMinSamples)return[];const m=median(list)/1000;return m>cfg.enterMedianSec?[{key:'m:enter',level:'warn',kind:'load',title:'進房間變慢',body:`近 15 分鐘 ${list.length} 次進房間，耗時中位數 ${m.toFixed(1)} 秒（門檻 ${cfg.enterMedianSec} 秒）。`}]:[]}
+ const online=(n,cfg)=>n>cfg.onlineMax?[{key:'m:online',level:'warn',kind:'load',title:`同時在線 ${n} 人`,body:`近 15 分鐘有 ${n} 位玩家在線，超過門檻 ${cfg.onlineMax}。請留意讀寫量與費用。`}]:[];
+ function learnDay(day,hist,cfg){if(!day||day.q<cfg.learnMinQ)return[];const ok=hist.filter(h=>h&&h.q>=cfg.learnMinQ);if(ok.length<3)return[];const rate=day.right/day.q*100,avg=ok.reduce((s,h)=>s+h.right/h.q*100,0)/ok.length;
+  return avg-rate>=cfg.learnDropPts?[{key:'m:learnDrop',level:'warn',kind:'data',title:'昨天答對率明顯下降',body:`昨天 ${day.q} 題答對率 ${rate.toFixed(1)}%，近 ${ok.length} 天平均 ${avg.toFixed(1)}%（低 ${(avg-rate).toFixed(1)} 個百分點）。可能是題目或計分出問題。`}]:[]}
+ function inQuiet(q,date){if(!q||!q.from||!q.to||q.from===q.to)return false;const t=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date);return q.from<q.to?t>=q.from&&t<q.to:t>=q.from||t<q.to}
+ function channels(sub,level,quiet){if(!sub||sub.on===false||!atLeast(level,sub.min||'warn'))return[];if(level==='info')return[];if(quiet&&level!=='urgent')return[];return sub.tgOn!==false?['tg']:[]}
+ const tw=d=>new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d);
+ return {KN,LVN:{urgent:'緊急',warn:'警告',info:'資訊'},median,trouble,report,sessRate,sessions,enter,online,learnDay,inQuiet,channels,tw}})();
+
+const AM={on:false,lock:null,stop:null,st:null,recent:[],repTimes:[],health:{},log:[],tgBot:'',cfg:null,cfgAt:0,unsub:[],role:'',
+ set(){try{return Object.assign({on:false,tg:'',hb:'09:00',poll:60},JSON.parse(localStorage.getItem(AM_KEY)||'{}'))}catch(e){return {on:false,tg:'',hb:'09:00',poll:60}}},
+ saveSet(s){localStorage.setItem(AM_KEY,JSON.stringify(s))},
+ load(){try{this.st=Object.assign({lastTrouble:0,lastReport:0,lastSess:0,slots:{},days:{},tr24:[],tgOffset:0,lastDigest:'',startedAt:0},JSON.parse(localStorage.getItem(AM_ST)||'{}'))}catch(e){this.st={lastTrouble:0,lastReport:0,lastSess:0,slots:{},days:{},tr24:[],tgOffset:0,lastDigest:'',startedAt:0}}},
+ save(){try{localStorage.setItem(AM_ST,JSON.stringify(this.st))}catch(e){this.say('狀態存不進瀏覽器：'+e.message)}},
+ say(...a){const line=`${new Date().toLocaleTimeString('zh-TW',{hour12:false})} ${a.join(' ')}`;console.log('[警報監控]',line);this.log.unshift(line);this.log.length=Math.min(this.log.length,40);if($('am-log'))$('am-log').textContent=this.log.join('\n')},
+ slot(ms){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms)).map(x=>[x.type,x.value]));
+  return {day:`${p.year}${p.month}${p.day}`,hm:p.hour+String(Math.floor(+p.minute/15)*15).padStart(2,'0'),hhmm:`${p.hour}:${p.minute}`}},
+ base(slot,f){const v=[1,2,3,4,5,6,7].map(k=>this.st.slots[`${this.slot(Date.now()-k*AM_DAY).day}-${slot.hm}`]).filter(x=>x&&typeof x[f]==='number').map(x=>x[f]);return v.length>=3?v.reduce((a,b)=>a+b,0)/v.length:null},
+ usable(){const t=this.set().tg;return /^\d+:[\w-]{20,}$/.test(t)?t:''},
+ async conf(){if(this.cfg&&Date.now()-this.cfgAt<5*AM_MIN)return this.cfg;const {F,db}=await firebase(),out=Object.assign({},AM_DEF);
+  try{const s=await F.getDoc(F.doc(db,'alertcfg','main'));const d=s.exists()?s.data():{};for(const k of Object.keys(AM_DEF)){if(k==='adminUrl'){if(typeof d.adminUrl==='string'&&/^https:\/\//.test(d.adminUrl))out.adminUrl=d.adminUrl.slice(0,300);continue}const v=Number(d[k]);if(d[k]!=null&&Number.isFinite(v)&&v>=0)out[k]=v}}catch(e){this.say('讀門檻失敗',e.code||e.message)}
+  if(!out.adminUrl&&/^https:/.test(location.href))out.adminUrl=location.href.split('#')[0];this.cfg=out;this.cfgAt=Date.now();return out},
+ // ---- Telegram ----
+ async tg(method,body,signal){const t=this.usable();if(!t)throw Error('沒有 Telegram token');const r=await fetch(`https://api.telegram.org/bot${t}/${method}`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body||{}),signal});
+  const j=await r.json().catch(()=>({}));if(!j.ok)throw Error(`Telegram ${method}: ${j.description||r.status}`);return j.result},
+ send(chat,text){return this.tg('sendMessage',{chat_id:chat,text:text.slice(0,4000),disable_web_page_preview:true})},
+ fmt(a,cfg){const L=[`${{urgent:'🚨',warn:'⚠️',info:'ℹ️'}[a.level]||''}【${AMD.LVN[a.level]}】呼嚕小窩`,a.title,'',a.body,'',`${AMD.tw(new Date(a.first||Date.now()))}（台灣時間）`];
+  if(a.suppressed)L.push(`上一次通知後又發生 ${a.suppressed} 次`);if(a.test)L.push('這是測試訊息，不需要處理。');if(cfg.adminUrl)L.push(`後台：${cfg.adminUrl}#alerts`);return L.join('\n')},
+ async recipients(){const {F,db}=await firebase(),[subs,links]=await Promise.all([F.getDocs(F.query(F.collection(db,'alertsub'),F.limit(100))),F.getDocs(F.query(F.collection(db,'alertlink'),F.limit(100)))]);
+  const link=new Map();links.forEach(d=>link.set(d.id,d.data()));const out=[];
+  for(const d of subs.docs){const email=d.id,[a,s]=await Promise.all([F.getDoc(F.doc(db,'admins',email)),F.getDoc(F.doc(db,'staff',email))]);if(!a.exists()&&!(s.exists()&&s.data().active===true))continue;out.push({email,sub:d.data(),link:link.get(email)||{}})}
+  return out},
+ async dispatch(a,cfg,only){const text=this.fmt(a,cfg),res={tg:0,mail:0,line:0,skipped:0,err:[]},now=new Date();
+  for(const r of await this.recipients()){if(only&&r.email!==only)continue;const ch=a.test?(r.sub.tgOn!==false?['tg']:[]):AMD.channels(r.sub,a.level,!a.test&&AMD.inQuiet(r.sub.quiet,now));
+   if(!ch.length||!r.link.tg||!this.usable()){res.skipped++;continue}
+   try{await this.send(r.link.tg,text);res.tg++}catch(e){res.err.push(`${r.email} tg: ${String(e.message).slice(0,160)}`)}}
+  return res},
+ async raise(alerts){if(!alerts.length)return;const {F,db}=await firebase(),cfg=await this.conf();
+  for(const a of alerts){const now=Date.now(),sid=String(a.key).replace(/[\/]/g,'_').replace(/^\.+/,'_').slice(0,300),sref=F.doc(db,'alertstate',sid),aref=F.doc(F.collection(db,'alerts'));
+   try{const plan=await F.runTransaction(db,async t=>{const s=await t.get(sref),st=s.exists()?s.data():null;
+     if(st&&now-st.lastSent<cfg.cooldownMin*AM_MIN){t.update(sref,{pending:F.increment(1),last:now});if(st.alertId)t.update(F.doc(db,'alerts',st.alertId),{count:F.increment(1),last:now});return null}
+     const doc={key:a.key,level:a.level,kind:a.kind||'',title:a.title,body:a.body,count:1,suppressed:st?st.pending||0:0,first:now,last:now,status:'new',note:'',by2:'',at2:0,sent:{}};
+     t.set(aref,doc);t.set(sref,{lastSent:now,last:now,alertId:aref.id,pending:0,level:a.level});return doc});
+    if(!plan){this.say('冷卻中',a.key);continue}
+    const r=await this.dispatch(plan,cfg);await F.updateDoc(aref,{sent:{tg:r.tg,line:0,mail:0,err:r.err.slice(0,5)}});this.say('警報',a.title,`→ Telegram ${r.tg} 則${r.err.length?'；錯誤 '+r.err.join('；'):''}`)}
+   catch(e){this.say('警報寫入失敗',a.key,e.code||e.message)}}
+  if(AL.loaded)Admin.alLoad()},
+ // ---- 每分鐘 ----
+ async pollTrouble(){const {F,db}=await firebase(),cfg=await this.conf(),now=Date.now(),since=this.st.lastTrouble||now-30*AM_MIN;
+  const snap=await F.getDocs(F.query(F.collection(db,'trouble'),F.where('at','>',F.Timestamp.fromMillis(since)),F.orderBy('at'),F.limit(500)));
+  for(const d of snap.docs){const row=Object.assign(d.data(),{atMs:msOf(d.get('at'))});this.recent.push(row);this.st.lastTrouble=Math.max(this.st.lastTrouble,row.atMs);
+   this.st.tr24.push([row.atMs,row.kind,row.by,row.ms|0]);if(row.kind!=='enter')await this.raise(AMD.trouble(row,this.recent,cfg,Date.now()))}
+  this.recent=this.recent.filter(r=>r.atMs>=now-30*AM_MIN);this.st.tr24=this.st.tr24.filter(x=>x[0]>=now-AM_DAY).slice(-5000)},
+ async pollReports(){const {F,db}=await firebase(),cfg=await this.conf(),now=Date.now();
+  if(!this.st.lastReport){this.st.lastReport=now;return}
+  const snap=await F.getDocs(F.query(F.collection(db,'reports'),F.where('at','>',F.Timestamp.fromMillis(this.st.lastReport)),F.orderBy('at'),F.limit(200)));
+  for(const d of snap.docs){const rep=d.data(),at=msOf(rep.at);this.st.lastReport=Math.max(this.st.lastReport,at);this.repTimes.push(at);this.repTimes=this.repTimes.filter(t=>t>=Date.now()-AM_HOUR);await this.raise(AMD.report(rep,this.repTimes.length,cfg))}},
+ async count(q){try{const {F}=await firebase();return (await F.getCountFromServer(q)).data().count}catch(e){this.say('計數失敗',e.code||e.message);return null}},
+ // ---- 每 15 分鐘 ----
+ async watchdog(){const {F,db}=await firebase(),cfg=await this.conf(),now=Date.now(),slot=this.slot(now),out=[],T=F.Timestamp.fromMillis;
+  const sess1h=await this.count(F.query(F.collectionGroup(db,'lsess'),F.where('at','>=',T(now-AM_HOUR))));if(sess1h!=null)out.push(...AMD.sessRate(sess1h,this.base(slot,'sess1h'),cfg));
+  const since=Math.max(this.st.lastSess||0,now-20*AM_MIN),snap=await F.getDocs(F.query(F.collectionGroup(db,'lsess'),F.where('at','>',T(since)),F.orderBy('at'),F.limit(3000)));
+  if(snap.size){const rows=snap.docs.map(d=>d.data());this.st.lastSess=Math.max(...rows.map(r=>msOf(r.at)));out.push(...AMD.sessions(rows,cfg));
+   for(const r of rows){const k=this.slot(msOf(r.at)).day,v=this.st.days[k]||(this.st.days[k]={q:0,right:0});v.q+=r.n|0;v.right+=r.right|0}}
+  const online=await this.count(F.query(F.collectionGroup(db,'bday'),F.where('at','>=',T(now-15*AM_MIN))));if(online!=null)out.push(...AMD.online(online,cfg));
+  out.push(...AMD.enter(this.recent.filter(r=>r.kind==='enter'&&r.atMs>=now-15*AM_MIN&&typeof r.ms==='number').map(r=>r.ms),cfg));
+  this.st.slots[`${slot.day}-${slot.hm}`]=Object.fromEntries(Object.entries({sess1h,online}).filter(([,v])=>v!=null));
+  const old=this.slot(now-30*AM_DAY).day;for(const k of Object.keys(this.st.slots))if(k.slice(0,8)<old)delete this.st.slots[k];
+  Object.assign(this.health,{online:online??-1,sess1h:sess1h??-1,lastWatch:now});this.save();await this.raise(out)},
+ // ---- 每日摘要＋心跳 ----
+ async digest(isStart){const {F,db}=await firebase(),cfg=await this.conf(),now=Date.now(),today=this.slot(now).day,hb=this.set().hb;let learn='';
+  if(!isStart){const y=this.slot(now-AM_DAY).day,day=this.st.days[y];
+   if(day){await this.raise(AMD.learnDay(day,[1,2,3,4,5,6,7].map(k=>this.st.days[this.slot(now-(k+1)*AM_DAY).day]||null),cfg));learn=`前一天學習：${day.q} 題${day.q?`，答對率 ${(day.right/day.q*100).toFixed(1)}%`:''}`}
+   const old=this.slot(now-60*AM_DAY).day;for(const k of Object.keys(this.st.days))if(k<old)delete this.st.days[k]}
+  const al=await F.getDocs(F.query(F.collection(db,'alerts'),F.where('first','>=',now-AM_DAY),F.orderBy('first','desc'),F.limit(50))),rp=await this.count(F.query(F.collection(db,'reports'),F.where('at','>=',F.Timestamp.fromMillis(now-AM_DAY))));
+  const kinds={};for(const [,k,by,ms] of this.st.tr24){(kinds[k]=kinds[k]||{n:0,p:new Set(),ms:[]}).n++;kinds[k].p.add(by);kinds[k].ms.push(ms)}
+  const L=[isStart?`✅ 呼嚕小窩警報監控已啟動（數據後台 v${ADMIN_VERSION}）`:`✅ 呼嚕小窩監控正常運作（每日 ${hb} 心跳）`,'',`過去 24 小時警報 ${al.size} 則${al.size?'：':''}`];
+  al.docs.slice(0,15).forEach(d=>{const a=d.data();L.push(`・[${AMD.LVN[a.level]}] ${AMD.tw(new Date(a.first))} ${a.title}${a.count>1?`（${a.count} 次）`:''}${a.status==='done'?' ✓':''}`)});
+  if(kinds.enter)L.push(`進房間 ${kinds.enter.n} 次，耗時中位數 ${(AMD.median(kinds.enter.ms)/1000).toFixed(1)} 秒`);
+  const bad=Object.entries(kinds).filter(([k])=>k!=='enter');L.push(bad.length?'玩家卡住事件：'+bad.map(([k,v])=>`${AMD.KN[k]||k} ${v.n} 次／${v.p.size} 人`).join('、'):'沒有玩家卡住事件');
+  if(rp!=null)L.push(`新問題回報 ${rp} 份`);if(learn)L.push(learn);if(this.health.online>=0)L.push(`目前在線約 ${this.health.online} 人`);
+  L.push('',`${isStart?'之後':''}每天 ${hb} 會收到這則心跳。哪天沒收到，代表那台電腦關機、睡著、斷網，或數據後台被關掉了。`);if(cfg.adminUrl)L.push(`後台：${cfg.adminUrl}#alerts`);
+  const text=L.join('\n');let sent=0;
+  for(const r of await this.recipients()){if(r.sub.on===false||r.sub.tgOn===false||!r.link.tg)continue;try{await this.send(r.link.tg,text);sent++}catch(e){this.say('心跳發送失敗',r.email,e.message)}}
+  if(!isStart){this.st.lastDigest=today;
+   for(const [coll,v] of [['trouble',F.Timestamp.fromMillis(now-30*AM_DAY)],['alertcode',F.Timestamp.fromMillis(now-AM_DAY)]]){try{const o=await F.getDocs(F.query(F.collection(db,coll),F.where('at','<',v),F.limit(400)));if(o.size){const b=F.writeBatch(db);o.forEach(d=>b.delete(d.ref));await b.commit()}}catch(e){this.say('清理',coll,e.code||e.message)}}}
+  this.save();this.say(isStart?'啟動通知':'每日摘要',`已送出 ${sent} 則`)},
+ // ---- Telegram 綁定（/start 代碼、停止）----
+ async tgLoop(signal){if(!this.usable()){this.say('沒有設定 Telegram 機器人 token');return}
+  try{await this.tg('deleteWebhook',{});const me=await this.tg('getMe');this.tgBot=me.username;this.health.tgBot=me.username;this.say('Telegram 機器人','@'+me.username)}catch(e){this.say('Telegram 連不上',e.message)}
+  const {F,db}=await firebase(),HELP='請到呼嚕小窩後台「自動警報 → 我的接收設定」按「綁定 Telegram」，把代碼傳給我。傳「停止」可以解除綁定。';
+  while(!signal.aborted){try{const ups=await this.tg('getUpdates',{offset:this.st.tgOffset,timeout:50,allowed_updates:['message']},signal);
+    for(const u of ups){this.st.tgOffset=u.update_id+1;this.save();const m=u.message;if(!m||!m.chat||typeof m.text!=='string')continue;const chat=String(m.chat.id),text=m.text.trim();let reply;
+     if(/^\/?(stop|停止)$/i.test(text)){const q=await F.getDocs(F.query(F.collection(db,'alertlink'),F.where('tg','==',chat)));for(const d of q.docs)await F.updateDoc(d.ref,{tg:'',tgAt:Date.now()});reply=q.size?'已解除綁定，不會再收到警報。':'這個聊天室沒有綁定。'}
+     else{const code=text.replace(/^\/start\s*/i,'').trim().toUpperCase();let r=null;
+      if(/^[A-Z0-9]{8}$/.test(code)){const ref=F.doc(db,'alertcode',code),d=await F.getDoc(ref);if(d.exists()){await F.deleteDoc(ref);if(Date.now()-msOf(d.get('at'))>30*AM_MIN)r='expired';else{r=d.get('email');await F.setDoc(F.doc(db,'alertlink',r),{tg:chat,tgAt:Date.now()},{merge:true});this.say('Telegram 綁定',r)}}}
+      reply=r==='expired'?'代碼已過期（30 分鐘），請回後台重新產生。':r?`綁定完成：${r} 之後會在這裡收到警報。`:`找不到這個代碼。${HELP}`}
+     try{await this.send(chat,reply)}catch(e){}}}
+   catch(e){if(signal.aborted)return;this.say('Telegram 收訊',e.message);await new Promise(r=>setTimeout(r,30e3))}}},
+ // ---- 即時：後台帳號異動、發送測試 ----
+ async watch(){const {F,db}=await firebase();
+  for(const coll of ['staff','roles']){let first=true;this.unsub.push(F.onSnapshot(F.collection(db,coll),snap=>{if(first){first=false;return}
+   for(const ch of snap.docChanges()){const after=ch.type==='removed'?null:ch.doc.data(),act=ch.type==='added'?'新增':ch.type==='removed'?'刪除':'修改',by=(after&&(after.updatedBy||after.createdBy))||'（主控台或未知）';
+    const desc=coll==='staff'?`後台帳號 ${ch.doc.id}${after?`（角色 ${after.role}、${after.active?'啟用':'停用'}）`:''}`:`角色 ${ch.doc.id}`;
+    this.raise([{key:`s:${coll}:${ch.doc.id}:${Date.now()}`,level:'warn',kind:'admin',title:`後台權限異動：${act}${coll==='staff'?'帳號':'角色'}`,body:`${act}${desc}\n操作者：${by}`}])}},e=>this.say(coll,'監聽中斷',e.code||e.message)))}
+  this.unsub.push(F.onSnapshot(F.collection(db,'alertcmd'),snap=>{for(const ch of snap.docChanges()){if(ch.type!=='added')continue;const c=ch.doc.data({serverTimestamps:'estimate'});F.deleteDoc(ch.doc.ref).catch(()=>{});
+   if(c.op!=='test'||Date.now()-msOf(c.at)>10*AM_MIN)continue;
+   (async()=>{const cfg=await this.conf(),a={key:'test',level:'warn',title:'測試通知',body:`${c.by} 在後台按了「發送測試」。收到這則就代表 Telegram 設定正確。`,first:Date.now(),test:true},r=await this.dispatch(a,cfg,c.by);
+    this.health.lastTest={by:c.by,at:Date.now(),tg:r.tg,mail:0,err:r.err.slice(0,3)};await this.writeHealth();this.say('測試通知',c.by,`Telegram ${r.tg} 則`,r.err.join('；'))})().catch(e=>this.say('測試',e.message))}},e=>this.say('alertcmd 監聽中斷',e.code||e.message)))},
+ async writeHealth(){const {F,db}=await firebase(),s=this.set();Object.assign(this.health,{mode:'browser',version:AM_VER+'／後台 v'+ADMIN_VERSION,lastRun:Date.now(),startedAt:this.st.startedAt,tg:!!this.usable(),mail:false,mailFrom:'',heartbeat:s.hb,host:'數據後台（'+Admin.me.email+'）',readsDay:-1,writesDay:-1});
+  try{await F.setDoc(F.doc(db,'alertcfg','health'),this.health,{merge:true})}catch(e){this.say('狀態回報失敗',e.code||e.message)}},
+ // ---- 啟動／停止 ----
+ async start(){if(this.on||!Admin.me||Admin.me.role!=='super'||Admin.me.offline)return this.ui();const s=this.set();if(!s.on)return this.ui();
+  if(!navigator.locks){this.say('這個瀏覽器不支援 Web Locks，請用新版 Chrome');return}
+  const ctl=new AbortController();this.stop=()=>ctl.abort();this.on='wait';this.ui();
+  // 同一台電腦開了好幾個後台分頁時，只有拿到鎖的那一個監控；它關掉後，下一個分頁自動接手
+  navigator.locks.request('pc-alert-monitor',{signal:ctl.signal},async()=>{
+   this.on=true;this.load();this.st.startedAt=Date.now();
+   if(!this.st.lastDigest&&this.slot(Date.now()).hhmm>=s.hb)this.st.lastDigest=this.slot(Date.now()).day;this.save();this.ui();
+   this.say(`監控啟動 v${AM_VER}，每 ${s.poll} 秒檢查，心跳 ${s.hb}`);
+   const safe=async(n,f)=>{try{await f()}catch(e){this.say(n,'失敗：',e.code||e.message)}};
+   await safe('監聽',()=>this.watch());this.tgLoop(ctl.signal);
+   await safe('首次檢查',async()=>{await this.pollTrouble();await this.pollReports();await this.watchdog()});await this.writeHealth();
+   if(!this.st.announced){await safe('啟動通知',()=>this.digest(true));this.st.announced=1;this.save()}
+   let lastW=Date.now(),lastH=Date.now();
+   while(!ctl.signal.aborted){await new Promise(r=>{const t=setTimeout(r,Math.max(20,+s.poll||60)*1000);ctl.signal.addEventListener('abort',()=>{clearTimeout(t);r()},{once:true})});if(ctl.signal.aborted)break;
+    await safe('卡住事件',()=>this.pollTrouble());await safe('問題回報',()=>this.pollReports());this.save();const now=Date.now(),sl=this.slot(now),hb=this.set().hb;
+    if(now-lastW>=15*AM_MIN){lastW=now;await safe('15 分鐘檢查',()=>this.watchdog())}
+    if(sl.hhmm>=hb&&this.st.lastDigest!==sl.day)await safe('每日摘要',()=>this.digest(false));
+    if(now-lastH>=5*AM_MIN){lastH=now;await this.writeHealth()}this.ui()}
+   this.unsub.forEach(f=>{try{f()}catch(e){}});this.unsub=[];this.say('監控已停止')}).catch(e=>{if(e.name!=='AbortError')this.say('監控錯誤',e.message)}).finally(()=>{this.on=false;this.ui()})},
+ halt(){if(this.stop)this.stop();this.stop=null},
+ async restart(){this.halt();for(let k=0;k<200&&this.on;k++)await new Promise(r=>setTimeout(r,300));this.start()},
+ // ---- 介面（系統狀態下方，只有最高管理者看得到）----
+ ui(){const box=$('am-box');if(!box)return;const sup=Admin.me&&Admin.me.role==='super'&&!Admin.me.offline;box.classList.toggle('hidden',!sup);if(!sup)return;const s=this.set();
+  $('am-on').checked=!!s.on;$('am-hb').value=s.hb||'09:00';$('am-tg').placeholder=this.usable()?'已儲存（要換才填）':'貼上 BotFather 給的 token';
+  $('am-state').textContent=this.on===true?`✓ 這個分頁正在監控（${this.tgBot?'@'+this.tgBot:'Telegram 連線中'}）`:this.on==='wait'?'待命：同一台電腦的另一個後台分頁正在監控（它關掉後這裡自動接手）':s.on?'待命：另一個分頁正在監控，或還沒啟動':'未啟用'},
+ saveUi(){const s=this.set(),tg=$('am-tg').value.trim(),hb=$('am-hb').value||'09:00';if(tg&&!/^\d+:[\w-]{20,}$/.test(tg)){$('am-msg').textContent='Telegram token 格式不對（應該像 123456:ABC…）';return}
+  if(tg)s.tg=tg;s.hb=hb;const was=s.on;s.on=$('am-on').checked;this.saveSet(s);$('am-tg').value='';$('am-msg').textContent=s.on?(this.usable()?'已儲存。':'已儲存，但還沒有 Telegram token，只會記錄警報不會發送。'):'已儲存，監控已關閉。';
+  if(this.on&&(!s.on||tg)){if(s.on)this.restart();else this.halt()}else if(s.on&&!this.on)this.start();this.ui();Admin.log('alertmon',Admin.me.email,s.on?'啟用':'關閉')}
+};
+$('am-save').onclick=()=>AM.saveUi();
 for(const id of ['rp-status','rp-cat','rp-who'])$(id).onchange=()=>Admin.rpRender();$('rp-q').oninput=()=>Admin.rpRender();
 $('ct-load').onclick=()=>Admin.ctLoad();$('ct-demo').onclick=()=>Admin.ctDemo();$('ct-csv').onclick=()=>Admin.ctCsv();
 $('t-ct').addEventListener('click',e=>{const b=e.target.closest('[data-ctp]');if(b&&Admin.canV('players')){Admin.go('players');setTimeout(()=>Admin.openPlayer&&Admin.openPlayer(b.dataset.ctp),600)}});

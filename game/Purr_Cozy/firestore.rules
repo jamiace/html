@@ -210,7 +210,7 @@ service cloud.firestore {
     // 防止越權：不是最高管理者的人，只能建立、修改、指派「權限不超過自己」的角色，不能動和自己同一個角色的人，也不能改自己的帳號或自己的角色。
     // adminlog：後台操作紀錄，只能新增、不能改刪。
     match /admins/{email} {
-      allow get: if verified() && myEmail() == email;
+      allow get: if verified() && (myEmail() == email || isSuper());
       allow list: if isSuper();
       allow create, update, delete: if false;
     }
@@ -262,9 +262,113 @@ service cloud.firestore {
       allow delete: if pe('reports') && pe('data');
     }
 
+    // ---------- 自動警報（後台 0.5.17）----------
+    // trouble：遊戲用學習紀錄的匿名帳號寫入「玩家卡住」事件（js/trouble.js），只能新增。
+    // 監控（0.5.20）：最高管理者在一台不關機的電腦上開著數據後台執行，用自己的登入身分讀寫下面這些資料（不用服務帳戶金鑰）。
+    // alerts：警報紀錄，伺服器寫入；後台可以改處理狀態與備註。alertstate／alertstats：伺服器的冷卻與統計，只能讀。
+    // alertsub/{gmail}：每位後台帳號自己的接收設定。alertcode/{代碼}：綁定 Telegram／LINE 用的一次性代碼（只能新增，不能讀）。
+    // alertlink/{gmail}：綁好的 Telegram chat id 與 LINE userId，伺服器寫入；本人只能把它清空（解除綁定）。
+    // alertcfg/main：門檻設定，只有最高管理者能改。alertcfg/health：監控程式狀態。alertcmd：後台按「發送測試」時留給監控程式的指令（只能新增）。
+    match /trouble/{id} {
+      allow create: if signedIn() && id.size() <= 40 && validTrouble(request.resource.data)
+        && request.resource.data.by == request.auth.uid && request.resource.data.at == request.time;
+      allow get, list: if pv('alerts');
+      allow update: if false;
+      allow delete: if pe('alerts') && pe('data');
+    }
+    match /alerts/{id} {
+      allow get, list: if pv('alerts');
+      allow update: if pe('alerts')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'note', 'by2', 'at2'])
+        && request.resource.data.status in ['new', 'ack', 'done']
+        && shortText(request.resource.data.note, 1000)
+        && request.resource.data.by2 == myEmail() && request.resource.data.at2 == request.time;
+      allow update: if isSuper() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count', 'last', 'sent']);
+      allow create: if isSuper() && validAlert(request.resource.data);
+      allow delete: if pe('alerts') && pe('data');
+    }
+    match /alertstate/{id} {
+      allow read: if pv('alerts');
+      allow write: if isSuper() && id.size() <= 300;
+    }
+    match /alertstats/{id} {
+      allow read: if pv('alerts');
+      allow write: if false;
+    }
+    match /alertsub/{email} {
+      allow get: if verified() && (myEmail() == email || pv('alerts'));
+      allow list: if pv('alerts');
+      allow create, update: if verified() && myEmail() == email && isStaff() && validAlertSub(request.resource.data);
+      allow delete: if verified() && myEmail() == email;
+    }
+    match /alertcode/{code} {
+      allow create: if verified() && isStaff() && code.matches('^[A-Z0-9]{8}$')
+        && request.resource.data.keys().hasOnly(['email', 'at'])
+        && request.resource.data.email == myEmail() && request.resource.data.at == request.time;
+      allow get, delete: if isSuper();
+      allow list: if isSuper();
+      allow update: if false;
+    }
+    match /alertlink/{email} {
+      allow get: if verified() && (myEmail() == email || pv('alerts'));
+      allow list: if pv('alerts');
+      allow update: if verified() && myEmail() == email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tg', 'tgAt', 'line', 'lineAt'])
+        && (request.resource.data.get('tg', '') == '' || request.resource.data.get('tg', '') == resource.data.get('tg', ''))
+        && (request.resource.data.get('line', '') == '' || request.resource.data.get('line', '') == resource.data.get('line', ''));
+      allow create, update: if isSuper() && request.resource.data.keys().hasOnly(['tg', 'tgAt', 'line', 'lineAt'])
+        && request.resource.data.get('tg', '') is string && request.resource.data.get('tg', '').size() <= 40;
+      allow delete: if false;
+    }
+    match /alertcfg/{id} {
+      allow get, list: if pv('alerts');
+      allow create, update: if id == 'main' && isSuper() && validAlertCfg(request.resource.data);
+      allow create, update: if id == 'health' && isSuper() && request.resource.data.size() <= 40;
+      allow delete: if false;
+    }
+    match /alertcmd/{id} {
+      allow create: if verified() && isStaff()
+        && request.resource.data.keys().hasOnly(['op', 'by', 'at'])
+        && request.resource.data.op in ['test'] && request.resource.data.by == myEmail() && request.resource.data.at == request.time;
+      allow list, delete: if isSuper();
+      allow get, update: if false;
+    }
+
     // 其他所有路徑一律拒絕
     match /{document=**} {
       allow read, write: if false;
+    }
+
+    // ---------- 自動警報的格式檢查 ----------
+    function validAlert(d) {
+      return d.keys().hasOnly(['key', 'level', 'kind', 'title', 'body', 'count', 'suppressed', 'first', 'last', 'status', 'note', 'by2', 'at2', 'sent'])
+        && d.level in ['urgent', 'warn', 'info'] && shortText(d.key, 300) && shortText(d.kind, 20)
+        && shortText(d.title, 200) && shortText(d.body, 3000) && d.status == 'new' && d.note == '' && d.by2 == '';
+    }
+    function validTrouble(d) {
+      return d.keys().hasOnly(['v', 'by', 'acct', 'test', 'kind', 'code', 'msg', 'ms', 'n', 'active', 'ver', 'dev', 't', 'at'])
+        && d.v == 1 && shortText(d.acct, 128) && d.test is bool
+        && d.kind in ['load', 'enter', 'save', 'perm', 'conflict', 'toobig', 'auth', 'jserr', 'net']
+        && shortText(d.code, 60) && shortText(d.msg, 300)
+        && d.ms is int && d.ms >= 0 && d.n is int && d.n >= 0 && d.n <= 100000
+        && d.active is bool && shortText(d.ver, 16) && d.dev is map && d.dev.size() <= 12 && d.t is int;
+    }
+    function validAlertSub(d) {
+      return d.keys().hasOnly(['on', 'min', 'mail', 'mailOn', 'tgOn', 'lineOn', 'lineWarn', 'digest', 'quiet', 'at'])
+        && d.on is bool && d.min in ['urgent', 'warn', 'info']
+        && shortText(d.mail, 320) && (d.mail == '' || d.mail.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$'))
+        && d.mailOn is bool && d.tgOn is bool && d.lineOn is bool && d.lineWarn is bool && d.digest is bool
+        && d.quiet is map && d.quiet.keys().hasOnly(['from', 'to'])
+        && shortText(d.quiet.get('from', ''), 5) && shortText(d.quiet.get('to', ''), 5)
+        && d.at == request.time;
+    }
+    function validAlertCfg(d) {
+      return d.keys().hasOnly(['adminUrl', 'cooldownMin', 'loadPeople', 'loadWinMin', 'authSelfN', 'authSelfWinMin', 'authPeople', 'jserrPeople',
+          'jserrWinMin', 'netPeople', 'samePeople', 'enterMedianSec', 'enterMinSamples', 'sessZeroBaseline', 'sessSpikeX', 'sessSpikeMin',
+          'floodPer15', 'maxSessQ', 'maxSessCoins', 'maxSessXp', 'reportsPerHour', 'learnDropPts', 'learnMinQ', 'onlineMax', 'readsDay',
+          'writesDay', 'dayWarnPct', 'dayUrgentPct', 'burstX', 'burstMin', 'updatedBy', 'updatedAt'])
+        && shortText(d.get('adminUrl', ''), 300)
+        && d.updatedBy == myEmail() && d.updatedAt == request.time;
     }
 
     function isOwner(userId) {
@@ -296,8 +400,8 @@ service cloud.firestore {
     // 內建角色的預設權限（和後台 tools/admin.html 的 BUILTIN_ROLES 一致）
     function builtinPerms(role) {
       return role == 'manager' ? ['dashboard.v', 'oprep.v', 'analysis.v', 'behavior.v', 'contest.v', 'contest.e', 'reports.v', 'reports.e', 'ai.v',
-                                  'data.v', 'data.e', 'players.v', 'players.e', 'pctl.v', 'pctl.e', 'accounts.v', 'accounts.e', 'roles.v', 'audit.v']
-        : role == 'analyst' ? ['dashboard.v', 'oprep.v', 'analysis.v', 'behavior.v', 'contest.v', 'reports.v', 'reports.e', 'ai.v', 'data.v']
+                                  'data.v', 'data.e', 'players.v', 'players.e', 'pctl.v', 'pctl.e', 'accounts.v', 'accounts.e', 'roles.v', 'audit.v', 'alerts.v', 'alerts.e']
+        : role == 'analyst' ? ['dashboard.v', 'oprep.v', 'analysis.v', 'behavior.v', 'contest.v', 'reports.v', 'reports.e', 'ai.v', 'data.v', 'alerts.v']
         : [];
     }
     function rolePerms(role) {
