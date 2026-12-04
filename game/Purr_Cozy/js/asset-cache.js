@@ -7,14 +7,20 @@ window.PurrAssets={
  /* 0.93.6: GitHub Pages answers HTTP 429 when a whole class loads from one school IP. Waits follow Retry-After (or grow
     with random jitter so 30 computers do not retry in step), and files that are named by their CRC (manifest, packs) can
     also come from the jsDelivr copy of the same GitHub repo. Every byte is still checked against its CRC32 afterwards. */
- mirror(url){try{const u=new URL(url,this.base),m=/^([a-z0-9-]+)\.github\.io$/i.exec(u.hostname),p=u.pathname.split('/').filter(Boolean);if(!m||u.origin!==this.base.origin||p.length<2)return null;return 'https://cdn.jsdelivr.net/gh/'+m[1]+'/'+p[0]+'@main/'+p.slice(1).join('/')}catch{return null}},
+ mirror(url){try{const u=new URL(url,this.base),m=/^([a-z0-9-]+)\.github\.io$/i.exec(u.hostname),p=u.pathname.split('/').filter(Boolean);if(!m||u.origin!==this.base.origin||p.length<2)return null;return 'https://cdn.jsdelivr.net/gh/'+m[1]+'/'+p[0]+'@'+(this.ref||'main')+'/'+p.slice(1).join('/')}catch{return null}},
  async network(url,ms=15000,alt=null){const sleep=t=>new Promise(r=>setTimeout(r,t)),get=async u=>{const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),ms);try{const r=await fetch(u,{cache:'no-store',signal:ctrl.signal});if(!r.ok){const ra=Number(r.headers.get('Retry-After'));throw Object.assign(Error(PurrBoot.text('bootResourceHTTP',[r.status])),{status:r.status,retryAfter:ra>0?ra:0,permanent:r.status<500&&r.status!==429&&r.status!==408})}return await r.arrayBuffer()}finally{clearTimeout(timer)}};
   let error;for(let attempt=0;attempt<6;attempt++){const order=alt?(this.useMirror?[alt,url]:[url,alt]):[url];let permanent=true,retryAfter=0;
-   for(const u of order){try{const data=await get(u);if(u===alt)this.stats.mirror=(this.stats.mirror||0)+1;return data}catch(e){error=e;if(!e.permanent)permanent=false;if(e.retryAfter)retryAfter=Math.max(retryAfter,e.retryAfter);if(u!==alt&&e.status===429&&alt)this.useMirror=true}}
+   for(const u of order){try{const data=await get(u);if(u===alt)this.stats.mirror=(this.stats.mirror||0)+1;return data}catch(e){if(u!==alt||!error)error=e;if(u!==alt&&!e.permanent)permanent=false;if(e.retryAfter)retryAfter=Math.max(retryAfter,e.retryAfter);if(u!==alt&&e.status===429&&alt)this.useMirror=true}}
    if(permanent||attempt===5)throw error;if(attempt===0&&window.PurrBoot)PurrBoot.message(PurrBoot.text('bootResourceBusy'));
    await sleep(retryAfter?Math.min(retryAfter*1000,30000):Math.min(15000,600*2**attempt)*(.6+Math.random()*.8))}throw error},
+ /* 0.93.12: after the 11/12 update, jsDelivr's cached copy of @main did not have the new manifest for ~2 hours (404).
+    - version.json may name a fixed Git tag or commit in "cdnRef" (e.g. "v0.93.12"); the mirror then never serves another build.
+    - A 404 from the mirror is never final: GitHub Pages decides (see network()).
+    - If the new build still cannot be prepared, bootstrap.js starts the last complete build on this device (reset() first). */
+ reset(){for(const u of this.urls.values())try{URL.revokeObjectURL(u)}catch{}this.entries=new Map();this.images=new Map();this.masks=new Map();this.urls=new Map();this.pendingBuild=null;this.useMirror=false},
  async prepare(build){
   if(!isSecureContext||!window.caches)throw Error(PurrBoot.text('bootResourceSecure'));
+  this.ref=/^[\w.-]{1,64}$/.test(build.cdnRef||'')?build.cdnRef:'main';
   // 0.93.7: once a build has been public for more than a day, jsDelivr has its packs, so they come from there first and a
   // whole class on one school IP sends only a handful of requests to GitHub Pages. A newer build (same day) still starts at
   // GitHub Pages: jsDelivr may not have it yet. Either way the other source is the fallback, and every file is CRC-checked.

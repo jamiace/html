@@ -7,7 +7,7 @@
      only for COUPON_CATS (not themes, gacha, adoption, consumables, the merchant)
    ============================================================ */
 const COUPONS = [{ off: 10, w: 60, n: I18n.s("u_0c686931a381") }, { off: 20, w: 30, n: I18n.s("u_89489413051e") }, { off: 30, w: 10, n: I18n.s("u_83d2bf758086") }];
-const COUPON_DAYS = 30, GIFT_ITEM_RATE = 0.25, GIFT_PITY = 4, PRIZE_COIN_SHARE = 0.6, GACHA_COST = 80, GACHA_SELL = 0.3;
+const COUPON_DAYS = 30, GIFT_ITEM_RATE = 0.25, GIFT_PITY = 4, PRIZE_COIN_SHARE = 0.6, GACHA_COST = 200, GACHA_SELL = 0;   // 0.93.12: 200 coins a turn; nothing can be sold back
 const COUPON_CATS = { item: I18n.s("u_ea23ec0dffea"), wp: I18n.s("u_524746976904"), fl: I18n.s("u_59a6a585ba18"), view: I18n.s("u_5f0d94f3ff27"), closet: I18n.s("u_b77f3fd8ff7e"), pettool: I18n.s("u_ed07fe1f1d03"), petacc: I18n.s("u_2963e1ddbf48") };
 const Rewards = {
   get W() { const S = Game.S; if (!S.wallet) S.wallet = { coupons: [], usedDay: '', sel: null, giftMiss: 0, tickets: 0, nid: 1, pend: null }; return S.wallet; },
@@ -76,24 +76,36 @@ const Rewards = {
   },
   // ---------- gacha ----------
   owned(id) { const S = Game.S; return { room: S.items.filter(i => i.k === id).length, box: S.inv[id] || 0 }; },
-  gachaPool() { const S = Game.S; return Object.values(ITEMS).filter(x => !x.special && !x.giftOnly && !x.fun && !x.merchant && (x.layer === 'decor' || x.layer === 'wall') && x.price >= 40 && x.price <= 240 && x.lvl <= S.lvl + 3); },
+  // 0.93.12 rarity: common (price < 120) weight 10 · uncommon (120–299) weight 4 · rare (300+) weight 1. Duplicates can come out.
+  GACHA_TIERS: [{ k: 'common', max: 120, w: 10 }, { k: 'uncommon', max: 300, w: 4 }, { k: 'rare', max: Infinity, w: 1 }],
+  gachaTier(d) { return this.GACHA_TIERS.find(t => (d.price || 0) < t.max); },
+  gachaPool() { const S = Game.S; return Object.values(ITEMS).filter(x => !x.special && !x.giftOnly && !x.fun && !x.merchant && x.act !== 'gacha' && (x.layer === 'decor' || x.layer === 'wall') && x.price >= 40 && x.price <= 800 && (x.lvl || 1) <= S.lvl + 3); },
+  // chance of each rarity with the current pool (shown on the gacha page)
+  gachaOdds() { const pool = this.gachaPool(), tot = pool.reduce((a, d) => a + this.gachaTier(d).w, 0) || 1; return this.GACHA_TIERS.map(t => ({ k: t.k, n: pool.filter(d => this.gachaTier(d) === t).length, p: pool.filter(d => this.gachaTier(d) === t).reduce((a, d) => a + t.w, 0) / tot })); },
+  gachaDraw() { const pool = this.gachaPool(), tot = pool.reduce((a, d) => a + this.gachaTier(d).w, 0); let r = Math.random() * tot; for (const d of pool) { r -= this.gachaTier(d).w; if (r < 0) return d; } return pool[pool.length - 1]; },
+  /* 0.93.12: the gacha is a shop feature (button in the shop), no longer a machine you place in the room.
+     A duplicate can be kept or thrown away; nothing bought can be turned back into coins. */
   gacha(it, cx) {
     const S = Game.S, W = this.W;
-    if (W.pend) return UI.openWin('gacha');   // an earlier result is still waiting for keep / sell
-    if (S.coins < GACHA_COST) return Game.bubbleAt(cx, it.y, I18n.s("u_c691b22e9bc2", [GACHA_COST]));
-    const all = this.gachaPool(), fresh = all.filter(x => { const o = this.owned(x.id); return !(o.room + o.box); }), pool = fresh.length >= 5 ? fresh : all, got = pool[Math.floor(Math.random() * pool.length)]; if (!got) return;/* 0.93.6: new things first */
+    if (W.pend) return UI.openWin('gacha');   // an earlier result is still waiting for keep / discard
+    if (S.coins < GACHA_COST) return it ? Game.bubbleAt(cx, it.y, I18n.s("u_c691b22e9bc2", [GACHA_COST])) : UI.toast(I18n.s("u_c691b22e9bc2", [GACHA_COST]), 'i_coin', 2.5);
+    if (UI.gachaSpin) return;
+    const got = this.gachaDraw(); if (!got) return;
     const o = this.owned(got.id);
     S.coins -= GACHA_COST; Life.track('buy', 1, { kind: 'gacha', id: got.id });
-    for (let i = 0; i < 4; i++) Room.puff('p_spark', cx - 4 + i * 3, it.y + 18, { vy: -8 - i, max: 0.9 });
-    if (o.room + o.box > 0) { W.pend = { id: got.id, at: Date.now() }; UI.openWin('gacha'); }
-    else { S.inv[got.id] = (S.inv[got.id] || 0) + 1; UI.toast(I18n.s("u_dd380b91373f", [got.n]), 'i_box', 3.5, { label: I18n.s("u_6a1f209d5ec4"), fn: () => Game.place(got.id) }); }
-    UI.hud(true); UI.refresh('storage'); Game.save(); saveSoon();
+    if (it) for (let i = 0; i < 4; i++) Room.puff('p_spark', cx - 4 + i * 3, it.y + 18, { vy: -8 - i, max: 0.9 });
+    // the result is stored at once (a reload during the animation loses nothing); the animation only shows it
+    const dup = o.room + o.box > 0; if (dup) W.pend = { id: got.id, at: Date.now() }; else S.inv[got.id] = (S.inv[got.id] || 0) + 1;
+    UI.gachaSpin = { id: got.id, at: Date.now() }; UI.gachaShow = null;
+    setTimeout(() => { UI.gachaSpin = null; UI.gachaShow = got.id; UI.refresh('shop');
+      if (dup) UI.openWin('gacha'); else UI.toast(I18n.s("u_dd380b91373f", [got.n]), 'i_box', 3.5, { label: I18n.s("u_6a1f209d5ec4"), fn: () => Game.place(got.id) }); }, 1800);
+    UI.hud(true); UI.refresh('storage'); UI.refresh('shop'); Game.save(); saveSoon();
   },
   sellPrice(id) { return Math.floor((ITEMS[id] ? ITEMS[id].price : 0) * GACHA_SELL); },
   gachaKeep(sell) {
     const W = this.W, id = W.pend && W.pend.id, d = ITEMS[id]; W.pend = null; const S = Game.S;
     if (!d) return UI.closeWin('gacha');
-    if (sell) { const c = this.sellPrice(id); Game.reward(c, 0, 'raw'); UI.toast(I18n.s("u_e8132088319f", [d.n, c]), 'i_coin', 3); }
+    if (sell) { Life.track('discard', 1, { kind: 'gacha', id }); UI.toast(I18n.t('eco.discarded', [d.n]), 'i_trash', 2.5); }   // 0.93.12: thrown away, nothing back
     else { S.inv[id] = (S.inv[id] || 0) + 1; UI.toast(I18n.s("u_6f3742c0252d", [d.n]), 'i_box', 2.5); }
     UI.closeWin('gacha'); UI.hud(true); UI.refresh('storage'); Game.save(); saveSoon();
   },
@@ -126,8 +138,8 @@ Object.assign(UI, {
     const W = Rewards.W, id = W.pend && W.pend.id, d = ITEMS[id]; if (!d) return [];
     const c = Rewards.sellPrice(id), o = Rewards.owned(id);
     return [h('div', { class: 'gift' }, h('div', { class: 'gift-pv' }, sprPreview(Room.itemCanvas({ k: id }), 120, 5)), h('p', { class: 'gift-t' }, I18n.s("u_0bc5d46e088b"), h('b', { text: d.n }), '」'),
-      h('p', { class: 'hint', text: I18n.s("u_66075e1e5b56", [o.room, o.box, d.price]) })),
-      h('div', { class: 'row center' }, h('button', { class: 'chip primary', onclick: () => Rewards.gachaKeep(false) }, ico('i_box', 20), I18n.s("u_9f13c4fa2af5")), h('button', { class: 'chip', onclick: () => Rewards.gachaKeep(true) }, ico('i_coin', 20), I18n.s("u_0800fa30dfd5", [c])))];
+      h('p', { class: 'hint', text: I18n.t('eco.gachaDup', [o.room, o.box]) })),
+      h('div', { class: 'row center' }, h('button', { class: 'chip primary', onclick: () => Rewards.gachaKeep(false) }, ico('i_box', 20), I18n.s("u_9f13c4fa2af5")), h('button', { class: 'chip', onclick: () => Rewards.gachaKeep(true) }, ico('i_trash', 20), I18n.t('eco.discard')))];
   },
   // coupon picker used by the shop, the wardrobe and the pet window
   couponBar() {

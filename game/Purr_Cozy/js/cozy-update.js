@@ -23,7 +23,7 @@ const CozyShop={
   return'collect';
  },
  matches(d,tab){if(['furniture','decor','plant','wall','rug'].includes(tab)){if(tab==='wall')return this.classify(d)==='wall';return d.cat===tab;}return this.classify(d)===tab;},
- options(selected){const main=['theme','supply','work','rest','storage','media','lighting','nature','play','collect','cat','wall','fabric','pet'];return [...main.map(id=>h('option',{value:id,selected:id===selected},Cozy.t('category.'+id))),h('optgroup',{label:Cozy.t('category.room')},...['window','wallpaper','floor','view'].map(id=>h('option',{value:id,selected:id===selected},Cozy.t('category.'+id))))];}
+ options(selected){const main=['theme','supply','work','rest','storage','media','lighting','nature','play','collect','cat','wall','fabric','pet'];return [...main.map(id=>h('option',{value:id,selected:id===selected},Cozy.t('category.'+id))),h('option',{value:'gacha',selected:selected==='gacha'},I18n.t('eco.gachaTab')),/* 0.93.12 */h('optgroup',{label:Cozy.t('category.room')},...['window','wallpaper','floor','view'].map(id=>h('option',{value:id,selected:id===selected},Cozy.t('category.'+id))))];}
 };
 // Use stable, explicit categories for every existing and new product; preserve IDs in saves.
 for(const [id,d]of Object.entries(ITEMS)){d.id=id;const g=CozyShop.classify(d);d.shopGroup=g;d.fam=g;

@@ -69,7 +69,7 @@ const Update = {
   const ws = UI.w_settings;
   UI.w_settings = function () {
     const out = ws.apply(this, arguments);
-    out.push(h('div', { class: 'row between verrow' }, h('span', { class: 'hint', text: I18n.s("u_5f76b2bf82dd") }), h('span', { class: 'num', text: Update.label(window.NOOK_VERSION, window.NOOK_VERSION_DATE) }),
+    out.push(h('div', { class: 'row between verrow' }, h('span', { class: 'hint', text: I18n.s("u_5f76b2bf82dd") }), h('span', { class: 'num', title: I18n.t('set.verTip'), text: Update.label(window.NOOK_VERSION + (window.PURR_FALLBACK ? '*' : ''), window.NOOK_VERSION_DATE) + (typeof Cloud !== 'undefined' && Cloud.uid() ? '  #' + String(Cloud.uid()).slice(0, 6) : '') }),
       window.NOOK_ENV === 'web' ? h('button', { class: 'chip sm', onclick: async () => { await Update.check(true); if (!Update.newer) UI.toast(I18n.s("u_73f81bb2cf82"), 'i_check', 2.2); } }, I18n.s("u_46393cd017ed")) : null));
     return out;
   };

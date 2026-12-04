@@ -54,6 +54,28 @@ const Learn = {
   norm(s) { return String(s ?? '').normalize('NFKC').replace(/[\u2018\u2019\u02bc`´]/g, "'").replace(/[\u2010-\u2015]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase(); },
   // a typed answer is right when it is the headword or one of its listed spelling variants (colour, okay, cafe ...)
   isAnswer(v, val) { const t = this.norm(val); return !!t && [v.w, ...(v.a || [])].some(x => this.norm(x) === t); },
+  /* 0.93.12 young learners (declared grade 1–2, or placed below grade 2.5 when nothing was declared):
+     spelling questions become letter tiles to arrange, and one question per round can be swapped for a choice question.
+     11/12–11/19: 84 % of the quits came from two grade-1 players, at blue / egg / dog, typing from a blank box. */
+  young() { const g = Game.S.grade; if (!g) return false; if (g.declared) return g.declared <= 2; return g.theta != null && g.theta < 2.5; },
+  ARRANGE_SKIP: ['grade', 'contest'],
+  swapOK(s) { return this.young() && !s.swapUsed && !['grade', 'levelgate', 'chal', 'story', 'contest', 'team'].includes(s.kind); },
+  swap() {
+    const s = this.sess; if (!s || s.step !== 'quiz' || s.ans || !this.swapOK(s)) return; const q = s.qs[s.qi];
+    if (q.type !== 'spell' && q.type !== 'listenspell') return;
+    s.swapUsed = true; s.qs[s.qi] = { i: q.i, type: 'en2zh', opts: this.options(VOCAB[q.i], 'z'), swapped: 1 }; s.spoke = ''; UI.refresh('study');
+  },
+  // 0.93.12: three wrong answers in a row → the next question is a word the player knows well, and the cat cheers them on.
+  // 41 % of "not fun, left early" came after 3+ misses in the last 5 questions. The extra question is added, nothing is skipped.
+  COMFORT_SKIP: ['grade', 'levelgate', 'contest', 'story', 'chal', 'team'],   // tests and counted tasks: the cat still cheers, no extra question
+  cheer() { try { UI.toast(I18n.t('learn.comfort'), 'i_paw', 4); const pet = typeof Pets !== 'undefined' ? (Pets.list() || [])[0] : null; if (pet) Pets.say(pet, I18n.t('learn.comfortCat')); } catch (e) { } },
+  comfortWord(s) {
+    const inSession = new Set(s.qs.map(q => q.i));
+    const known = Feel.easyWords(6).filter(i => !inSession.has(i) && Learn.rec(i) && Learn.rec(i)[0] >= 2);
+    if (known.length) return known[0];
+    const right = s.qs.slice(0, s.qi).filter((q, k) => !s.wrong.includes(q.i)).map(q => q.i);
+    return right.length ? right[right.length - 1] : null;
+  },
   spellable(v) { return !!v && v.w.length <= 11 && /^[A-Za-z][A-Za-z'-]*$/.test(v.w); },
   // the meaning as a quiz shows it: notes in English ("(=photo)", "April縮寫", "she的所有格") would give the answer away
   qz(v) {
@@ -72,10 +94,16 @@ const Learn = {
   },
   // single senses, for telling whether two words would both be right answers
   senses(v) { const key = I18n.lang + '|' + v.i, c = this._sn || (this._sn = new Map()); if (!c.has(key)) c.set(key, this.qz(v).split(/[；;，,、]/).map(x => x.replace(/（.*?）|\(.*?\)|[.…]+/g, '').trim()).filter(Boolean)); return c.get(key); },
+  titleish(v) { return /\.$/.test(v.w) || /^(miss|sir|madam|mister|lady|gentleman)$/i.test(v.w); },
   // a distractor must not also be a right answer: no shared sense, no same spelling, no same displayed text
   clash(v, o, field) {
     if (o.i === v.i || this.norm(o.w) === this.norm(v.w) || (v.a || []).some(a => this.norm(a) === this.norm(o.w))) return true;
     if (field === 'z' && this.qz(o) === this.qz(v)) return true;
+    // 0.93.12: titles and abbreviations (Mr. / Mrs. / Ms. / Miss / Dr., Mon. / Tue., a.m. / p.m.) never stand in for each other,
+    // and a phrase never gets a distractor that shares a word with it (senior high school / elementary school).
+    // 11/12–11/19 these were answered 20–43 points below words of the same level.
+    if (this.titleish(v) && this.titleish(o)) return true;
+    if (/\s/.test(v.w) || /\s/.test(o.w)) { const ws = x => this.norm(x.w).split(/[\s-]+/).filter(s => s.length >= 3), a = ws(v); if (ws(o).some(s => a.includes(s))) return true; }
     const mine = this.senses(v); return this.senses(o).some(x => mine.includes(x));
   },
   // one place that moves a word through the boxes: every right answer climbs one box, a wrong answer drops one
@@ -163,8 +191,10 @@ const Learn = {
       [i] = Adaptive.select(remaining, 1, type, {mix:false});
       remaining.splice(remaining.indexOf(i), 1);
       const v = VOCAB[i];
+      // 0.93.12: listening-spelling needs a spellable word too (phrases, Mr./p.m., long words were asked by sound only)
       if (type === 'spell' && !this.spellable(v)) type = 'zh2en';
-      return { i, type, opts: type === 'spell' ? null : this.options(v, type === 'zh2en' ? 'w' : 'z') };
+      if (type === 'listenspell' && !this.spellable(v)) type = 'listen';
+      return { i, type, opts: type === 'spell' || type === 'listenspell' ? null : this.options(v, type === 'zh2en' ? 'w' : 'z') };
     });
   },
   // three wrong options of the same part of speech and level; none of them may also be right,
@@ -193,6 +223,8 @@ const Learn = {
       if (typed || q.type === 'listen') Life.track('engRight', 1);
       if (s.kind === 'chal') Challenge.got(s.task, v.w); }
     else { s.wrong.push(q.i); }
+    s.wrongRun = ok ? 0 : (s.wrongRun || 0) + 1;
+    if (s.wrongRun >= 3 && s.kind !== 'grade') { s.wrongRun = 0; if (!this.COMFORT_SKIP.includes(s.kind) && !s.comfortN) s.comfortDue = true; else this.cheer(); }
     if (ok) s.ans.lucky = Feel.luck(s, q);
     if (q.type !== 'listen' || !ok) this.speak(v.w);
     UI.refresh('study'); Game.save();
@@ -200,6 +232,11 @@ const Learn = {
   },
   next() {
     const s = this.sess; if (!s || !s.ans) return; s.qi++; s.ans = null;
+    if (s.comfortDue && s.qi < s.qs.length) {
+      s.comfortDue = false; const i = this.comfortWord(s);
+      if (i != null) { s.comfortN = 1; s.qs.splice(s.qi, 0, { i, type: 'en2zh', opts: this.options(VOCAB[i], 'z'), comfort: 1 }); if (s.redoFrom != null && s.redoFrom >= s.qi) s.redoFrom++; s.adaptiveAt = s.qi;
+        this.cheer(); }
+    }
     if (s.qi >= s.qs.length && s.kind === 'story' && !s.redo && !s.opts.strict) {
       s.redo = true; const seen = new Set(), again = s.qs.filter((q, k) => s.wrong.includes(q.i) && !seen.has(q.i) && seen.add(q.i));
       if (again.length) { s.redoFrom = s.qs.length; s.qs.push(...again.map(q => Object.assign({}, q))); }
@@ -344,13 +381,27 @@ Object.assign(UI, {
       if (q.type === 'en2zh') { prompt = h('div', { class: 'qword' }, v.w, h('button', { class: 'xbtn', 'aria-label': I18n.s("u_07c1b097b4a1"), onclick: () => Learn.speak(v.w) }, ico('i_speaker', 22))); sub = I18n.s("u_6d4c94ada1df", [v.ph ? v.ph + ' · ' : '', v.p]); }
       else if (q.type === 'zh2en') { prompt = h('div', { class: 'qzh', text: Learn.qz(v) }); sub = I18n.s("u_12c496f4a564", [v.p]); }
       else if (q.type === 'listen') { prompt = h('button', { class: 'chip big primary', onclick: () => Learn.speak(v.w) }, ico('i_speaker', 24), I18n.s("u_95ea7762946e")); sub = I18n.s("u_2895e8416b32"); }
-      else if (q.type === 'listenspell') { prompt = h('button', { class: 'chip big primary', onclick: () => { Learn.speak(v.w); const el = document.getElementById('spell-in'); if (el && !el.disabled) el.focus({ preventScroll: true }); } }, ico('i_speaker', 24), I18n.s("u_95ea7762946e")); sub = I18n.s("u_1fb5519fb68c"); }
+      else if (q.type === 'listenspell') { prompt = h('button', { class: 'chip big primary', onclick: () => { Learn.speak(v.w); const el = document.getElementById('spell-in'); if (el && !el.disabled) el.focus({ preventScroll: true }); } }, ico('i_speaker', 24), I18n.s("u_95ea7762946e")); sub = I18n.s("u_1fb5519fb68c") + '（' + Learn.qz(v) + '）'; }   // 0.93.12: the meaning tells homophones apart (right / write, sea / see)
       else { prompt = h('div', { class: 'qzh', text: Learn.qz(v) }); sub = q.noHint ? I18n.s("u_e0bc10bbdefb", [v.p]) : I18n.s("u_a23b5e2f5b3e", [v.p, v.w.length]); }
+      if (q.comfort && !A) sub = I18n.t('learn.comfortQ') + ' ' + sub;
       const redo = s.redoFrom != null && s.qi >= s.redoFrom;
       const ctx = q.ctx ? h('p', { class: 'qctx', text: q.ctx }) : null;
       const parts = [h('div', { class: 'shead' }, h('b', { text: kindName }), h('span', { class: 'num hint', text: redo ? I18n.s("u_ac75ea2713f3", [s.qi - s.redoFrom + 1, s.qs.length - s.redoFrom]) : I18n.s("u_a8ce1fb26c0f", [s.qi + 1, s.redoFrom != null ? s.redoFrom : s.qs.length, s.right]) })), bar(s.qi, s.qs.length), h('div', { class: 'qbox' }, s.kind !== 'grade' ? h('span', { class: 'qlv', title: TIER_NAME[v.t], text: 'L' + v.t }) : null, ctx, prompt, h('p', { class: 'hint', text: sub }))];
       let spellingSlots = null;
-      if (q.type === 'spell' || q.type === 'listenspell') {
+      if ((q.type === 'spell' || q.type === 'listenspell') && !A && q.arrange == null) q.arrange = !Learn.ARRANGE_SKIP.includes(s.kind) && Learn.young() ? 1 : 0;
+      if ((q.type === 'spell' || q.type === 'listenspell') && q.arrange) {
+        // 0.93.12 letter tiles: tap the letters in order; separators (- ') fill themselves in
+        const key = 'q' + s.qi, letters = Array.from(v.w).filter(ch => /[a-z]/i.test(ch));
+        if (s.tilesKey !== key) { s.tilesKey = key; s.picked = []; let t; do { t = shuffle(letters.map((ch, k) => ({ ch: ch.toLowerCase(), k }))); } while (letters.length > 1 && t.every((x, k) => x.k === k)); s.tiles = t; }
+        const value = () => { let n = 0; return Array.from(v.w).map(ch => /[a-z]/i.test(ch) ? (s.picked[n] != null ? s.tiles[s.picked[n++]].ch : '') : ch).join(''); };
+        const cells = Array.from(v.w).map((ch, k) => { const before = Array.from(v.w).slice(0, k).filter(c => /[a-z]/i.test(c)).length; return h('span', { class: /[a-z]/i.test(ch) ? 'spell-letter' : 'spell-separator', 'aria-hidden': 'true', text: !/[a-z]/i.test(ch) ? ch : A ? v.w[k] : s.picked[before] != null ? s.tiles[s.picked[before]].ch : '\u00a0' }); });
+        const slotsEl = h('div', { class: 'spell-slots', role: 'img', 'aria-label': I18n.t('spell.letterCount', [letters.length]), 'data-length': v.w.length }, ...cells);
+        const pick = k => { if (s.ans || s.picked.includes(k) || s.picked.length >= letters.length) return; s.picked.push(k); if (s.picked.length === letters.length) { const val = value(); UI.refresh('study'); setTimeout(() => { if (Learn.sess === s && !s.ans && s.tilesKey === key) Learn.answer(val); }, 250); } else UI.refresh('study'); };
+        parts.push(h('div', { class: 'quiz-arrange' }, slotsEl,
+          h('div', { class: 'row center wrap' }, ...s.tiles.map((t, k) => h('button', { class: 'chip big', disabled: !!A || s.picked.includes(k), onclick: () => pick(k) }, t.ch))),
+          h('div', { class: 'row center' }, h('button', { class: 'chip', disabled: !!A || !s.picked.length, onclick: () => { s.picked.pop(); UI.refresh('study'); } }, I18n.t('learn.arrangeBack')),
+            !A && Learn.swapOK(s) ? h('button', { class: 'chip', onclick: () => Learn.swap() }, I18n.t('learn.swap')) : null)));
+      } else if (q.type === 'spell' || q.type === 'listenspell') {
         const hintTxt = q.hint || (q.noHint || q.type === 'listenspell' ? '' : v.w[0] + ' ' + '_ '.repeat(v.w.length - 1).trim());
         const key = 'q' + s.qi;
         const hinted=q.hint?Array.from(q.hint.replace(/\s/g,'')):q.noHint||q.type==='listenspell'?[]:[v.w[0]];

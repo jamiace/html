@@ -147,7 +147,7 @@ const LearnLog = {
    const after = this.rec(i), ok = !!s.ans.ok;
    const given = ok ? '' : typed ? Learn.norm(val).slice(0, 40) : (VOCAB[val] ? VOCAB[val].w : String(val ?? '').slice(0, 40));
    c.rec.ans.push({ t: Date.now() - c.rec.t0, w: L.word(i), l: L.level(i), gr: L.grade(i), ge: seenBefore && !exact ? 1 : 0, q: q.type, ok: ok ? 1 : 0, ms: Math.min(ms, 600000), g: given,
-    b0: box0, b1: after ? after[0] : 0, gap, p: p == null ? -1 : Math.round(p * 1000) / 1000, h: !typed || q.noHint || q.type === 'listenspell' ? 0 : q.hint ? 2 : 1, r: Math.max(0, replays - 1), i: idx,
+    b0: box0, b1: after ? after[0] : 0, gap, p: p == null ? -1 : Math.round(p * 1000) / 1000, h: q.arrange ? 3 : !typed || q.noHint || q.type === 'listenspell' ? 0 : q.hint ? 2 : 1, cf: q.comfort ? 1 : 0, sw: q.swapped ? 1 : 0, r: Math.max(0, replays - 1), i: idx,
     re: s.redoFrom != null && idx >= s.redoFrom ? 1 : 0 });
   }
   return r;

@@ -126,6 +126,9 @@ const Game = {
       Learn.migrate(S);                                         // 1 → 2  vocabulary keyed by word (no-op when already converted)
       if (S.savedAt && !S.zoo) S.flags.legacy = true;
       Life.migrate(S); Pets.migrate(S);                         // 2 → 3  pets, supplies, flags
+      // 0.93.12: the gacha machine is no longer furniture (the gacha is in the shop): take it out of the room and the box, no coins back
+      { const gone = k => ITEMS[k] && ITEMS[k].act === 'gacha'; const n = (S.items || []).filter(i => gone(i.k)).length + Object.keys(S.inv || {}).filter(gone).reduce((a, k) => a + (S.inv[k] || 0), 0);
+        if (n) { S.items = S.items.filter(i => !gone(i.k)); for (const k of Object.keys(S.inv || {})) if (gone(k)) delete S.inv[k]; S.flags.gachaMoved = (S.flags.gachaMoved || 0) + n; } }
       if (from < SAVE_SCHEMA) S.flags.migratedFrom = Math.min(S.flags.migratedFrom || from, from);
       S.schema = SAVE_SCHEMA; S.appVersion = NOOK_VERSION;
     }

@@ -528,7 +528,7 @@ async function act(page, p, st, ses, a, dwell, wait) {
    if (p.play.dislikes.some(d => ['quiz', 'forced_learning', 'learning_tasks'].includes(d))) ses.frustration += .5;
    let wrongRun = 0;
    for (let guard = 0; guard < 300; guard++) {
-    const q = await ev(() => { const s = Learn.sess; if (!s) return null; if (s.step === 'review' || s.step === 'pause') { const i = s.words[s.ri]; return { step: s.step, w: VOCAB[i].w, g: VOCAB[i].g }; } if (s.step === 'quiz') { if (s.ans) return { step: 'wait' }; const q = s.qs[s.qi]; return { step: 'quiz', i: q.i, w: VOCAB[q.i].w, g: VOCAB[q.i].g, type: q.type, opts: q.opts }; } return { step: s.step }; });
+    const q = await ev(() => { const s = Learn.sess; if (!s) return null; if (s.step === 'review' || s.step === 'pause') { const i = s.words[s.ri]; return { step: s.step, w: VOCAB[i].w, g: VOCAB[i].g }; } if (s.step === 'quiz') { if (s.ans) return { step: 'wait' }; const q = s.qs[s.qi]; return { step: 'quiz', i: q.i, w: VOCAB[q.i].w, g: VOCAB[q.i].g, type: q.type, opts: q.opts, arrange: q.arrange != null ? q.arrange : Learn.young && Learn.young() && (q.type === 'spell' || q.type === 'listenspell') ? 1 : 0 }; } return { step: s.step }; });
     if (!q) break; if (q.step === 'result') { await wait(lognormal(3500 * p.play.pace, .4));
      // a breakthrough pulls most people on to the next Level while they still have time
      if (a === 'contest') { const go = await ev(() => { const s = Learn.sess, R = Contest.Z.run; return !!(s && s.result && s.result.pass && R && !R.over); }); if (go && chance(Date.now() < until ? .85 : .35)) { ses.ctUp = (ses.ctUp || 0) + 1; ses.say('挑戰賽突破這一階，繼續下一階'); await ev(() => Contest.play()); continue; } }
@@ -542,8 +542,9 @@ async function act(page, p, st, ses, a, dwell, wait) {
     if (q.step === 'review') { const know = chance(answerChance(p, st, q.w, q.g, 'en2zh')), pressed = know || chance(.2); await wait(lognormal((know ? 2000 : 3800) * p.play.pace, .4)); await ev(k => Learn.review(k), pressed); learnWord(p, st, q.w, 'card'); continue; }
     if (Date.now() > until + 120000 / FAST && a !== 'daily' && a !== 'grade' && a !== 'storyq' && a !== 'levelgate' && a !== 'need' && a !== 'train' && a !== 'chal' && a !== 'helpq') { if (a === 'contest') { ses.ctPause = true; ses.say('挑戰賽時間到先離開（答案已存，下次接著答）'); await ev(() => UI.closeWin('study')); } break; }
     const typed = q.type === 'spell' || q.type === 'listenspell';
-    if (typed && p.play.dislikes.includes('spell')) { ses.frustration += .5; if (chance(.5)) { ses.cut = true; ses.say(`看到拼字題 ${q.w} 不想寫，離開`); break; } }
-    const pr = answerChance(p, st, q.w, q.g, q.type), ok = chance(pr);
+    // 0.93.12: young learners get letter tiles instead of a blank box; the 'won't type' quit applies to typing only
+    if (typed && !q.arrange && p.play.dislikes.includes('spell')) { ses.frustration += .5; if (chance(.5)) { ses.cut = true; ses.say(`看到拼字題 ${q.w} 不想寫，離開`); break; } }
+    const pr = answerChance(p, st, q.w, q.g, q.arrange ? 'zh2en' : q.type), ok = chance(pr);   // tiles: no typos, about as hard as picking the English word
     await wait(thinkMs(p, pr, q.type, q.w));
     const val = typed ? (ok ? q.w : misspell(q.w)) : ok ? q.i : q.opts.filter(o => o !== q.i)[Math.floor(rnd() * 3)];
     const got = await ev(v => { Learn.answer(v); return Learn.sess && Learn.sess.ans ? !!Learn.sess.ans.ok : null; }, val);
@@ -784,13 +785,16 @@ async function miniRound(page, p, st, ses, until, wait) {
   if ((!MiniTable.session || MiniTable.session.uid !== it.uid) && UI.wins.device && !UI.wins.device.el.hidden && typeof CozyGames !== 'undefined' && (I.cozyGame || I.interactionProfile)) { UI.closeWin('device'); CozyGames.open(it, I.cozyGame || I.interactionProfile); }
   const s = typeof MiniTable !== 'undefined' ? MiniTable.session : null;
   if (!s || s.uid !== it.uid) return { other: true, name: I.n || I.name || it.k };
-  const g = s.g || {}; return { mode: s.mode, name: I.n || I.name || it.k, variant: s.variant, goal: (g.R && g.R.goal) || (g.L && g.L.goal) || (g.P && g.P.goal) || (g.B && g.B.goal) || g.goal || null, base: g.B && g.B.base, pairs: g.cards ? g.cards.length / 2 : null, diffs: g.diffs ? g.diffs.length : null, min: g.min || null, stars: g.C && g.C.p ? g.C.p.length : null }; });
+  const g = s.g || {}; return { mode: s.mode, name: I.n || I.name || it.k, variant: s.variant, goal: (g.R && g.R.goal) || (g.L && g.L.goal) || (g.P && g.P.goal) || (g.B && g.B.goal) || g.goal || null, base: g.B && g.B.base, pairs: g.cards ? g.cards.length / 2 : null, diffs: g.diffs ? g.diffs.length : null, min: g.min || null, stars: g.C && g.C.p ? g.C.p.length : null, timeLeft: s.mode === 'vending' && typeof g.time === 'number' ? g.time : null }; });
  if (!info) return await typoRound(page, p, st, ses, until, wait);
  if (info.other) { const t0 = Date.now(); await wait(lognormal(40000 * p.play.pace, .4)); await ev(() => { for (const w of ['cozygame', 'furnplay']) if (UI.wins[w] && !UI.wins[w].el.hidden) UI.closeWin(w); }); ses.say(`玩「${info.name}」${Math.round((Date.now() - t0) * FAST / 1000)} 秒`); return; }
  const M = MG[info.mode] || { sec: 60, zh: info.mode }, k = miniSkill(p), label = `${M.zh}「${info.name}」`;
  ses.mini = ses.mini || {}; const agg = ses.mini[label] = ses.mini[label] || { mode: info.mode, rounds: 0, done: 0, wins: 0, sec: 0, a: 0, b: 0, score: 0 };
  for (let round = 0; round < 8; round++) {
-  const sec = Math.max(12, lognormal(M.sec * p.play.pace * (1.35 - .6 * k), .3)), left = (until - Date.now()) * FAST / 1000 + 60;
+  let sec = Math.max(12, lognormal(M.sec * p.play.pace * (1.35 - .6 * k), .3)); const left = (until - Date.now()) * FAST / 1000 + 60;
+  // 0.93.12: the vending machine ends its own round after 75 s of real time. Waiting longer made every settle find the
+  // round already over ("結算失敗：false", 52 of 58 rounds 11/12–11/19), so the modelled round stops 3 s before the game's clock.
+  if (info.mode === 'vending') sec = Math.min(sec, Math.max(10, ((info.timeLeft || 75) - 3) * FAST));
   if (round) await ev(() => { const s = MiniTable.session; if (s) MiniTable.reset(s); });
   agg.rounds++;
   if (sec > left && chance(.6)) { await wait(left * 1000); await ev(() => UI.closeWin('cozygame')); ses.say(`${label} 第 ${agg.rounds} 局沒玩完就關掉（${Math.round(left)} 秒）`); agg.sec += left; break; }

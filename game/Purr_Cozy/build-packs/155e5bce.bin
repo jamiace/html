@@ -21294,13 +21294,24 @@ const LearnLog = {
    ans: [], rev: [], typo: [] };
  },
  close(rec, how) {
-  if (!rec || rec.t1) return; rec.t1 = Date.now(); rec.dur = rec.t1 - rec.t0; rec.stop = String(how || '').slice(0, 24);
+  if (!rec || rec.t1) return; rec.t1 = Date.now(); rec.dur = rec.t1 - rec.t0; rec.stop = String(how || '').slice(0, 40);
   try { rec.streak = Learn.streakNow(); } catch (e) { }
-  if (!rec.ans.length && !rec.rev.length && !rec.typo.length) return;   // opened and closed without learning anything
+  const unansweredQuiz = !rec.done && /^(?:[a-z]+\|)?quiz@\d+\/\d+:\w+$/.test(rec.stop);
+  if (!unansweredQuiz && !rec.ans.length && !rec.rev.length && !rec.typo.length) return;
   if (this.enabled()) this.enqueue(rec);
  },
- stopOf(s) { if (!s) return 'gone'; return s.result ? 'result' : s.step === 'quiz' ? 'quiz@' + s.qi + '/' + (s.qs ? s.qs.length : 0) : s.step + '@' + s.ri + '/' + (s.words ? s.words.length : 0); },
- closeLearn(how) { const c = this.cur; if (!c) return; this.cur = null; this.close(c.rec, how || this.stopOf(c.s)); },
+ // The stop stage distinguishes a displayed question from feedback and an empty quiz.
+ stopOf(s) {
+  if (!s) return 'gone'; if (s.result) return 'result';
+  if (s.step === 'quiz') {
+   const q = s.qs?.[s.qi], index = s.qi, total = s.qs?.length || 0;
+   if (s.ans) return 'quizfeedback@' + index + '/' + total;
+   return q?.type ? 'quiz@' + index + '/' + total + ':' + q.type : 'quizpending@' + index + '/' + total;
+  }
+  return s.step + '@' + s.ri + '/' + (s.words ? s.words.length : 0);
+ },
+ // a round closed by something else (restart, idle, gone) keeps where it stopped: 'restart|quiz@3/8:spell' (admin 0.5.14 reads it)
+ closeLearn(how) { const c = this.cur; if (!c) return; this.cur = null; const at = this.stopOf(c.s); this.close(c.rec, how && at !== 'result' && at !== 'gone' ? how + '|' + at : how || at); },
 
  // ---------- queue + upload ----------
  queue() { try { const q = JSON.parse(localStorage.getItem(this.KEY) || '[]'); return Array.isArray(q) ? q : []; } catch (e) { return []; } },
@@ -21394,7 +21405,7 @@ const LearnLog = {
    const after = this.rec(i), ok = !!s.ans.ok;
    const given = ok ? '' : typed ? Learn.norm(val).slice(0, 40) : (VOCAB[val] ? VOCAB[val].w : String(val ?? '').slice(0, 40));
    c.rec.ans.push({ t: Date.now() - c.rec.t0, w: L.word(i), l: L.level(i), gr: L.grade(i), ge: seenBefore && !exact ? 1 : 0, q: q.type, ok: ok ? 1 : 0, ms: Math.min(ms, 600000), g: given,
-    b0: box0, b1: after ? after[0] : 0, gap, p: p == null ? -1 : Math.round(p * 1000) / 1000, h: !typed || q.noHint || q.type === 'listenspell' ? 0 : q.hint ? 2 : 1, r: Math.max(0, replays - 1), i: idx,
+    b0: box0, b1: after ? after[0] : 0, gap, p: p == null ? -1 : Math.round(p * 1000) / 1000, h: q.arrange ? 3 : !typed || q.noHint || q.type === 'listenspell' ? 0 : q.hint ? 2 : 1, cf: q.comfort ? 1 : 0, sw: q.swapped ? 1 : 0, r: Math.max(0, replays - 1), i: idx,
     re: s.redoFrom != null && idx >= s.redoFrom ? 1 : 0 });
   }
   return r;
@@ -21431,7 +21442,14 @@ const LearnLog = {
  }
 
  // ----- leaving -----
- const leave = () => { L.closeLearn(); const t = L.typo; if (t) { L.typo = null; if (t.item) { t.rec.typo.push(Object.assign(t.item, { ms: Math.min(Math.round(now() - t.shown), 600000) })); } L.close(t.rec, t.s.done ? 'result' : 'left'); } };
+ if (typeof UI !== 'undefined' && UI.closeWin) {
+  const closeStudy = UI.closeWin.bind(UI);
+  UI.closeWin = function (id) {
+   if (id === 'study' && this.wins.study && !this.wins.study.el.hidden && L.cur?.s === Learn.sess) L.closeLearn('left');
+   return closeStudy(...arguments);
+  };
+ }
+ const leave = () => { L.closeLearn('gone'); const t = L.typo; if (t) { L.typo = null; if (t.item) { t.rec.typo.push(Object.assign(t.item, { ms: Math.min(Math.round(now() - t.shown), 600000) })); } L.close(t.rec, t.s.done ? 'result' : 'left'); } };
  window.addEventListener('pagehide', leave);
  // a session left open in a background tab for 30 minutes counts as abandoned
  setInterval(() => { const c = L.cur; if (c && c.s === Learn.sess && Date.now() - (c.rec.t0) > 30 * 60000 && (!c.shown || now() - c.shown > 30 * 60000) && now() - c.card > 30 * 60000) L.closeLearn('idle'); L.flush(); }, 30000);

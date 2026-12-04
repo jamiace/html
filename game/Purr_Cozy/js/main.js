@@ -1,4 +1,16 @@
 /* Prepare every visual resource and the account save before revealing the room. */
+/* Prepare every visual resource and the account save before revealing the room. */
+/* 0.93.12: the version line (+ account code) is the last line of Settings, as the beta notice tells players.
+   Installed here because later scripts (learn log, reports, placement) add their cards after version.js. */
+{
+  const ws = UI.w_settings;
+  UI.w_settings = function () {
+    const out = ws.apply(this, arguments), list = Array.isArray(out) ? out : [out];
+    const i = list.findIndex(e => e && e.classList && e.classList.contains('verrow'));
+    if (i >= 0 && i < list.length - 1) list.push(list.splice(i, 1)[0]);
+    return list;
+  };
+}
 (async function () {
   const B = window.PurrBoot;
   try {
@@ -42,6 +54,9 @@
     document.body.classList.remove('purr-loading', 'purr-save-choice');
     document.getElementById('loading').remove();
     Game.startRendering();
+    if (typeof Gate !== 'undefined') Gate.start();   // 0.93.12: signed out → login window; signed in → this build's notice once
+    // 0.93.12: how long this launch took to reach the room (back office: median entry time); 'fallback' = previous build
+    B.trouble('enter', window.PURR_FALLBACK ? 'fallback' : outcome === 'timeout' ? 'cloud-timeout' : 'ok', '', Math.round(performance.now()));
     if (outcome === 'timeout') UI.toast(I18n.s("u_1c228083f513"), 'i_cloud', 7);
   } catch (error) {
     console.error('[Purr Cozy startup]', error);

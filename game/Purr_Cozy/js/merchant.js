@@ -3,8 +3,7 @@
    - six merchants take turns, one per game week (Monday 06:00 to Monday 06:00);
      every player meets the same merchant in the same week
    - each sells six things you can only get from them (2 of each per week, no coupons)
-   - each buys three kinds of furniture from your storage box (never what is placed
-     in the room) at 40-60 % of the catalogue price, up to 5 per kind per week
+   - 0.93.12: merchants no longer buy anything back (nothing bought can be turned into coins)
    ============================================================ */
 const MERCHANT_STOCK = 2, MERCHANT_SELL_MAX = 5;
 const MERCHANTS = {
@@ -77,6 +76,7 @@ const Merchant = {
     UI.hud(true); UI.refresh('merchant'); UI.refresh('storage'); Game.save(); saveSoon();
   },
   sell(id, i) {
+    return;   // 0.93.12: merchants no longer buy things back
     const S = Game.S, d = ITEMS[id], M = this.cur(); if (!d || !M.buys[i] || d.fam !== M.buys[i][0]) return;
     if (!(S.inv[id] > 0)) return UI.toast(I18n.s("u_faab36dbd4a6"), 'i_box');
     if (this.soldLeft(i) <= 0) return UI.toast(I18n.s("u_b6db1ac01443", [FAM_NAMES[M.buys[i][0]], MERCHANT_SELL_MAX]), 'i_shop');
@@ -158,7 +158,8 @@ Object.assign(UI, {
     const head = h('div', { class: 'mstage' }, merchantScene(mk),
       h('div', { class: 'msay' }, h('div', { class: 'mname' }, h('b', { text: M.n }), h('span', { class: 'ptag', text: M.tag })), h('p', { text: `「${M.hi}」` })));
     const when = h('p', { class: 'hint', text: I18n.t('merchant.until', [typeof Contest !== 'undefined' && Contest.timeLeft ? Contest.timeLeft() : fmt(we)]) });   // 0.93.6: same countdown as the weekly tasks
-    const tabs = h('div', { class: 'tabs' }, h('button', { class: 'tab' + (this.merchTab === 'sell' ? ' on' : ''), onclick: () => { this.merchTab = 'sell'; this.refresh('merchant'); } }, I18n.s("u_d728474bcf89")), h('button', { class: 'tab' + (this.merchTab === 'buy' ? ' on' : ''), onclick: () => { this.merchTab = 'buy'; this.refresh('merchant'); } }, I18n.s("u_cb18362f4930")));
+    this.merchTab = 'sell';   // 0.93.12: only "他在賣"; the buy-back tab is gone
+    const tabs = h('span'), _oldTabs = () => h('div', { class: 'tabs' }, h('button', { class: 'tab' + (this.merchTab === 'sell' ? ' on' : ''), onclick: () => { this.merchTab = 'sell'; this.refresh('merchant'); } }, I18n.s("u_d728474bcf89")), h('button', { class: 'tab' + (this.merchTab === 'buy' ? ' on' : ''), onclick: () => { this.merchTab = 'buy'; this.refresh('merchant'); } }, I18n.s("u_cb18362f4930")));
     const wallet = h('span', { class: 'wallet' }, ico('i_coin', 20), h('b', { class: 'num', text: String(S.coins) }));
     const body = [];
     if (this.merchTab === 'sell') {

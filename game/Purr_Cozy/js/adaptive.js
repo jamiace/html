@@ -27,7 +27,11 @@ const Adaptive = {
     let d = .75 * (v.d ?? v.t);   // v.d: finer than the CEEC level (Level 1 holds both "cat" and "according to")
     if (typed) d += this.clamp((v.w.replace(/[^a-z]/ig, '').length - 5) * .075, -.15, .9);
     if (skill === 'listen' || skill === 'listenspell') d += .18;
+    // 0.93.12: 11/12–11/19 listening-spelling was right 46.6 % of the time against a predicted 77.9 % (311 answers, every grade),
+    // while spelling with the first letter was on target (72.8 / 72.4). About 1.1 logits harder than modelled.
+    if (skill === 'listenspell') d += 1.1;
     if (typed && !q.noHint && skill !== 'listenspell') d -= q.hint ? .28 : .12;
+    if (typed && q.arrange) d -= .6;   // 0.93.12: letter tiles (young learners) — a first guess, recalibrate after the internal test
     return d;
   },
   probability(i, type = 'en2zh', q = {}) {
@@ -54,7 +58,7 @@ const Adaptive = {
     if (seen.has(key) || attempts?.[key]) return false; // retries, including reopening a daily task
     seen.add(key); if (attempts) attempts[key] = true;
     const p = this.probability(i, type, q), a = this.state(), s = a.skills[k];
-    const delta = .1 * ((ok ? 1 : 0) - p);
+    const delta = (s.n < 30 ? .2 : .1) * ((ok ? 1 : 0) - p);   // 0.93.12: the first 30 answers of a skill move it faster (a wrong starting guess used to last for weeks)
     s.ability = this.clamp(s.ability + delta, -2, 9);
     s.n++; s.history.push(ok ? 1 : 0); s.history = s.history.slice(-20);
     const at = a.at = Math.max(Date.now(), a.at + 1), r = a.words[key] || [0, 0, 0];

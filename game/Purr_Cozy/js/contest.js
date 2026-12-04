@@ -67,7 +67,7 @@ const Contest = {
     const pool = VOCAB.filter(v => v.t === l), fresh = pool.filter(v => !used.has(v.w));
     const src = (fresh.length >= this.N * 3 ? fresh : pool).slice().sort((a, b) => (a.d || 0) - (b.d || 0) || (a.g || 0) - (b.g || 0));
     const types = shuffle(CONTEST.MIX.flatMap(([t, n]) => Array(n).fill(t))).map(t => speak ? t : t === 'listen' ? 'en2zh' : t === 'listenspell' ? 'spell' : t);
-    const typed = t => t === 'spell', okSpell = v => Learn.spellable(v) && v.w.length >= 3;
+    const typed = t => t === 'spell' || t === 'listenspell', okSpell = v => Learn.spellable(v) && v.w.length >= 3;
     const qs = [], taken = new Set(), band = src.length / this.N;
     for (let k = 0; k < this.N; k++) {
       const lo = Math.floor(k * band), hi = Math.max(lo + 1, Math.floor((k + 1) * band)), t = types[k];

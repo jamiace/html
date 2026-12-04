@@ -93,6 +93,7 @@ const UI = {
     document.addEventListener('dragleave', e => { if (e.target === document.documentElement || !e.relatedTarget) document.body.classList.remove('dropping'); });
     document.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); document.body.classList.remove('dropping'); const files = [...e.dataTransfer.files]; if (files.length) { this.openWin('music'); Music.addFiles(files); } });
     setTimeout(() => { if (Game.S.wallet && Game.S.wallet.pend) this.openWin('gacha'); }, 900);   // a gacha result waiting for keep / sell
+    setTimeout(() => { const F = Game.S.flags; if (F && F.gachaMoved && !F.gachaMovedSeen) { F.gachaMovedSeen = 1; Game.save(); this.toast(I18n.t('eco.gachaMoved'), 'i_shop', 8, { label: I18n.t('eco.gachaOpen'), fn: () => { this.shopTab = 'gacha'; this.openWin('shop'); } }); } }, 2500);   // 0.93.12
     // 0.93.7: a new player sees the room, then the cat says hello, then the placement test opens (placement.js waits for
     // UI.introUntil). The tip about daily words comes after the test, when it is the next thing to do.
     if (!Game.S.seenIntro) { Game.S.seenIntro = true; this.introUntil = Date.now() + 7600;
@@ -442,6 +443,7 @@ const UI = {
       }
       return [h('div', { class: 'row between' }, tabs, h('span', { class: 'wallet' }, ico('i_coin', 20), h('b', { class: 'num', text: String(S.coins) }))), h('div', { class: 'scroll grid themes' }, ...cards)];
     }
+    if (tab === 'gacha') return [h('div', { class: 'row between' }, tabs, h('span', { class: 'wallet' }, ico('i_coin', 20), h('b', { class: 'num', text: String(S.coins) }))), this.gachaPage()];
     if (tab === 'supply') {
       for (const id in SUPPLIES) {
         const d = SUPPLIES[id], have = Life.L.bag[id] || 0;
@@ -464,7 +466,7 @@ const UI = {
       return [h('div', { class: 'row between' }, tabs, h('span', { class: 'wallet' }, ico('i_coin', 20), h('b', { class: 'num', text: String(S.coins) }))), h('p', { class: 'hint', text: I18n.s("u_ce44332e7357", [n, PET_MAX, PET_ROOM_MAX]) }), h('div', { class: 'scroll grid' }, ...cards)];
     }
     else {
-      const all = Object.keys(ITEMS).filter(id => { const d = ITEMS[id]; return (typeof CozyShop!=='undefined'?CozyShop.matches(d,tab):d.cat===tab) && !d.giftOnly && !d.merchant && !d.special; }).map(id => ({ id, d: ITEMS[id] }));
+      const all = Object.keys(ITEMS).filter(id => { const d = ITEMS[id]; return (typeof CozyShop!=='undefined'?CozyShop.matches(d,tab):d.cat===tab) && !d.giftOnly && !d.merchant && !d.special && d.act !== 'gacha'; }).map(id => ({ id, d: ITEMS[id] }));
       const list = this.filterList('shop:' + tab, all, this.shopFocus);
       for (const e of list.page) { const d = e.d, el = card(sprPreview(Room.itemCanvas({k:e.id,on:!!d.light||!!d.screen||!!d.tv}), 100, 3, 80), d.n, d, owned(e.id), () => Game.buy('item', e.id), null, 'item'); if (d.fun) el.classList.add('fun'); if (this.shopFocus === e.id) { el.classList.add('focus'); setTimeout(() => el.scrollIntoView({ block: 'center' }), 50); } cards.push(el); }
       this.shopFocus = null;
@@ -493,7 +495,32 @@ const UI = {
     const nav = pages > 1 ? h('div', { class: 'row center pnav' }, h('button', { class: 'chip sm', disabled: F.page <= 0, onclick: () => set('page', F.page - 1) }, I18n.s("u_13256df2ec81")), h('span', { class: 'num hint', text: I18n.s("u_fa6659aef269", [F.page + 1, pages, list.length]) }), h('button', { class: 'chip sm', disabled: F.page >= pages - 1, onclick: () => set('page', F.page + 1) }, I18n.s("u_ae9d525462f3"))) : h('p', { class: 'hint center', text: I18n.s("u_f33c920ed8a3", [list.length]) });
     return { page: list.slice(F.page * PER, F.page * PER + PER), bar, nav, total: list.length };
   },
+  // 0.93.12 gacha page (shop → 扭蛋): machine animation, odds by rarity, the last result
+  gachaPage() {
+    const S = Game.S, spin = this.gachaSpin, show = !spin && this.gachaShow && ITEMS[this.gachaShow] ? ITEMS[this.gachaShow] : null;
+    if (!document.getElementById('gacha-css')) document.head.append(h('style', { id: 'gacha-css', text:
+      '.gacha-grid{display:block!important;grid-column:1/-1;width:100%}.gacha-page{display:flex;width:100%;flex-direction:column;align-items:center;gap:10px;padding:8px}.gacha-machine{position:relative;width:150px;height:170px;border-radius:70px 70px 18px 18px;background:linear-gradient(#ffe3ef,#f6b8d0);border:3px solid #b77a96;display:flex;align-items:center;justify-content:center;overflow:hidden}' +
+      '.gacha-dome{position:absolute;top:10px;width:120px;height:90px;border-radius:60px 60px 30px 30px;background:radial-gradient(circle at 35% 30%,#fff,#e7f4ff 60%,#cfe6f7);border:2px solid #9bb8cf}.gacha-ball{position:absolute;width:26px;height:26px;border-radius:50%;border:2px solid rgba(0,0,0,.15)}' +
+      '.gacha-machine.spin{animation:gshake .18s linear 0s 6}.gacha-machine.spin .gacha-ball{animation:gtumble .5s ease-in-out infinite alternate}.gacha-cap{position:absolute;bottom:-40px;width:40px;height:40px;border-radius:50%;background:linear-gradient(#ff9fbf 50%,#fff 50%);border:2px solid #b77a96}' +
+      '.gacha-machine.spin .gacha-cap{animation:gdrop .5s ease-out 1.15s forwards}@keyframes gshake{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}@keyframes gtumble{to{transform:translate(6px,-10px) rotate(40deg)}}@keyframes gdrop{to{bottom:8px}}' +
+      '.gacha-reveal{animation:gpop .35s ease-out}@keyframes gpop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}.gacha-odds{font-size:13px;opacity:.85;text-align:center}' }));
+    const cols = ['#ff9fbf', '#9fd3ff', '#ffe08a', '#b9f0b0', '#d8b8ff', '#ffc59f'], balls = cols.map((c, i) => h('span', { class: 'gacha-ball', style: `background:${c};left:${22 + (i % 3) * 32}px;top:${30 + Math.floor(i / 3) * 30}px` }));
+    const machine = h('div', { class: 'gacha-machine' + (spin ? ' spin' : '') }, h('div', { class: 'gacha-dome' }, ...balls), h('span', { class: 'gacha-cap' }));
+    const odds = Rewards.gachaOdds().filter(o => o.n).map(o => I18n.t('eco.tier.' + o.k) + ' ' + Math.round(o.p * 1000) / 10 + '%').join('　');
+    const reveal = show ? h('div', { class: 'gacha-reveal center' }, h('div', { class: 'gift-pv' }, sprPreview(Room.itemCanvas({ k: show.id }), 110, 5)), h('p', { class: 'gift-t' }, h('b', { text: show.n }), '　', I18n.t('eco.tier.' + Rewards.gachaTier(show).k))) : null;
+    // inside the same .scroll.grid box as the other shop tabs, so it takes the shop's main (wide) area
+    return h('div', { class: 'scroll grid gacha-grid' }, h('div', { class: 'gacha-page' }, machine, reveal,
+      h('button', { class: 'chip big primary', disabled: !!spin || S.coins < GACHA_COST || !!(Rewards.W && Rewards.W.pend), onclick: () => { Rewards.gacha(null, 0); this.refresh('shop'); } }, ico('i_coin', 20), I18n.t('eco.gachaBtn', [GACHA_COST])),
+      h('p', { class: 'hint center', text: I18n.t('eco.gachaHint2') }), h('p', { class: 'gacha-odds', text: I18n.t('eco.gachaOdds', [odds]) })));
+  },
   // ---------- storage ----------
+  // 0.93.12: things in the storage box can be thrown away (one at a time, after a confirm); nothing comes back
+  discardItem(id) {
+    const S = Game.S, d = ITEMS[id]; if (!d || !(S.inv[id] > 0)) return;
+    if (!confirm(I18n.t('eco.discardAsk', [d.n]))) return;
+    S.inv[id]--; if (!S.inv[id]) delete S.inv[id]; Life.track('discard', 1, { kind: 'item', id });
+    UI.toast(I18n.t('eco.discarded', [d.n]), 'i_trash', 2.5); this.refresh('storage'); Game.save(); if (typeof saveSoon === 'function') saveSoon();
+  },
   stoTab: 'items',
   w_storage() {
     const S = Game.S, tab = this.stoTab;
@@ -516,7 +543,8 @@ const UI = {
       const idsAll = Object.keys(S.inv).filter(k => S.inv[k] > 0 && ITEMS[k]);
       const list = this.filterList('sto:items', idsAll.map(id => ({ id, d: ITEMS[id] })), null, true); const ids = list.page.map(e => e.id);
       if (idsAll.length) cards.push(list.bar);
-      for (const id of ids) { const d = ITEMS[id]; cards.push(h('div', { class: 'card' }, h('div', { class: 'pvbox' }, sprPreview(Room.itemCanvas({k:id,on:!!d.light||!!d.screen||!!d.tv}), 100, 3, 80)), h('div', { class: 'cn', text: d.n }), h('div', { class: 'cfoot' }, h('span', { class: 'own', text: '×' + S.inv[id] }), h('button', { class: 'chip sm', onclick: () => Game.place(id) }, I18n.s("u_d652527e2e2d"))))); }
+      for (const id of ids) { const d = ITEMS[id]; cards.push(h('div', { class: 'card' }, h('div', { class: 'pvbox' }, sprPreview(Room.itemCanvas({k:id,on:!!d.light||!!d.screen||!!d.tv}), 100, 3, 80)), h('div', { class: 'cn', text: d.n }), h('div', { class: 'cfoot' }, h('span', { class: 'own', text: '×' + S.inv[id] }), h('button', { class: 'chip sm', onclick: () => Game.place(id) }, I18n.s("u_d652527e2e2d")),
+        h('button', { class: 'chip sm', title: I18n.t('eco.discardTip'), 'aria-label': I18n.t('eco.discard'), onclick: () => this.discardItem(id) }, ico('i_trash', 16))))); }
       if (!idsAll.length) cards.push(h('div', { class: 'empty' }, ico('i_box', 48), h('p', { text: I18n.s("u_c4a605094620") }), h('button', { class: 'chip', onclick: () => this.openWin('shop') }, ico('i_shop', 20), I18n.s("u_0ae148c4b35d"))));
       if (idsAll.length) cards.push(list.nav);
     } else {
