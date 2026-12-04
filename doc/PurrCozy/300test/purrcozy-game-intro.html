@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>呼嚕小窩 Purr Cozy・遊戲介紹</title>
+<style>
+:root{
+  --paper:#FBF5EC; --paper2:#F4E7D6; --cream:#FFFBF4;
+  --ink:#3E2C22; --ink2:#7A6252; --ink3:#A48C79;
+  --terra:#D9734E; --peach:#F2A65A; --sage:#6F9E7C; --sky:#8FBCD6; --plum:#8C6BB1; --gold:#E2AE3E; --rose:#E58C8C;
+  --line:#E8D8C3;
+  --font:"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC","WenQuanYi Zen Hei","Source Han Sans TC",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#2E231C;overflow:hidden;font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased}
+#viewport{position:fixed;inset:0;touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent}
+#canvas{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;background:var(--paper);box-shadow:0 10px 60px rgba(0,0,0,.35)}
+.slide{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .42s ease,visibility 0s linear .42s;pointer-events:none}
+.slide.active{visibility:visible;opacity:1;transition:opacity .42s ease;pointer-events:auto}
+/* reveal */
+.rv{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1)}
+.slide.active .rv{opacity:1;transform:none;transition-delay:calc(var(--d,0) * 90ms + 80ms)}
+/* paper texture */
+.bgpaper{position:absolute;inset:0;background:
+  radial-gradient(1200px 500px at 100% 0%,rgba(242,166,90,.10),transparent 60%),
+  radial-gradient(900px 500px at 0% 100%,rgba(111,158,124,.08),transparent 60%),var(--paper)}
+.frame{position:absolute;left:72px;right:72px;top:56px;bottom:56px}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:17px;font-weight:700;letter-spacing:.08em;color:var(--terra)}
+.kicker i{display:inline-block;width:22px;height:3px;border-radius:2px;background:currentColor}
+h2.t{margin:10px 0 0;font-size:48px;line-height:1.2;font-weight:800;letter-spacing:.01em}
+.lead{font-size:23px;line-height:1.6;color:var(--ink2);margin:14px 0 0}
+.small{font-size:16px;color:var(--ink3);line-height:1.5}
+.pn{position:absolute;right:40px;bottom:22px;font-size:15px;color:var(--ink3);letter-spacing:.06em}
+.brand{position:absolute;left:40px;bottom:22px;font-size:15px;color:var(--ink3);letter-spacing:.04em}
+.card{background:var(--cream);border:1.5px solid var(--line);border-radius:22px}
+.pill{display:inline-block;padding:4px 12px;border-radius:999px;font-size:16px;font-weight:700}
+svg text{font-family:var(--font)}
+/* ---------- UI ---------- */
+#ui{position:fixed;top:10px;right:12px;display:flex;gap:6px;z-index:20;opacity:.38;transition:opacity .2s}
+#ui:hover,#ui:focus-within{opacity:1}
+#ui button{font:600 13px var(--font);color:#fff;background:rgba(46,35,28,.72);border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px 10px;cursor:pointer}
+#counter{position:fixed;left:12px;top:12px;z-index:20;font:600 13px var(--font);color:#fff;background:rgba(46,35,28,.6);padding:5px 10px;border-radius:8px;opacity:.38;pointer-events:none}
+#prog{position:absolute;left:0;bottom:0;height:4px;background:var(--terra);transition:width .4s ease;z-index:5}
+#toc{position:fixed;inset:0;z-index:30;background:rgba(30,22,17,.55);display:none;align-items:center;justify-content:center}
+#toc.open{display:flex}
+#toc .box{background:var(--cream);border-radius:18px;padding:22px 24px;width:min(760px,92vw);max-height:86vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#toc h3{margin:0 0 12px;font-size:20px}
+#toc ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+#toc button.it{width:100%;text-align:left;font:500 15px var(--font);color:var(--ink);background:transparent;border:0;border-radius:8px;padding:8px 10px;cursor:pointer;display:flex;gap:10px}
+#toc button.it:hover,#toc button.it.cur{background:var(--paper2)}
+#toc button.it b{color:var(--terra);min-width:24px}
+#toc .close{float:right;font:600 14px var(--font);border:0;background:var(--paper2);border-radius:8px;padding:6px 12px;cursor:pointer}
+#hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:20;font:500 13px var(--font);color:#fff;background:rgba(46,35,28,.7);padding:6px 14px;border-radius:999px;transition:opacity .6s;pointer-events:none}
+
+/* ---------- animations ---------- */
+@keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.035)}}
+@keyframes sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(8deg)}}
+@keyframes drift{from{transform:translateX(-30px)}to{transform:translateX(40px)}}
+@keyframes steam{0%{opacity:0;transform:translateY(6px) scaleX(1)}40%{opacity:.7}100%{opacity:0;transform:translateY(-22px) scaleX(1.3)}}
+@keyframes glow{0%,100%{opacity:.55}50%{opacity:.85}}
+@keyframes twinkle{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes dash{to{stroke-dashoffset:-40}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes zz{0%{opacity:0;transform:translate(0,0) scale(.7)}30%{opacity:1}100%{opacity:0;transform:translate(14px,-30px) scale(1.1)}}
+.slide:not(.active) *{animation-play-state:paused!important}
+.breathe{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 3.6s ease-in-out infinite}
+.sway{transform-box:fill-box;transform-origin:0% 100%;animation:sway 2.8s ease-in-out infinite}
+.drift{animation:drift 22s ease-in-out infinite alternate}
+.steam{transform-box:fill-box;transform-origin:50% 100%;animation:steam 3s ease-out infinite}
+.glow{animation:glow 4s ease-in-out infinite}
+.twinkle{animation:twinkle 2.6s ease-in-out infinite}
+.bob{animation:bob 3.2s ease-in-out infinite}
+.zz{transform-box:fill-box;animation:zz 3s ease-out infinite}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .rv{opacity:1!important;transform:none!important}
+}
+
+/* ---------- per-slide ---------- */
+/* cover */
+.s-cover .bg{position:absolute;inset:0;background:linear-gradient(180deg,#FCEBD6 0%,#FBF5EC 55%)}
+.s-cover .left{position:absolute;left:84px;top:118px;width:520px}
+.s-cover .tag{display:inline-block;font-size:17px;font-weight:700;color:var(--terra);background:#fff;border:1.5px solid #F3CDB5;border-radius:999px;padding:6px 16px;letter-spacing:.06em}
+.s-cover h1{margin:26px 0 0;font-size:108px;line-height:1.02;font-weight:900;letter-spacing:.04em;color:var(--ink)}
+.s-cover .en{margin-top:10px;font-size:36px;font-weight:700;letter-spacing:.14em;color:var(--terra)}
+.s-cover .sub{margin-top:30px;font-size:27px;line-height:1.55;color:var(--ink2)}
+.s-cover .meta{position:absolute;left:84px;bottom:64px;font-size:16px;color:var(--ink3);letter-spacing:.06em}
+.s-cover .art{position:absolute;right:40px;top:44px;width:640px;height:600px}
+
+/* pillars */
+.pillars{position:absolute;left:0;right:0;top:168px;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.pillar{padding:26px 28px 28px;min-height:286px}
+.pillar .ic{width:84px;height:84px;border-radius:24px;display:flex;align-items:center;justify-content:center}
+.pillar h3{margin:20px 0 8px;font-size:30px;font-weight:800}
+.pillar p{margin:0;font-size:21px;line-height:1.6;color:var(--ink2)}
+.foot-note{position:absolute;left:0;right:0;bottom:4px;font-size:22px;line-height:1.6;color:var(--ink);padding:16px 26px;border-radius:16px;background:#FCEBD9}
+.foot-note b{color:var(--terra)}
+
+/* loop */
+.loopwrap{position:absolute;left:0;top:124px;width:620px;height:470px}
+.loopside{position:absolute;left:660px;right:0;top:160px;display:flex;flex-direction:column;gap:16px}
+.step{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start}
+.step .n{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:20px}
+.step h4{margin:2px 0 4px;font-size:23px;font-weight:800}
+.step p{margin:0;font-size:19px;line-height:1.5;color:var(--ink2)}
+
+/* who */
+.who-grid{position:absolute;left:0;right:0;top:166px;display:grid;grid-template-columns:1.25fr 1fr;gap:28px}
+.lvbar{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:18px}
+.lvbar span{height:58px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;color:#fff}
+.lvlabels{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:8px;font-size:17px;color:var(--ink2);text-align:center}.lvlabels span{border-top:2px solid var(--line);padding-top:6px}
+.dev{display:flex;gap:22px;align-items:flex-end;margin-top:18px}
+.dev div{text-align:center;font-size:18px;color:var(--ink2);font-weight:600}
+.big{font-size:64px;font-weight:900;line-height:1;color:var(--terra)}
+.big small{font-size:26px;font-weight:700;margin-left:6px}
+
+/* moving day */
+.mv{position:absolute;left:0;right:0;top:176px;display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+.mvs{position:relative;padding:0 26px}
+.mvs .num{font-size:20px;font-weight:800;color:var(--terra);letter-spacing:.1em}
+.mvs h3{margin:8px 0 10px;font-size:29px;font-weight:800}
+.mvs p{margin:0;font-size:21px;line-height:1.6;color:var(--ink2)}
+.mvs .pic{height:170px;margin-bottom:18px;border-radius:20px;display:flex;align-items:center;justify-content:center}
+.mvs + .mvs::before{content:"";position:absolute;left:-14px;top:70px;width:28px;height:28px;border-top:4px solid #E9BFA6;border-right:4px solid #E9BFA6;transform:rotate(45deg)}
+
+/* day timeline */
+.tl{position:absolute;left:0;right:0;top:220px;height:330px}
+.tl .rail{position:absolute;left:30px;right:30px;top:62px;height:6px;border-radius:3px;background:linear-gradient(90deg,#F2A65A,#D9734E,#8C6BB1,#6F9E7C,#8FBCD6)}
+.tl .stops{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.tl .stop{text-align:center}
+.tl .dot{width:128px;height:128px;margin:0 auto;border-radius:50%;background:#fff;border:5px solid;display:flex;align-items:center;justify-content:center}
+.tl .stop h4{margin:16px 0 6px;font-size:23px;font-weight:800}
+.tl .stop p{margin:0 6px;font-size:18px;line-height:1.5;color:var(--ink2)}
+.tl .min{font-size:16px;font-weight:700;color:var(--ink3);margin-top:8px}
+
+/* quiz */
+.qwrap{position:absolute;left:0;right:0;top:160px;display:grid;grid-template-columns:420px 1fr;gap:36px}
+.qtabs{display:flex;flex-direction:column;gap:10px}
+.qtab{all:unset;cursor:pointer;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center;padding:12px 16px;border-radius:16px;border:1.5px solid var(--line);background:#fff;transition:background .2s,border-color .2s}
+.qtab .k{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:18px}
+.qtab b{display:block;font-size:22px}
+.qtab span{display:block;font-size:16px;color:var(--ink2);margin-top:2px}
+.qtab[aria-selected="true"]{background:#FCEBD9;border-color:#EDB79A}
+.qtab:focus-visible{outline:3px solid var(--terra);outline-offset:2px}
+.qcard{position:relative;height:445px;border-radius:28px;background:#fff;border:1.5px solid var(--line);box-shadow:0 12px 30px rgba(120,80,40,.08);padding:32px 40px;display:flex;flex-direction:column}
+.qcard .qtype{font-size:17px;font-weight:700;color:var(--terra);letter-spacing:.06em}
+.qcard .prompt{margin-top:12px;font-size:58px;font-weight:900;letter-spacing:.02em;min-height:84px;display:flex;align-items:center;gap:18px}
+.qcard .ask{font-size:20px;color:var(--ink2)}
+.qopts{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.qopt{all:unset;cursor:pointer;text-align:center;font-size:27px;font-weight:700;padding:16px 10px;border-radius:16px;background:var(--paper);border:2px solid var(--line);transition:background .15s,border-color .15s,transform .15s}
+.qopt:hover{border-color:#E9BFA6}
+.qopt.ok{background:#E3F1E6;border-color:var(--sage);color:#2F6B44}
+.qopt.no{background:#FBE3E3;border-color:var(--rose);color:#9B3B3B}
+.qopt:focus-visible,.tile:focus-visible,.spk:focus-visible,.qreset:focus-visible{outline:3px solid var(--terra);outline-offset:2px}
+.spk{all:unset;cursor:pointer;width:84px;height:84px;border-radius:50%;background:var(--terra);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(217,115,78,.35)}
+.slots{display:flex;gap:12px;margin-top:22px}
+.slot{width:70px;height:78px;border-bottom:4px solid var(--ink3);display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:800}
+.tiles{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.tile{all:unset;cursor:pointer;width:62px;height:62px;border-radius:14px;background:#FCEBD9;border:2px solid #EDB79A;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800}
+.tile[disabled]{opacity:.25;cursor:default}
+.qfb{margin-top:auto;font-size:20px;font-weight:700;min-height:30px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.qreset{all:unset;cursor:pointer;font-size:16px;font-weight:700;color:var(--ink2);border:1.5px solid var(--line);border-radius:10px;padding:6px 14px}
+.qcat{position:absolute;right:24px;top:22px;width:92px;height:100px}
+
+/* boxes */
+.boxes{position:absolute;left:0;right:0;top:214px;display:grid;grid-template-columns:repeat(5,1fr);gap:18px}
+.bx{position:relative;text-align:center}
+.bx .lid{height:150px;border-radius:18px 18px 22px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;box-shadow:inset 0 -10px 0 rgba(0,0,0,.08)}
+.bx .lid b{font-size:24px}
+.bx .lid strong{font-size:48px;font-weight:900;line-height:1.1}
+.bx .lid em{font-style:normal;font-size:18px;opacity:.95}
+.bx .lab{margin-top:10px;font-size:18px;color:var(--ink2)}
+.bx + .bx::before{content:"";position:absolute;left:-16px;top:64px;border:8px solid transparent;border-left:12px solid #DCC6AE}
+.under{position:absolute;left:0;right:0;top:470px;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.under .card{padding:20px 26px}
+.under h4{margin:0 0 6px;font-size:23px;font-weight:800}
+.under p{margin:0;font-size:19px;line-height:1.55;color:var(--ink2)}
+.gauge{display:flex;align-items:center;gap:16px}
+
+/* entries */
+.ent{position:absolute;left:0;right:0;top:168px;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:206px;gap:18px}
+.en{padding:20px 22px;display:flex;flex-direction:column}
+.en .tagc{align-self:flex-start;font-size:15px;font-weight:700;padding:3px 10px;border-radius:999px;color:#fff}
+.en h4{margin:16px 0 8px;font-size:26px;font-weight:800}
+.en p{margin:0;font-size:19px;line-height:1.5;color:var(--ink2)}
+
+/* room */
+.room-l{position:absolute;left:0;top:150px;width:560px;height:440px;border-radius:26px;overflow:hidden}
+.room-r{position:absolute;left:600px;right:0;top:152px}
+.chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.chip{font-size:17px;font-weight:600;padding:6px 13px;border-radius:999px;background:#fff;border:1.5px solid var(--line);color:var(--ink)}
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:26px}
+.way{padding:16px 16px 18px}
+.way h4{margin:8px 0 4px;font-size:21px;font-weight:800}
+.way p{margin:0;font-size:17px;line-height:1.5;color:var(--ink2)}
+.h3s{font-size:22px;font-weight:800;margin:0}
+
+/* moments */
+.moments{position:absolute;left:0;right:0;top:196px;display:grid;grid-template-columns:repeat(5,1fr);gap:18px}
+.mo{padding:28px 16px 26px;text-align:center}
+.mo .ico{width:88px;height:88px;margin:0 auto;border-radius:22px;display:flex;align-items:center;justify-content:center}
+.mo h4{margin:16px 0 0;font-size:22px;font-weight:800}
+
+/* cat care */
+.cat-l{position:absolute;left:0;top:150px;width:420px;height:450px;display:flex;align-items:flex-end;justify-content:center}
+.cat-r{position:absolute;left:460px;right:0;top:160px}
+.care{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:12px}
+.care div{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px 4px;text-align:center;font-size:18px;font-weight:700}
+.care div svg{display:block;margin:0 auto 6px}
+.bubble-need{display:flex;gap:16px;margin-top:24px}
+.bubble-need .card{flex:1;padding:16px 20px}
+.bubble-need h4{margin:0 0 4px;font-size:21px;font-weight:800}
+.bubble-need p{margin:0;font-size:18px;line-height:1.5;color:var(--ink2)}
+
+/* minigames */
+.mg{position:absolute;left:0;right:0;top:166px;display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+.mgi{display:flex;align-items:center;gap:12px;padding:20px 16px;border-radius:16px;background:#fff;border:1.5px solid var(--line);font-size:20px;font-weight:700}
+.mgi i{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.mg-note{position:absolute;left:0;right:0;top:450px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.mg-note .card{padding:18px 24px}
+.mg-note h4{margin:0 0 6px;font-size:22px;font-weight:800}
+.mg-note p{margin:0;font-size:18px;line-height:1.55;color:var(--ink2)}
+
+/* focus */
+.focus-art{position:absolute;right:0;top:150px;width:520px;height:470px}
+.focus-l{position:absolute;left:0;top:176px;width:600px;display:flex;flex-direction:column;gap:14px}
+.fi{display:grid;grid-template-columns:56px 1fr;gap:16px;align-items:center;padding:14px 18px}
+.fi .ico{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.fi h4{margin:0;font-size:22px;font-weight:800}
+.fi p{margin:2px 0 0;font-size:18px;color:var(--ink2);line-height:1.45}
+
+/* friends */
+.fr{position:absolute;left:0;right:0;top:166px;display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:24px}.fr>.card{min-height:430px}.gate{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px}.gate .g{height:44px;border-radius:12px;background:#F1E4D4;border:2px dashed #DCC6AE}.gate .g.ok{background:#6F9E7C;border:2px solid #6F9E7C}
+.fr .card{padding:22px 26px}
+.fr h3{margin:0 0 4px;font-size:26px;font-weight:800}
+.fr ul{margin:18px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:18px}
+.fr li{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:start;font-size:19px;line-height:1.5;color:var(--ink2)}
+.fr li b{color:var(--ink)}
+.fr li i{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.ladder{display:flex;align-items:flex-end;gap:8px;height:170px;margin-top:20px}
+.ladder span{flex:1;border-radius:8px 8px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:6px;font-size:15px;font-weight:800;color:#fff}
+
+/* status */
+.st{position:absolute;left:0;right:0;top:164px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stc{padding:18px 20px 20px;position:relative}
+.stc .ph{font-size:15px;font-weight:800;letter-spacing:.1em}
+.stc h4{margin:8px 0 6px;font-size:23px;font-weight:800}
+.stc p{margin:0;font-size:18px;line-height:1.5;color:var(--ink2)}
+.stc.now{border-color:var(--terra);background:#FFF3EA}
+.stc.now::after{content:"現在在這裡";position:absolute;right:14px;top:14px;font-size:14px;font-weight:800;color:#fff;background:var(--terra);padding:3px 10px;border-radius:999px}
+.found{position:absolute;left:0;right:0;top:400px}
+.found-g{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:12px}
+.found-g .card{padding:16px 20px}
+.found-g h4{margin:0 0 4px;font-size:20px;font-weight:800}
+.found-g p{margin:0;font-size:17px;line-height:1.5;color:var(--ink2)}
+
+/* feedback */
+.fb{position:absolute;left:0;right:0;top:164px;display:grid;grid-template-columns:1fr 1.05fr;gap:30px}
+.fb .card{padding:22px 26px}
+.fb h3{margin:0 0 10px;font-size:25px;font-weight:800}
+.qs{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:22px}
+.qs li{font-size:21px;line-height:1.5;display:grid;grid-template-columns:34px 1fr;gap:10px}
+.qs li span{width:34px;height:34px;border-radius:50%;background:#FCEBD9;color:var(--terra);font-weight:900;display:flex;align-items:center;justify-content:center;font-size:17px}
+.rp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rp div{padding:11px 14px;border-radius:12px;background:var(--paper);border:1.5px solid var(--line);font-size:18px;font-weight:600}
+
+/* end */
+.s-end .bg{position:absolute;inset:0;background:linear-gradient(180deg,#2F3A5C 0%,#4A4466 45%,#6B5160 100%)}
+.s-end .art{position:absolute;left:0;bottom:0;width:1280px;height:720px}
+.s-end .txt{position:absolute;left:96px;top:150px;width:560px;color:#FFF6EA}
+.s-end h2{margin:0;font-size:76px;line-height:1.15;font-weight:900;letter-spacing:.03em}
+.s-end p{margin:26px 0 0;font-size:27px;line-height:1.6;color:#F3DCCB}
+.s-end .meta{position:absolute;left:96px;bottom:60px;font-size:16px;color:#D9C2B3;letter-spacing:.06em}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- sitting cat -->
+    <symbol id="cat-sit" viewBox="0 0 120 132">
+      <g class="sway"><path d="M86 118 C112 116 118 92 104 78" fill="none" stroke="#E08E4A" stroke-width="11" stroke-linecap="round"/></g>
+      <ellipse cx="60" cy="100" rx="35" ry="30" fill="#F2A65A"/>
+      <ellipse cx="60" cy="106" rx="18" ry="21" fill="#FFE6C9"/>
+      <path d="M29 40 L33 10 L54 29 Z" fill="#F2A65A"/><path d="M91 40 L87 10 L66 29 Z" fill="#F2A65A"/>
+      <path d="M34 34 L36 17 L48 28 Z" fill="#F6BFA4"/><path d="M86 34 L84 17 L72 28 Z" fill="#F6BFA4"/>
+      <ellipse cx="60" cy="54" rx="35" ry="29" fill="#F2A65A"/>
+      <path d="M52 27 q8 6 16 0 M48 33 q12 7 24 0" stroke="#DA8442" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <ellipse cx="46" cy="55" rx="4.2" ry="5.2" fill="#3B2A20"/><ellipse cx="74" cy="55" rx="4.2" ry="5.2" fill="#3B2A20"/>
+      <circle cx="47.4" cy="53.2" r="1.4" fill="#fff"/><circle cx="75.4" cy="53.2" r="1.4" fill="#fff"/>
+      <ellipse cx="38" cy="65" rx="6" ry="3.6" fill="#F59A8F" opacity=".55"/><ellipse cx="82" cy="65" rx="6" ry="3.6" fill="#F59A8F" opacity=".55"/>
+      <path d="M56.5 62 L63.5 62 L60 66 Z" fill="#E07A7A"/>
+      <path d="M60 66 q-2.5 4 -7 2.5 M60 66 q2.5 4 7 2.5" stroke="#3B2A20" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M30 60 L16 57 M30 65 L16 67 M90 60 L104 57 M90 65 L104 67" stroke="#C98A5E" stroke-width="1.5" stroke-linecap="round"/>
+      <ellipse cx="47" cy="127" rx="10" ry="5.5" fill="#FFE6C9"/><ellipse cx="73" cy="127" rx="10" ry="5.5" fill="#FFE6C9"/>
+    </symbol>
+    <!-- sleeping curled cat -->
+    <symbol id="cat-sleep" viewBox="0 0 200 110">
+      <g class="breathe">
+        <ellipse cx="104" cy="70" rx="78" ry="36" fill="#F2A65A"/>
+        <path d="M60 50 q10 -6 20 0 M84 44 q10 -6 20 0 M108 42 q10 -5 20 0" stroke="#DA8442" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M168 76 C190 96 120 108 66 98" fill="none" stroke="#E08E4A" stroke-width="15" stroke-linecap="round"/>
+        <path d="M30 52 L32 24 L50 40 Z" fill="#F2A65A"/><path d="M72 46 L76 20 L56 34 Z" fill="#F2A65A"/>
+        <path d="M34 46 L35 31 L45 40 Z" fill="#F6BFA4"/>
+        <ellipse cx="52" cy="66" rx="32" ry="26" fill="#F2A65A"/>
+        <ellipse cx="54" cy="78" rx="16" ry="9" fill="#FFE6C9"/>
+        <path d="M36 64 q6 5 12 0 M58 64 q6 5 12 0" stroke="#3B2A20" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="34" cy="73" rx="5" ry="3" fill="#F59A8F" opacity=".55"/><ellipse cx="74" cy="73" rx="5" ry="3" fill="#F59A8F" opacity=".55"/>
+        <path d="M50.5 71 L56.5 71 L53.5 74.5 Z" fill="#E07A7A"/>
+      </g>
+    </symbol>
+    <!-- simple icons -->
+    <symbol id="i-house" viewBox="0 0 48 48"><path d="M6 22 L24 7 L42 22" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 20 V40 H37 V20" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><rect x="20" y="27" width="8" height="13" rx="2" fill="#fff"/></symbol>
+    <symbol id="i-paw" viewBox="0 0 48 48"><ellipse cx="24" cy="31" rx="10" ry="8.5" fill="#fff"/><circle cx="12" cy="20" r="4.6" fill="#fff"/><circle cx="20" cy="13" r="4.6" fill="#fff"/><circle cx="28" cy="13" r="4.6" fill="#fff"/><circle cx="36" cy="20" r="4.6" fill="#fff"/></symbol>
+    <symbol id="i-book" viewBox="0 0 48 48"><path d="M24 12 C18 8 11 8 6 10 V38 C11 36 18 36 24 40 C30 36 37 36 42 38 V10 C37 8 30 8 24 12 Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M24 12 V40" stroke="#fff" stroke-width="4"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="#F7CF6A" stroke="#C9902A" stroke-width="3"/><path d="M24 14 v20 M19 19 h8 a4 4 0 0 1 0 8 h-6 a4 4 0 0 0 0 8 h9" stroke="#A8741D" stroke-width="3" fill="none" stroke-linecap="round" transform="translate(0,-3) scale(1) "/></symbol>
+    <symbol id="i-heart" viewBox="0 0 48 48"><path d="M24 40 C10 30 5 22 8 15 C11 8 20 8 24 15 C28 8 37 8 40 15 C43 22 38 30 24 40Z" fill="#fff"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 48 64"><rect x="4" y="2" width="40" height="60" rx="8" fill="#fff" stroke="#3E2C22" stroke-width="3"/><rect x="9" y="9" width="30" height="42" rx="3" fill="#FCEBD9"/><circle cx="24" cy="56" r="2.6" fill="#3E2C22"/></symbol>
+    <symbol id="i-tablet" viewBox="0 0 70 64"><rect x="3" y="3" width="64" height="58" rx="8" fill="#fff" stroke="#3E2C22" stroke-width="3"/><rect x="9" y="9" width="52" height="46" rx="3" fill="#E7F0E8"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 96 64"><rect x="14" y="4" width="68" height="46" rx="5" fill="#fff" stroke="#3E2C22" stroke-width="3"/><rect x="19" y="9" width="58" height="36" rx="2" fill="#E6EEF5"/><path d="M4 54 H92 L86 61 H10 Z" fill="#fff" stroke="#3E2C22" stroke-width="3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 48 48"><path d="M8 18 H16 L27 9 V39 L16 30 H8 Z" fill="#fff"/><path d="M33 17 q5 7 0 14 M38 12 q9 12 0 24" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-music" viewBox="0 0 48 48"><path d="M18 34 V12 L38 8 V30" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><ellipse cx="13" cy="35" rx="6" ry="5" fill="#fff"/><ellipse cx="33" cy="31" rx="6" ry="5" fill="#fff"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 48 48"><circle cx="24" cy="27" r="15" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 27 V18 M19 6 H29" stroke="#fff" stroke-width="4" stroke-linecap="round"/></symbol>
+    <symbol id="i-list" viewBox="0 0 48 48"><path d="M10 14 l3 3 l5 -6 M10 26 l3 3 l5 -6 M10 38 l3 3 l5 -6" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 14 H40 M24 26 H40 M24 38 H40" stroke="#fff" stroke-width="4" stroke-linecap="round"/></symbol>
+    <symbol id="i-note" viewBox="0 0 48 48"><path d="M10 8 H38 V30 L28 40 H10 Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M28 40 V30 H38" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M16 18 H32 M16 25 H26" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-people" viewBox="0 0 48 48"><circle cx="17" cy="16" r="7" fill="#fff"/><circle cx="33" cy="18" r="6" fill="#fff" opacity=".85"/><path d="M4 40 c0 -10 6 -15 13 -15 s13 5 13 15 Z" fill="#fff"/><path d="M28 40 c0 -6 -1 -10 -4 -12 c3 -2 6 -3 9 -3 c6 0 11 4 11 15 Z" fill="#fff" opacity=".85"/></symbol>
+    <symbol id="i-door" viewBox="0 0 48 48"><rect x="12" y="6" width="24" height="36" rx="3" fill="none" stroke="#fff" stroke-width="4"/><circle cx="30" cy="25" r="2.6" fill="#fff"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 48 48"><rect x="8" y="19" width="32" height="22" rx="3" fill="none" stroke="#fff" stroke-width="4"/><path d="M6 13 H42 V19 H6 Z M24 13 V41" stroke="#fff" stroke-width="4" fill="none" stroke-linejoin="round"/><path d="M24 13 C18 4 10 10 16 13 M24 13 C30 4 38 10 32 13" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 48 48"><path d="M8 28 L18 22 L30 26 C33 27 33 31 30 31 L22 30 M8 28 V40 H22 L40 30 C43 28 41 24 38 25 L30 28" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 6 c-3 -3 -8 0 -5 5 l5 5 l5 -5 c3 -5 -2 -8 -5 -5Z" fill="#fff"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 48 48"><path d="M14 8 H34 V18 C34 25 30 29 24 29 C18 29 14 25 14 18 Z" fill="#fff"/><path d="M14 11 H7 C7 19 10 22 15 22 M34 11 H41 C41 19 38 22 33 22" stroke="#fff" stroke-width="3.5" fill="none"/><path d="M24 29 V36 M15 41 H33" stroke="#fff" stroke-width="4" stroke-linecap="round"/></symbol>
+    <symbol id="i-card" viewBox="0 0 48 48"><rect x="5" y="11" width="38" height="26" rx="4" fill="none" stroke="#fff" stroke-width="4"/><circle cx="16" cy="22" r="4" fill="#fff"/><path d="M11 31 c1 -4 9 -4 10 0 M26 20 H37 M26 27 H34" stroke="#fff" stroke-width="3.2" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-star" viewBox="0 0 48 48"><path d="M24 5 L29.5 18 L43 19 L32.5 28 L36 42 L24 34.5 L12 42 L15.5 28 L5 19 L18.5 18 Z" fill="#fff"/></symbol>
+  </defs>
+</svg>
+
+<div id="viewport">
+<div id="canvas" role="region" aria-roledescription="簡報" aria-label="呼嚕小窩遊戲介紹">
+
+<!-- 1 COVER -->
+<section class="slide s-cover" data-title="封面">
+  <div class="bg"></div>
+  <div class="left">
+    <div class="tag rv" style="--d:0">遊戲介紹・內部測試前</div>
+    <h1 class="rv" style="--d:1">呼嚕小窩</h1>
+    <div class="en rv" style="--d:2">PURR COZY</div>
+    <div class="sub rv" style="--d:3">和一隻貓住在小房間裡，<br>每天花十分鐘，學一點英文。</div>
+  </div>
+  <div class="meta rv" style="--d:5">2026 年 12 月・遊戲介紹簡報</div>
+  <svg class="art rv" style="--d:2" viewBox="0 0 640 600" aria-label="溫暖的小房間，一隻橘貓睡在地毯上">
+    <defs>
+      <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9CCBE4"/><stop offset="1" stop-color="#F8DCC0"/></linearGradient>
+      <radialGradient id="lampg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFE3A8" stop-opacity=".9"/><stop offset="1" stop-color="#FFE3A8" stop-opacity="0"/></radialGradient>
+      <clipPath id="roomclip"><rect x="20" y="20" width="600" height="560" rx="44"/></clipPath>
+    </defs>
+    <g clip-path="url(#roomclip)">
+      <rect x="20" y="20" width="600" height="560" fill="#F7E2C8"/>
+      <rect x="20" y="20" width="600" height="560" fill="url(#wallpat)" opacity=".0"/>
+      <!-- wall stripes -->
+      <g opacity=".35" stroke="#EFD0AE" stroke-width="10">
+        <path d="M70 20 V420 M150 20 V420 M230 20 V420 M310 20 V420 M390 20 V420 M470 20 V420 M550 20 V420"/>
+      </g>
+      <!-- floor -->
+      <path d="M20 420 H620 V580 H20 Z" fill="#E4BD92"/>
+      <path d="M20 452 H620 M20 494 H620 M20 540 H620" stroke="#D4A97C" stroke-width="3"/>
+      <path d="M120 420 V452 M330 452 V494 M500 420 V452 M210 494 V540 M440 540 V580" stroke="#D4A97C" stroke-width="3"/>
+      <rect x="20" y="410" width="600" height="14" fill="#C99569"/>
+      <!-- window -->
+      <rect x="250" y="70" width="230" height="200" rx="16" fill="url(#sky1)"/>
+      <g class="drift"><ellipse cx="320" cy="130" rx="34" ry="12" fill="#fff" opacity=".85"/><ellipse cx="345" cy="122" rx="22" ry="12" fill="#fff" opacity=".85"/></g>
+      <g class="drift" style="animation-duration:30s"><ellipse cx="420" cy="180" rx="28" ry="9" fill="#fff" opacity=".7"/></g>
+      <circle cx="430" cy="110" r="20" fill="#FFE9A8"/>
+      <rect x="250" y="70" width="230" height="200" rx="16" fill="none" stroke="#FFFFFF" stroke-width="10"/>
+      <path d="M365 70 V270 M250 170 H480" stroke="#fff" stroke-width="8"/>
+      <rect x="238" y="266" width="254" height="16" rx="6" fill="#C99569"/>
+      <!-- curtains -->
+      <path d="M232 58 C240 140 236 220 214 300 L262 300 C258 220 262 140 262 58 Z" fill="#E58C70"/>
+      <path d="M498 58 C490 140 494 220 516 300 L468 300 C472 220 468 140 468 58 Z" fill="#E58C70"/>
+      <rect x="220" y="50" width="290" height="12" rx="6" fill="#9C6B48"/>
+      <!-- plant on sill -->
+      <path d="M300 266 h34 l-4 -26 h-26 Z" fill="#D9734E"/>
+      <path d="M317 240 C310 220 296 214 290 200 M317 240 C320 214 330 208 342 198 M317 240 C316 226 318 214 316 204" stroke="#6F9E7C" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <!-- shelf with books -->
+      <rect x="64" y="170" width="140" height="12" rx="4" fill="#B98058"/>
+      <rect x="76" y="122" width="16" height="48" rx="3" fill="#8C6BB1"/><rect x="94" y="130" width="14" height="40" rx="3" fill="#6F9E7C"/><rect x="110" y="118" width="18" height="52" rx="3" fill="#E2AE3E"/>
+      <rect x="132" y="138" width="40" height="32" rx="6" fill="#8FBCD6"/><text x="152" y="160" text-anchor="middle" font-size="16" font-weight="800" fill="#fff">ABC</text>
+      <circle cx="188" cy="158" r="12" fill="#D9734E"/>
+      <!-- frame -->
+      <rect x="88" y="236" width="88" height="70" rx="8" fill="#fff" stroke="#B98058" stroke-width="6"/>
+      <path d="M100 292 l20 -24 l14 14 l10 -10 l20 20 Z" fill="#9CC3A8"/><circle cx="154" cy="256" r="7" fill="#F2A65A"/>
+      <!-- lamp -->
+      <circle cx="560" cy="220" r="110" fill="url(#lampg)" class="glow"/>
+      <path d="M530 180 H590 L574 140 H546 Z" fill="#F5D9A0"/>
+      <rect x="557" y="180" width="6" height="236" fill="#8A6246"/>
+      <ellipse cx="560" cy="418" rx="30" ry="7" fill="#8A6246"/>
+      <!-- armchair -->
+      <path d="M440 330 q0 -30 30 -30 h60 q30 0 30 30 v84 h-120 Z" fill="#8FBCD6"/>
+      <rect x="426" y="352" width="34" height="66" rx="14" fill="#7BAAC7"/><rect x="550" y="352" width="34" height="66" rx="14" fill="#7BAAC7"/>
+      <rect x="458" y="366" width="94" height="30" rx="12" fill="#A9CDE2"/>
+      <!-- side table with cup -->
+      <rect x="352" y="360" width="64" height="10" rx="4" fill="#B98058"/><rect x="380" y="370" width="8" height="46" fill="#9C6B48"/>
+      <rect x="368" y="336" width="26" height="24" rx="6" fill="#fff" stroke="#E0C9AE" stroke-width="2"/><path d="M394 342 q10 2 0 12" stroke="#E0C9AE" stroke-width="3" fill="none"/>
+      <path class="steam" d="M376 330 q-6 -8 0 -16 q6 -8 0 -16" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path class="steam" style="animation-delay:1.4s" d="M386 330 q-6 -8 0 -16 q6 -8 0 -16" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- rug -->
+      <ellipse cx="250" cy="500" rx="190" ry="50" fill="#E58C70"/>
+      <ellipse cx="250" cy="500" rx="160" ry="38" fill="none" stroke="#F6C3A9" stroke-width="5" stroke-dasharray="14 10"/>
+      <!-- yarn -->
+      <circle cx="420" cy="520" r="18" fill="#8C6BB1"/><path d="M406 512 q14 4 26 -4 M404 522 q16 6 30 -2" stroke="#B39AD0" stroke-width="3" fill="none"/>
+      <path d="M402 528 q-30 20 -60 6" stroke="#8C6BB1" stroke-width="3" fill="none"/>
+      <!-- sleeping cat -->
+      <use href="#cat-sleep" x="130" y="420" width="240" height="132"/>
+      <text class="zz" x="150" y="462" font-size="26" font-weight="800" fill="#B48B6D">z</text>
+      <text class="zz" style="animation-delay:1.5s" x="166" y="452" font-size="20" font-weight="800" fill="#B48B6D">z</text>
+    </g>
+  </svg>
+</section>
+
+<!-- 2 ONE LINE -->
+<section class="slide" data-title="一句話介紹">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>這是一款什麼遊戲</div>
+    <h2 class="t rv" style="--d:1">一個會想每天回去的小房間，英文就在裡面</h2>
+    <div class="pillars">
+      <div class="pillar card rv" style="--d:2">
+        <div class="ic" style="background:#E58C70"><svg width="48" height="48"><use href="#i-house"/></svg></div>
+        <h3>一個自己的家</h3>
+        <p>一開始是空空的小房間。買家具、換壁紙、擺小物，慢慢佈置成自己喜歡的樣子。</p>
+      </div>
+      <div class="pillar card rv" style="--d:3">
+        <div class="ic" style="background:#F2A65A"><svg width="48" height="48"><use href="#i-paw"/></svg></div>
+        <h3>一隻陪你的貓</h3>
+        <p>貓咪住在房間裡，會餓、會想玩、會撒嬌。餵牠、梳毛、陪牠玩，牠就是你每天回來的理由。</p>
+      </div>
+      <div class="pillar card rv" style="--d:4">
+        <div class="ic" style="background:#8C6BB1"><svg width="48" height="48"><use href="#i-book"/></svg></div>
+        <h3>每天一點英文</h3>
+        <p>每天一組英文單字，題目照每個人的程度出，不會太難，也不會太無聊。</p>
+      </div>
+    </div>
+    <div class="foot-note rv" style="--d:5">學英文換到的金幣和獎勵，用來把<b>房間</b>和<b>貓咪</b>照顧得更好；房間越像自己的家，就越想每天回來看看。</div>
+  </div>
+  <div class="pn">2</div>
+</section>
+
+<!-- 3 LOOP -->
+<section class="slide" data-title="遊戲怎麼轉起來">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>核心玩法</div>
+    <h2 class="t rv" style="--d:1">學習、獎勵、小窩，繞成一個每天的圈</h2>
+    <svg class="loopwrap rv" style="--d:2" viewBox="0 0 620 470" aria-label="學單字、得到金幣、照顧房間與貓、想再回來，形成循環">
+      <circle cx="310" cy="235" r="168" fill="none" stroke="#EAD6BF" stroke-width="16"/>
+      <circle cx="310" cy="235" r="168" fill="none" stroke="#D9734E" stroke-width="5" stroke-dasharray="10 10" style="animation:dash 2.4s linear infinite"/>
+      <!-- arrow heads along circle (clockwise) -->
+      <g fill="#D9734E">
+        <path d="M0 -9 L12 0 L0 9 Z" transform="translate(429 116) rotate(45)"/>
+        <path d="M0 -9 L12 0 L0 9 Z" transform="translate(429 354) rotate(135)"/>
+        <path d="M0 -9 L12 0 L0 9 Z" transform="translate(191 354) rotate(225)"/>
+        <path d="M0 -9 L12 0 L0 9 Z" transform="translate(191 116) rotate(315)"/>
+      </g>
+      <use href="#cat-sit" x="250" y="168" width="120" height="132" class="bob"/>
+      <!-- nodes -->
+      <g>
+        <circle cx="310" cy="67" r="56" fill="#8C6BB1"/><use href="#i-book" x="288" y="38" width="44" height="44"/>
+        <text x="310" y="102" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">學單字</text>
+      </g>
+      <g>
+        <circle cx="478" cy="235" r="56" fill="#E2AE3E"/><use href="#i-coin" x="456" y="204" width="44" height="44"/>
+        <text x="478" y="270" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">得到金幣</text>
+      </g>
+      <g>
+        <circle cx="310" cy="403" r="56" fill="#E58C70"/><use href="#i-house" x="288" y="372" width="44" height="44"/>
+        <text x="310" y="438" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">佈置・照顧</text>
+      </g>
+      <g>
+        <circle cx="142" cy="235" r="56" fill="#6F9E7C"/><use href="#i-heart" x="120" y="204" width="44" height="44"/>
+        <text x="142" y="270" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">想再回來</text>
+      </g>
+    </svg>
+    <div class="loopside">
+      <div class="step rv" style="--d:3"><div class="n" style="background:#8C6BB1">1</div><div><h4>完成每天的單字</h4><p>每日單字、小測驗和各種學習入口，都在房間裡。</p></div></div>
+      <div class="step rv" style="--d:4"><div class="n" style="background:#E2AE3E">2</div><div><h4>得到金幣和獎勵</h4><p>學習、任務和小遊戲都有獎勵，等級也會升高。</p></div></div>
+      <div class="step rv" style="--d:5"><div class="n" style="background:#E58C70">3</div><div><h4>花在房間和貓身上</h4><p>買家具、貓食和玩具，把小窩變成自己的家。</p></div></div>
+      <div class="step rv" style="--d:6"><div class="n" style="background:#6F9E7C">4</div><div><h4>明天還想再來</h4><p>貓咪會想你，新的單字和任務也在等你。</p></div></div>
+    </div>
+  </div>
+  <div class="pn">3</div>
+</section>
+
+<!-- 4 WHO -->
+<section class="slide" data-title="誰會玩、在哪裡玩">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>玩家</div>
+    <h2 class="t rv" style="--d:1">從小學一年級到大人，都在同一個小窩</h2>
+    <div class="who-grid">
+      <div class="card rv" style="--d:2;padding:26px 30px 28px">
+        <div class="h3s">英文程度：小一到高三都能玩</div>
+        <div class="lvbar">
+          <span style="background:#F2A65A">小一</span><span style="background:#EF9C58">小二</span><span style="background:#EB9256">小三</span><span style="background:#E58854">小四</span><span style="background:#E07E52">小五</span><span style="background:#DA7450">小六</span>
+          <span style="background:#A57AB8">國一</span><span style="background:#9672B4">國二</span><span style="background:#876AAF">國三</span>
+          <span style="background:#6F9E7C">高一</span><span style="background:#629272">高二</span><span style="background:#568668">高三</span>
+        </div>
+        <div class="lvlabels"><span style="grid-column:span 6">國小</span><span style="grid-column:span 3">國中</span><span style="grid-column:span 3">高中</span></div>
+        <p class="lead" style="font-size:21px;margin-top:20px">遊戲會先測出每個人大約是幾年級的英文程度，之後出的題目都照這個程度走。大人也能玩，同樣先測程度再開始。</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:22px">
+        <div class="card rv" style="--d:3;padding:22px 28px">
+          <div class="h3s">手機、平板、電腦都能玩</div>
+          <div class="dev">
+            <div><svg width="46" height="62"><use href="#i-phone"/></svg><br>手機</div>
+            <div><svg width="70" height="62"><use href="#i-tablet"/></svg><br>平板</div>
+            <div><svg width="96" height="62"><use href="#i-laptop"/></svg><br>電腦</div>
+          </div>
+          <p class="small" style="margin:12px 0 0;font-size:17px">打開網頁就能玩，換裝置時可以用帳號接續存檔。</p>
+        </div>
+        <div class="card rv" style="--d:4;padding:22px 28px">
+          <div class="h3s">設計上，一次玩大約</div>
+          <div style="display:flex;align-items:baseline;gap:16px;margin-top:10px"><div class="big">10<small>分鐘</small></div><div style="font-size:19px;color:var(--ink2);line-height:1.5">下課、午休、睡前<br>都能玩一輪</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pn">4</div>
+</section>
+
+<!-- 5 MOVING DAY -->
+<section class="slide" data-title="第一天：搬家日">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>第一次進遊戲</div>
+    <h2 class="t rv" style="--d:1">第一天叫「搬家日」：搬進小窩，順便認識你</h2>
+    <div class="mv">
+      <div class="mvs rv" style="--d:2">
+        <div class="pic" style="background:#FCEBD9">
+          <svg width="220" height="150" viewBox="0 0 220 150"><rect x="40" y="62" width="80" height="62" rx="6" fill="#D9A774"/><path d="M40 62 L60 44 H140 L120 62 Z" fill="#E8BE8E"/><rect x="120" y="62" width="44" height="62" fill="#C4925F"/><path d="M120 62 L140 44 L164 62 Z" fill="#D9A774"/><path d="M62 62 V124" stroke="#B07D4C" stroke-width="3" stroke-dasharray="6 5"/><use href="#cat-sit" x="132" y="14" width="64" height="70"/></svg>
+        </div>
+        <div class="num">STEP 1</div>
+        <h3>搬進空房間</h3>
+        <p>取一個名字，帶著貓咪住進一間還空空的小房間。</p>
+      </div>
+      <div class="mvs rv" style="--d:3">
+        <div class="pic" style="background:#EFE7F5">
+          <svg width="220" height="150" viewBox="0 0 220 150"><rect x="50" y="20" width="120" height="112" rx="12" fill="#fff" stroke="#C8B3DD" stroke-width="3"/><rect x="66" y="40" width="88" height="12" rx="6" fill="#8C6BB1"/><rect x="66" y="64" width="40" height="22" rx="6" fill="#E8DDF2"/><rect x="114" y="64" width="40" height="22" rx="6" fill="#E8DDF2"/><rect x="66" y="94" width="40" height="22" rx="6" fill="#B9E0C4"/><rect x="114" y="94" width="40" height="22" rx="6" fill="#E8DDF2"/><path d="M78 105 l6 6 l10 -12" stroke="#2F6B44" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>
+        </div>
+        <div class="num">STEP 2</div>
+        <h3>做一份程度測驗</h3>
+        <p>幾題簡單的英文題，找出大約是「小幾」或「國幾」的程度。</p>
+      </div>
+      <div class="mvs rv" style="--d:4">
+        <div class="pic" style="background:#E5F0E8">
+          <svg width="220" height="150" viewBox="0 0 220 150"><path d="M30 120 H190" stroke="#B9D3C0" stroke-width="3"/><path d="M40 108 C70 104 80 84 100 80 S140 60 180 40" stroke="#6F9E7C" stroke-width="5" fill="none" stroke-linecap="round"/><g fill="#6F9E7C"><circle cx="40" cy="108" r="6"/><circle cx="72" cy="96" r="6"/><circle cx="100" cy="80" r="6"/><circle cx="140" cy="62" r="6"/><circle cx="180" cy="40" r="7"/></g><text x="184" y="28" font-size="15" font-weight="800" fill="#4F7F5D" text-anchor="middle">每天</text></svg>
+        </div>
+        <div class="num">STEP 3</div>
+        <h3>之後每天 8 題小測</h3>
+        <p>每天一份很短的小測，程度會越來越準，也看得到自己的進步。</p>
+      </div>
+    </div>
+  </div>
+  <div class="pn">5</div>
+</section>
+
+<!-- 6 A DAY -->
+<section class="slide" data-title="玩一次的樣子">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>一次十分鐘</div>
+    <h2 class="t rv" style="--d:1">玩一次大概是這樣</h2>
+    <p class="lead rv" style="--d:1">以下是一種常見的順序，每個人都可以照自己的喜好安排。</p>
+    <div class="tl">
+      <div class="rail rv" style="--d:2"></div>
+      <div class="stops">
+        <div class="stop rv" style="--d:2"><div class="dot" style="border-color:#F2A65A"><svg width="74" height="82"><use href="#cat-sit"/></svg></div><h4>回到小窩</h4><p>貓咪在房間裡等你，看看牠今天想要什麼。</p></div>
+        <div class="stop rv" style="--d:3"><div class="dot" style="border-color:#D9734E;background:#D9734E"><svg width="56" height="56"><use href="#i-book"/></svg></div><h4>每日單字</h4><p>今天的主任務：一組單字，學完再做小練習。</p></div>
+        <div class="stop rv" style="--d:4"><div class="dot" style="border-color:#8C6BB1;background:#FFF6DD"><svg width="60" height="60"><use href="#i-coin"/></svg></div><h4>領獎勵</h4><p>拿到金幣，去商店買家具、貓食或玩具。</p></div>
+        <div class="stop rv" style="--d:5"><div class="dot" style="border-color:#6F9E7C;background:#6F9E7C"><svg width="56" height="56"><use href="#i-star"/></svg></div><h4>自由時間</h4><p>佈置房間、陪貓玩，或玩一局小遊戲。</p></div>
+        <div class="stop rv" style="--d:6"><div class="dot" style="border-color:#8FBCD6;background:#8FBCD6"><svg width="56" height="56"><use href="#i-music"/></svg></div><h4>開著陪你</h4><p>放點音樂、開番茄鐘，讓小窩陪你讀書。</p></div>
+      </div>
+    </div>
+    <div class="foot-note rv" style="--d:7">每天的主任務只有<b>每日單字</b>；其他事情做多做少，都由玩家自己決定。</div>
+  </div>
+  <div class="pn">6</div>
+</section>
+
+<!-- 7 QUIZ (interactive) -->
+<section class="slide" data-title="五種題型（可以試玩）">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>學英文的方式・可以點點看</div>
+    <h2 class="t rv" style="--d:1">同一個單字，用五種方式記住它</h2>
+    <div class="qwrap" data-no-nav>
+      <div class="qtabs rv" style="--d:2" role="tablist" aria-label="題型">
+        <button class="qtab" role="tab" data-q="en2zh" aria-selected="true"><span class="k" style="background:#8C6BB1">A</span><span><b>看英選中</b><span>看英文，選中文意思</span></span></button>
+        <button class="qtab" role="tab" data-q="zh2en" aria-selected="false"><span class="k" style="background:#D9734E">B</span><span><b>看中選英</b><span>看中文，選對的英文</span></span></button>
+        <button class="qtab" role="tab" data-q="listen" aria-selected="false"><span class="k" style="background:#6F9E7C">C</span><span><b>聽音選義</b><span>聽發音，選中文意思</span></span></button>
+        <button class="qtab" role="tab" data-q="spell" aria-selected="false"><span class="k" style="background:#E2AE3E">D</span><span><b>拼字</b><span>看中文，把英文拼出來</span></span></button>
+        <button class="qtab" role="tab" data-q="dict" aria-selected="false"><span class="k" style="background:#5E8FB0">E</span><span><b>聽寫</b><span>聽發音，把英文拼出來</span></span></button>
+      </div>
+      <div class="qcard rv" style="--d:3" role="tabpanel" aria-live="polite">
+        <svg class="qcat" viewBox="0 0 120 132"><use href="#cat-sit"/></svg>
+        <div class="qtype" id="q-type">看英選中</div>
+        <div class="prompt" id="q-prompt">blue</div>
+        <div class="ask" id="q-ask">這個字是什麼意思？</div>
+        <div id="q-body"></div>
+        <div class="qfb"><span id="q-fb"></span><button class="qreset" id="q-reset">重來</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="pn">7</div>
+</section>
+
+<!-- 8 SPACED REVIEW -->
+<section class="slide" data-title="遊戲會記得你快忘了什麼">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>複習的方式</div>
+    <h2 class="t rv" style="--d:1">遊戲會記得，你哪些字快要忘了</h2>
+    <p class="lead rv" style="--d:1">每個學過的字都放在一個「熟練盒」裡。越熟的字，隔越久才再出現一次。</p>
+    <div class="boxes">
+      <div class="bx rv" style="--d:2"><div class="lid" style="background:#E58C70"><b>盒 1</b><strong>1</strong><em>天後再見</em></div><div class="lab">剛學、還不熟</div></div>
+      <div class="bx rv" style="--d:3"><div class="lid" style="background:#E89E5E"><b>盒 2</b><strong>2</strong><em>天後再見</em></div><div class="lab">有點印象</div></div>
+      <div class="bx rv" style="--d:4"><div class="lid" style="background:#D8AE48"><b>盒 3</b><strong>4</strong><em>天後再見</em></div><div class="lab">大多答得出來</div></div>
+      <div class="bx rv" style="--d:5"><div class="lid" style="background:#8FB07A"><b>盒 4</b><strong>7</strong><em>天後再見</em></div><div class="lab">很熟了</div></div>
+      <div class="bx rv" style="--d:6"><div class="lid" style="background:#6F9E7C"><b>盒 5</b><strong>15</strong><em>天後再見</em></div><div class="lab">記牢了</div></div>
+    </div>
+    <div class="under">
+      <div class="card rv" style="--d:7">
+        <h4>答對就往後一盒</h4>
+        <p>常答錯的字會留在前面的盒子，比較常出現；已經記牢的字就不用天天考。</p>
+      </div>
+      <div class="card rv" style="--d:8">
+        <div class="gauge">
+          <svg width="118" height="66" viewBox="0 0 118 66" aria-hidden="true"><path d="M9 60 A50 50 0 0 1 109 60" fill="none" stroke="#EADCCB" stroke-width="12" stroke-linecap="round"/><path d="M9 60 A50 50 0 0 1 98 33" fill="none" stroke="#6F9E7C" stroke-width="12" stroke-linecap="round"/></svg>
+          <div><h4>目標：大約答對 85%</h4><p style="margin:0">太簡單會無聊，太難會想放棄。題目難度會照這個目標調整。</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pn">8</div>
+</section>
+
+<!-- 9 ENTRIES -->
+<section class="slide" data-title="很多地方都能學">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>學習入口</div>
+    <h2 class="t rv" style="--d:1">不只每日單字，房間裡到處都能學</h2>
+    <div class="ent">
+      <div class="en card rv" style="--d:2"><span class="tagc" style="background:#D9734E">每天的主任務</span><h4>每日單字</h4><p>一組新字加上要複習的字，學完再練習。</p></div>
+      <div class="en card rv" style="--d:2"><span class="tagc" style="background:#D9734E">每天</span><h4>每日小測</h4><p>8 題，用來追蹤程度有沒有進步。</p></div>
+      <div class="en card rv" style="--d:3"><span class="tagc" style="background:#8C6BB1">想多練</span><h4>重練今日單字</h4><p>今天學過的字，想再練一次就能重來。</p></div>
+      <div class="en card rv" style="--d:3"><span class="tagc" style="background:#8C6BB1">想多練</span><h4>自由練習</h4><p>在房間的家具上打開，想練多少練多少。</p></div>
+      <div class="en card rv" style="--d:4"><span class="tagc" style="background:#6F9E7C">邊玩邊學</span><h4>Meow Typo</h4><p>用鍵盤打出單字，小貓會在旁邊搗蛋。</p></div>
+      <div class="en card rv" style="--d:4"><span class="tagc" style="background:#6F9E7C">邊玩邊學</span><h4>旅行商人</h4><p>有自己的故事和小問答，還會帶來特別的商品。</p></div>
+      <div class="en card rv" style="--d:5"><span class="tagc" style="background:#5E8FB0">和貓、和朋友</span><h4>寵物訓練・幫朋友</h4><p>答題訓練貓咪，或幫好友完成他的題目。</p></div>
+      <div class="en card rv" style="--d:5"><span class="tagc" style="background:#E2AE3E">挑戰</span><h4>升級考・挑戰賽</h4><p>通過升級考才能升等；每週還有程度挑戰賽。</p></div>
+    </div>
+  </div>
+  <div class="pn">9</div>
+</section>
+
+<!-- 10 ROOM -->
+<section class="slide" data-title="佈置房間">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>小窩</div>
+    <h2 class="t rv" style="--d:1">把房間佈置成自己的樣子</h2>
+    <svg class="room-l rv" style="--d:2" viewBox="0 0 560 440" aria-label="佈置中的房間示意">
+      <rect width="560" height="440" fill="#F3E6F0"/>
+      <g opacity=".5" fill="#E9D3E4"><circle cx="40" cy="40" r="6"/><circle cx="120" cy="40" r="6"/><circle cx="200" cy="40" r="6"/><circle cx="280" cy="40" r="6"/><circle cx="360" cy="40" r="6"/><circle cx="440" cy="40" r="6"/><circle cx="520" cy="40" r="6"/><circle cx="80" cy="110" r="6"/><circle cx="160" cy="110" r="6"/><circle cx="240" cy="110" r="6"/><circle cx="320" cy="110" r="6"/><circle cx="400" cy="110" r="6"/><circle cx="480" cy="110" r="6"/><circle cx="40" cy="180" r="6"/><circle cx="120" cy="180" r="6"/><circle cx="200" cy="180" r="6"/><circle cx="440" cy="180" r="6"/><circle cx="520" cy="180" r="6"/><circle cx="80" cy="250" r="6"/><circle cx="480" cy="250" r="6"/></g>
+      <path d="M0 300 H560 V440 H0 Z" fill="#D9B48C"/><rect y="292" width="560" height="12" fill="#B98A62"/>
+      <!-- bed -->
+      <rect x="30" y="226" width="200" height="80" rx="16" fill="#8FBCD6"/><rect x="30" y="196" width="34" height="110" rx="10" fill="#B98058"/><rect x="72" y="214" width="58" height="30" rx="12" fill="#fff"/>
+      <rect x="120" y="236" width="110" height="56" rx="12" fill="#A9CDE2"/>
+      <!-- shelf / tv -->
+      <rect x="300" y="210" width="130" height="90" rx="8" fill="#C4925F"/><rect x="312" y="222" width="106" height="30" rx="4" fill="#E8C49B"/><rect x="312" y="258" width="106" height="30" rx="4" fill="#E8C49B"/>
+      <rect x="318" y="156" width="90" height="56" rx="8" fill="#5B4A44"/><rect x="326" y="164" width="74" height="40" rx="4" fill="#8FBCD6"/>
+      <!-- plant -->
+      <path d="M470 300 h46 l-6 -40 h-34 Z" fill="#D9734E"/><path d="M493 260 C480 230 460 226 452 206 M493 260 C496 226 512 216 528 202 M493 260 C492 236 494 220 492 196" stroke="#6F9E7C" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <!-- wall frames -->
+      <rect x="110" y="90" width="80" height="64" rx="6" fill="#fff" stroke="#B98058" stroke-width="5"/><circle cx="150" cy="122" r="16" fill="#F2A65A"/>
+      <rect x="230" y="70" width="56" height="74" rx="28" fill="#fff" stroke="#B98058" stroke-width="5"/>
+      <!-- rug + cat -->
+      <ellipse cx="300" cy="380" rx="160" ry="36" fill="#8C6BB1" opacity=".85"/>
+      <use href="#cat-sit" x="250" y="300" width="90" height="100"/>
+      <!-- dragged item w/ dashed outline -->
+      <g class="bob"><rect x="410" y="330" width="96" height="70" rx="10" fill="#fff" stroke="#D9734E" stroke-width="3" stroke-dasharray="8 6"/><rect x="428" y="346" width="60" height="38" rx="6" fill="#F2A65A"/><path d="M428 384 v12 M488 384 v12" stroke="#B07D4C" stroke-width="5" stroke-linecap="round"/></g>
+      <path d="M500 410 l18 22 l6 -10 l12 -2 Z" fill="#3E2C22"/>
+    </svg>
+    <div class="room-r">
+      <div class="h3s rv" style="--d:3">商店裡有十多類東西可以挑</div>
+      <div class="chips rv" style="--d:3">
+        <span class="chip">床鋪與休憩</span><span class="chip">桌椅與工作區</span><span class="chip">收納與展示</span><span class="chip">影音與電玩</span><span class="chip">燈具</span><span class="chip">植物與水景</span><span class="chip">趣味與桌遊</span><span class="chip">收藏與裝飾</span><span class="chip">牆面裝飾</span><span class="chip">地毯與布料</span><span class="chip">窗戶</span><span class="chip">貓咪用品</span><span class="chip">主題套組</span>
+      </div>
+      <div class="ways">
+        <div class="way card rv" style="--d:4"><svg width="40" height="40"><use href="#i-coin"/></svg><h4>商店</h4><p>用賺來的金幣買家具。</p></div>
+        <div class="way card rv" style="--d:5"><svg width="40" height="40" viewBox="0 0 48 48"><circle cx="24" cy="18" r="13" fill="#F2C4D6"/><rect x="12" y="28" width="24" height="16" rx="4" fill="#E58C70"/><circle cx="24" cy="18" r="5" fill="#fff"/></svg><h4>扭蛋</h4><p>轉一顆，看會開出什麼。</p></div>
+        <div class="way card rv" style="--d:6"><svg width="40" height="40" viewBox="0 0 48 48"><rect x="6" y="16" width="36" height="26" rx="4" fill="#C4925F"/><path d="M6 22 H42" stroke="#9C6B48" stroke-width="3"/><rect x="18" y="8" width="12" height="10" rx="3" fill="#8FBCD6"/></svg><h4>收納箱</h4><p>不用的先收起來，隨時換回。</p></div>
+      </div>
+      <p class="small rv" style="--d:7;margin-top:18px;font-size:18px">一套「主題套組」可以一次換掉整個房間的風格。</p>
+    </div>
+  </div>
+  <div class="pn">10</div>
+</section>
+
+<!-- 11 FURNITURE MOMENTS -->
+<section class="slide" data-title="家具小時光">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>家具小時光</div>
+    <h2 class="t rv" style="--d:1">家具不只是擺著好看，點一下就有事可做</h2>
+    <p class="lead rv" style="--d:1">房間裡的東西大多可以互動，給玩家一些不用動腦、放鬆一下的小片刻。</p>
+    <div class="moments">
+      <div class="mo card rv" style="--d:2"><div class="ico" style="background:#FCEBD9"><svg width="46" height="46" viewBox="0 0 48 48"><rect x="10" y="20" width="22" height="18" rx="5" fill="#fff" stroke="#D9734E" stroke-width="3"/><path d="M32 24 q8 2 0 10" stroke="#D9734E" stroke-width="3" fill="none"/><path d="M16 15 q-3 -4 0 -8 M24 15 q-3 -4 0 -8" stroke="#D9734E" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg></div><h4>泡下午茶</h4></div>
+      <div class="mo card rv" style="--d:2"><div class="ico" style="background:#E5F0E8"><svg width="46" height="46" viewBox="0 0 48 48"><path d="M14 30 h20 l-3 12 h-14 Z" fill="#D9734E"/><path d="M24 30 C20 20 12 18 10 10 M24 30 C26 20 34 16 40 10" stroke="#6F9E7C" stroke-width="4" fill="none" stroke-linecap="round"/></svg></div><h4>照料植物</h4></div>
+      <div class="mo card rv" style="--d:3"><div class="ico" style="background:#E3EFF6"><svg width="46" height="46" viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="5" fill="#BFDCEC" stroke="#5E8FB0" stroke-width="3"/><path d="M16 24 q6 -6 12 0 q-6 6 -12 0 Z M28 24 l6 -4 v8 Z" fill="#F2A65A"/></svg></div><h4>看魚缸</h4></div>
+      <div class="mo card rv" style="--d:3"><div class="ico" style="background:#EFE7F5"><svg width="46" height="46" viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#8C6BB1" stroke-width="3.5"/><circle cx="24" cy="24" r="7" fill="#8C6BB1" opacity=".4"/></svg></div><h4>30 秒呼吸休息</h4></div>
+      <div class="mo card rv" style="--d:4"><div class="ico" style="background:#FFF4D9"><svg width="46" height="46" viewBox="0 0 48 48"><rect x="6" y="14" width="36" height="24" rx="5" fill="#fff" stroke="#C9902A" stroke-width="3"/><circle cx="24" cy="26" r="7" fill="none" stroke="#C9902A" stroke-width="3"/><rect x="16" y="9" width="10" height="6" rx="2" fill="#C9902A"/></svg></div><h4>拍房間照片</h4></div>
+      <div class="mo card rv" style="--d:4"><div class="ico" style="background:#FCEBD9"><svg width="46" height="46" viewBox="0 0 48 48"><path d="M10 34 V14 L36 10 V30" fill="none" stroke="#D9734E" stroke-width="3.5"/><ellipse cx="8" cy="35" rx="5" ry="4" fill="#D9734E"/><ellipse cx="34" cy="31" rx="5" ry="4" fill="#D9734E"/></svg></div><h4>彈奏樂器</h4></div>
+      <div class="mo card rv" style="--d:5"><div class="ico" style="background:#E3EFF6"><svg width="46" height="46" viewBox="0 0 48 48"><circle cx="18" cy="20" r="8" fill="#F2C14E"/><path d="M14 36 h22 a7 7 0 0 0 0 -14 a9 9 0 0 0 -17 3 a6 6 0 0 0 -5 11 Z" fill="#fff" stroke="#8FBCD6" stroke-width="3"/></svg></div><h4>看看天氣</h4></div>
+      <div class="mo card rv" style="--d:5"><div class="ico" style="background:#2F3A5C"><svg width="46" height="46" viewBox="0 0 48 48"><path d="M24 8 L27 18 L37 18 L29 24 L32 34 L24 28 L16 34 L19 24 L11 18 L21 18 Z" fill="#FFE3A8"/><circle cx="38" cy="36" r="2" fill="#fff"/><circle cx="10" cy="38" r="1.6" fill="#fff"/></svg></div><h4>星空小物</h4></div>
+      <div class="mo card rv" style="--d:6"><div class="ico" style="background:#FFF4D9"><svg width="46" height="46" viewBox="0 0 48 48"><rect x="10" y="8" width="28" height="32" rx="3" fill="#FFE9A8" stroke="#C9902A" stroke-width="3"/><path d="M16 18 H32 M16 25 H28" stroke="#C9902A" stroke-width="3" stroke-linecap="round"/></svg></div><h4>寫便條</h4></div>
+      <div class="mo card rv" style="--d:6"><div class="ico" style="background:#EFE7F5"><svg width="46" height="46" viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="#fff" stroke="#8C6BB1" stroke-width="3"/><text x="24" y="31" text-anchor="middle" font-size="20" font-weight="900" fill="#8C6BB1">?</text></svg></div><h4>每日小提問</h4></div>
+    </div>
+  </div>
+  <div class="pn">11</div>
+</section>
+
+<!-- 12 CAT -->
+<section class="slide" data-title="照顧貓咪">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>貓咪</div>
+    <h2 class="t rv" style="--d:1">貓咪會餓、會想玩，牠需要你</h2>
+    <div class="cat-l rv" style="--d:2">
+      <svg width="420" height="450" viewBox="0 0 420 450" aria-label="一隻橘貓，頭上有想吃東西和想玩的泡泡">
+        <ellipse cx="210" cy="420" rx="170" ry="24" fill="#EBD7C0"/>
+        <use href="#cat-sit" x="90" y="150" width="240" height="268"/>
+        <g class="bob"><path d="M58 70 h120 a22 22 0 0 1 22 22 v36 a22 22 0 0 1 -22 22 h-74 l-20 20 v-20 h-26 a22 22 0 0 1 -22 -22 v-36 a22 22 0 0 1 22 -22 Z" fill="#fff" stroke="#E8D8C3" stroke-width="2.5"/>
+          <ellipse cx="96" cy="112" rx="22" ry="13" fill="#E58C70"/><rect x="74" y="100" width="44" height="12" fill="#E58C70"/><ellipse cx="96" cy="100" rx="22" ry="8" fill="#F6BFA4"/>
+          <text x="150" y="118" text-anchor="middle" font-size="20" font-weight="800" fill="#7A6252">餓了</text></g>
+        <g class="bob" style="animation-delay:1.2s"><path d="M262 30 h112 a22 22 0 0 1 22 22 v36 a22 22 0 0 1 -22 22 h-26 v20 l-20 -20 h-66 a22 22 0 0 1 -22 -22 v-36 a22 22 0 0 1 22 -22 Z" fill="#fff" stroke="#E8D8C3" stroke-width="2.5"/>
+          <circle cx="292" cy="70" r="17" fill="#8C6BB1"/><path d="M280 64 q12 4 24 -3 M278 73 q14 5 28 -2" stroke="#B39AD0" stroke-width="2.6" fill="none"/>
+          <text x="346" y="78" text-anchor="middle" font-size="20" font-weight="800" fill="#7A6252">想玩</text></g>
+      </svg>
+    </div>
+    <div class="cat-r">
+      <div class="h3s rv" style="--d:3">照顧牠</div>
+      <div class="care rv" style="--d:3">
+        <div><svg width="34" height="34" viewBox="0 0 48 48"><ellipse cx="24" cy="32" rx="18" ry="9" fill="#E58C70"/><ellipse cx="24" cy="28" rx="18" ry="6" fill="#F6BFA4"/></svg>餵飯</div>
+        <div><svg width="34" height="34" viewBox="0 0 48 48"><path d="M10 30 q14 -20 28 0 Z" fill="#E2AE3E"/><path d="M14 30 h20 v6 h-20 Z" fill="#C9902A"/></svg>零食</div>
+        <div><svg width="34" height="34" viewBox="0 0 48 48"><rect x="8" y="14" width="32" height="10" rx="4" fill="#8FBCD6"/><path d="M12 24 v12 M18 24 v12 M24 24 v12 M30 24 v12 M36 24 v12" stroke="#5E8FB0" stroke-width="3" stroke-linecap="round"/></svg>梳毛</div>
+        <div><svg width="34" height="34" viewBox="0 0 48 48"><path d="M6 24 h36 v6 a10 10 0 0 1 -10 10 h-16 a10 10 0 0 1 -10 -10 Z" fill="#8FBCD6"/><circle cx="16" cy="16" r="4" fill="#BFDCEC"/><circle cx="26" cy="12" r="3" fill="#BFDCEC"/><circle cx="33" cy="18" r="4" fill="#BFDCEC"/></svg>洗澡</div>
+        <div><svg width="34" height="34" viewBox="0 0 48 48"><rect x="8" y="18" width="32" height="14" rx="7" fill="#fff" stroke="#E58C8C" stroke-width="3"/><path d="M24 18 v14" stroke="#E58C8C" stroke-width="3"/><rect x="8" y="18" width="16" height="14" rx="7" fill="#E58C8C"/></svg>餵藥</div>
+        <div><svg width="34" height="34" viewBox="0 0 48 48"><path d="M24 40 C10 30 5 22 8 15 C11 8 20 8 24 15 C28 8 37 8 40 15 C43 22 38 30 24 40Z" fill="#E58C70"/></svg>摸摸</div>
+      </div>
+      <div class="h3s rv" style="--d:4;margin-top:22px">陪牠玩</div>
+      <div class="chips rv" style="--d:4"><span class="chip">逗貓棒</span><span class="chip">毛線球</span><span class="chip">小皮球</span><span class="chip">老鼠玩具</span><span class="chip">羽毛</span><span class="chip">貓草</span></div>
+      <div class="bubble-need">
+        <div class="card rv" style="--d:5"><h4>需求會冒出來</h4><p>貓咪餓了或想玩，頭上會冒出小泡泡。</p></div>
+        <div class="card rv" style="--d:6"><h4>可以領養更多貓</h4><p>在商店就能領養新貓咪，一起住。</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="pn">12</div>
+</section>
+
+<!-- 13 MINIGAMES -->
+<section class="slide" data-title="小遊戲">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>小遊戲</div>
+    <h2 class="t rv" style="--d:1">學累了，換個腦袋玩一局</h2>
+    <div class="mg">
+      <div class="mgi rv" style="--d:2"><i style="background:#FCEBD9"><svg width="26" height="26" viewBox="0 0 48 48"><circle cx="24" cy="24" r="12" fill="#D9734E"/></svg></i>彈珠台</div>
+      <div class="mgi rv" style="--d:2"><i style="background:#FCEBD9"><svg width="26" height="26" viewBox="0 0 48 48"><circle cx="24" cy="24" r="14" fill="#E89E5E"/><path d="M10 24 H38 M24 10 V38" stroke="#B5622F" stroke-width="3"/></svg></i>投籃</div>
+      <div class="mgi rv" style="--d:2"><i style="background:#E5F0E8"><svg width="26" height="26" viewBox="0 0 48 48"><path d="M8 8 H40 V40 H8 Z M8 20 H28 M20 28 H40 M16 40 V28" stroke="#6F9E7C" stroke-width="4" fill="none"/></svg></i>傾斜迷宮</div>
+      <div class="mgi rv" style="--d:2"><i style="background:#E3EFF6"><svg width="26" height="26" viewBox="0 0 48 48"><rect x="10" y="6" width="28" height="36" rx="4" fill="#8FBCD6"/><rect x="15" y="11" width="18" height="16" rx="2" fill="#fff"/><circle cx="31" cy="34" r="3" fill="#fff"/></svg></i>貓咪販賣機</div>
+      <div class="mgi rv" style="--d:2"><i style="background:#EFE7F5"><svg width="26" height="26" viewBox="0 0 48 48"><rect x="6" y="10" width="16" height="28" rx="3" fill="#8C6BB1"/><rect x="26" y="10" width="16" height="28" rx="3" fill="#C8B3DD"/></svg></i>翻牌配對</div>
+      <div class="mgi rv" style="--d:3"><i style="background:#FFF4D9"><svg width="26" height="26" viewBox="0 0 48 48"><rect x="6" y="6" width="16" height="16" rx="3" fill="#E2AE3E"/><rect x="26" y="6" width="16" height="16" rx="3" fill="#E2AE3E"/><rect x="6" y="26" width="16" height="16" rx="3" fill="#E2AE3E"/></svg></i>滑動拼圖</div>
+      <div class="mgi rv" style="--d:3"><i style="background:#E3EFF6"><svg width="26" height="26" viewBox="0 0 48 48"><path d="M6 14 H24 V34 H42" stroke="#5E8FB0" stroke-width="6" fill="none" stroke-linejoin="round"/></svg></i>接水管通電</div>
+      <div class="mgi rv" style="--d:3"><i style="background:#FCEBD9"><svg width="26" height="26" viewBox="0 0 48 48"><circle cx="20" cy="20" r="11" fill="none" stroke="#D9734E" stroke-width="4"/><path d="M28 28 L40 40" stroke="#D9734E" stroke-width="5" stroke-linecap="round"/></svg></i>找不同</div>
+      <div class="mgi rv" style="--d:3"><i style="background:#2F3A5C"><svg width="26" height="26" viewBox="0 0 48 48"><path d="M24 6 L28 18 L40 18 L30 26 L34 38 L24 30 L14 38 L18 26 L8 18 L20 18 Z" fill="#FFE3A8"/></svg></i>星星順序</div>
+      <div class="mgi rv" style="--d:3"><i style="background:#FCEBD9"><svg width="26" height="26" viewBox="0 0 48 48"><rect x="6" y="16" width="36" height="16" rx="6" fill="#E58C70"/><circle cx="14" cy="34" r="5" fill="#3E2C22"/><circle cx="34" cy="34" r="5" fill="#3E2C22"/></svg></i>貓咪停車場</div>
+      <div class="mgi rv" style="--d:4"><i style="background:#EFE7F5"><svg width="26" height="26" viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="none" stroke="#8C6BB1" stroke-width="3"/><path d="M14 24 l6 -6 l8 8 l6 -6" stroke="#E58C8C" stroke-width="3" fill="none" stroke-dasharray="3 3"/></svg></i>刺繡</div>
+      <div class="mgi rv" style="--d:4"><i style="background:#FFF4D9"><svg width="26" height="26" viewBox="0 0 48 48"><path d="M26 4 L12 28 H24 L20 44 L36 18 H24 Z" fill="#E2AE3E"/></svg></i>反應力</div>
+      <div class="mgi rv" style="--d:4"><i style="background:#E3EFF6"><svg width="26" height="26" viewBox="0 0 48 48"><path d="M10 24 q12 -12 24 0 q-12 12 -24 0 Z M34 24 l8 -6 v12 Z" fill="#5E8FB0"/></svg></i>釣魚</div>
+      <div class="mgi rv" style="--d:4"><i style="background:#E5F0E8"><svg width="26" height="26" viewBox="0 0 48 48"><rect x="10" y="32" width="28" height="10" rx="2" fill="#6F9E7C"/><rect x="14" y="20" width="22" height="10" rx="2" fill="#8FB07A"/><rect x="12" y="8" width="20" height="10" rx="2" fill="#B5CFA0"/></svg></i>疊積木</div>
+      <div class="mgi rv" style="--d:4"><i style="background:#EFE7F5"><svg width="26" height="26" viewBox="0 0 48 48"><rect x="6" y="14" width="36" height="22" rx="4" fill="#C8B3DD"/><rect x="12" y="18" width="6" height="18" fill="#fff"/><rect x="21" y="18" width="6" height="18" fill="#fff"/><rect x="30" y="18" width="6" height="18" fill="#fff"/></svg></i>Meow Typo</div>
+    </div>
+    <div class="mg-note">
+      <div class="card rv" style="--d:5"><h4>短短一局，一兩分鐘</h4><p>規則一看就懂，從休閒的配對、釣魚，到需要動腦的拼圖、停車場都有。</p></div>
+      <div class="card rv" style="--d:6"><h4>一樣能拿到獎勵</h4><p>小遊戲也是金幣的來源之一；其中 Meow Typo 本身就是打英文單字的遊戲。</p></div>
+    </div>
+  </div>
+  <div class="pn">13</div>
+</section>
+
+<!-- 14 FOCUS -->
+<section class="slide" data-title="讀書陪伴">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>讀書陪伴</div>
+    <h2 class="t rv" style="--d:1">不玩的時候，小窩也能陪你讀書</h2>
+    <div class="focus-l">
+      <div class="fi card rv" style="--d:2"><div class="ico" style="background:#5E8FB0"><svg width="34" height="34"><use href="#i-music"/></svg></div><div><h4>音樂</h4><p>挑首輕音樂，遊戲縮到背景也會一直播。</p></div></div>
+      <div class="fi card rv" style="--d:3"><div class="ico" style="background:#D9734E"><svg width="34" height="34"><use href="#i-timer"/></svg></div><div><h4>番茄鐘</h4><p>設定專心時間，時間到了提醒休息。</p></div></div>
+      <div class="fi card rv" style="--d:4"><div class="ico" style="background:#6F9E7C"><svg width="34" height="34"><use href="#i-list"/></svg></div><div><h4>待辦清單・便條紙</h4><p>把今天要做的事寫下來，做完一件劃掉一件。</p></div></div>
+      <div class="fi card rv" style="--d:5"><div class="ico" style="background:#8C6BB1"><svg width="34" height="34"><use href="#i-people"/></svg></div><div><h4>一起專注</h4><p>和朋友一起開始專心時間，互相陪伴。</p></div></div>
+    </div>
+    <svg class="focus-art rv" style="--d:3" viewBox="0 0 520 470" aria-label="書桌上有計時器和書，貓咪在旁邊陪伴">
+      <defs><radialGradient id="dg" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#FFE6B8"/><stop offset="1" stop-color="#FBF5EC" stop-opacity="0"/></radialGradient></defs>
+      <circle cx="270" cy="200" r="220" fill="url(#dg)" class="glow"/>
+      <!-- window night -->
+      <rect x="150" y="30" width="220" height="160" rx="16" fill="#3A4670"/>
+      <circle cx="320" cy="72" r="16" fill="#FFF1C4"/><circle cx="330" cy="66" r="14" fill="#3A4670"/>
+      <g fill="#fff"><circle class="twinkle" cx="190" cy="70" r="2.4"/><circle class="twinkle" style="animation-delay:.8s" cx="240" cy="54" r="2"/><circle class="twinkle" style="animation-delay:1.6s" cx="270" cy="110" r="2.4"/><circle class="twinkle" style="animation-delay:.4s" cx="210" cy="140" r="1.8"/></g>
+      <rect x="150" y="30" width="220" height="160" rx="16" fill="none" stroke="#fff" stroke-width="8"/><path d="M260 30 V190" stroke="#fff" stroke-width="6"/>
+      <!-- desk -->
+      <rect x="40" y="300" width="440" height="22" rx="8" fill="#B98058"/><rect x="70" y="322" width="16" height="130" fill="#9C6B48"/><rect x="434" y="322" width="16" height="130" fill="#9C6B48"/>
+      <!-- lamp -->
+      <path d="M90 300 V220 L130 196" stroke="#5B4A44" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M116 182 L160 196 L146 222 Z" fill="#E2AE3E"/>
+      <!-- books -->
+      <rect x="170" y="272" width="120" height="16" rx="3" fill="#8C6BB1"/><rect x="178" y="256" width="104" height="16" rx="3" fill="#6F9E7C"/><rect x="186" y="288" width="110" height="12" rx="3" fill="#E58C70"/>
+      <!-- open book -->
+      <path d="M190 252 q30 -14 50 0 q20 -14 50 0 v-2 q-30 -14 -50 0 q-20 -14 -50 0 Z" fill="#fff"/>
+      <!-- timer -->
+      <circle cx="350" cy="262" r="34" fill="#E58C70"/><circle cx="350" cy="262" r="24" fill="#fff"/><path d="M350 262 V246 M350 262 L362 268" stroke="#3E2C22" stroke-width="3" stroke-linecap="round"/><rect x="343" y="222" width="14" height="8" rx="3" fill="#C96C55"/>
+      <!-- cat on desk -->
+      <use href="#cat-sleep" x="300" y="226" width="150" height="82" style="display:none"/>
+      <use href="#cat-sit" x="392" y="176" width="110" height="122"/>
+      <!-- music note -->
+      <g class="bob" fill="#5E8FB0"><path d="M110 120 v-34 l26 -6 v30" stroke="#5E8FB0" stroke-width="4" fill="none"/><ellipse cx="106" cy="121" rx="7" ry="5"/><ellipse cx="132" cy="111" rx="7" ry="5"/></g>
+    </svg>
+  </div>
+  <div class="pn">14</div>
+</section>
+
+<!-- 15 FRIENDS -->
+<section class="slide" data-title="和朋友一起">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>朋友與挑戰</div>
+    <h2 class="t rv" style="--d:1">可以去朋友家玩，也可以一起比一比</h2>
+    <div class="fr">
+      <div class="card rv" style="--d:2">
+        <h3>好友</h3>
+        <p class="small" style="margin:0;font-size:17px">每人最多可以加 100 位好友。</p>
+        <ul>
+          <li><i style="background:#5E8FB0"><svg width="24" height="24"><use href="#i-door"/></svg></i><span><b>拜訪房間</b><br>看看別人怎麼佈置，和他的貓打招呼。</span></li>
+          <li><i style="background:#6F9E7C"><svg width="24" height="24"><use href="#i-hand"/></svg></i><span><b>幫朋友的忙</b><br>替朋友答題，幫他完成任務。</span></li>
+          <li><i style="background:#E58C70"><svg width="24" height="24"><use href="#i-gift"/></svg></i><span><b>送禮物、交換名片</b><br>讓朋友更認識你。</span></li>
+        </ul>
+      </div>
+      <div class="card rv" style="--d:3">
+        <h3>每週程度挑戰賽</h3>
+        <p class="small" style="margin:0;font-size:17px">一週一場，排行榜上見。</p>
+        <div class="ladder" aria-label="挑戰賽一共六階">
+          <span style="height:30%;background:#F2A65A">1</span><span style="height:42%;background:#E89E5E">2</span><span style="height:54%;background:#D8AE48">3</span><span style="height:66%;background:#8FB07A">4</span><span style="height:80%;background:#6F9E7C">5</span><span style="height:100%;background:#8C6BB1">6</span>
+        </div>
+        <p style="margin:16px 0 0;font-size:19px;line-height:1.55;color:var(--ink2)">題目一層比一層難，看自己能突破到第幾階。</p>
+      </div>
+      <div class="card rv" style="--d:4">
+        <h3>升級考</h3>
+        <p class="small" style="margin:0;font-size:17px">等級不是玩久就會升，要考過。</p>
+        <div class="gate" aria-label="8 題答對 6 題">
+          <span class="g ok"></span><span class="g ok"></span><span class="g ok"></span><span class="g ok"></span><span class="g ok"></span><span class="g ok"></span><span class="g"></span><span class="g"></span>
+        </div>
+        <div style="display:flex;align-items:baseline;gap:10px;margin-top:14px"><span class="big" style="font-size:54px">6<small style="font-size:24px">/ 8 題</small></span></div>
+        <p style="margin:10px 0 0;font-size:19px;line-height:1.55;color:var(--ink2)">一次 8 題，答對 6 題以上就升一級。</p>
+      </div>
+    </div>
+  </div>
+  <div class="pn">15</div>
+</section>
+
+<!-- 16 STATUS -->
+<section class="slide" data-title="目前做到哪裡">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>目前進度</div>
+    <h2 class="t rv" style="--d:1">遊戲已經能完整玩一輪，接下來交給真人來試</h2>
+    <div class="st">
+      <div class="stc card rv" style="--d:2"><div class="ph" style="color:#6F9E7C">已完成</div><h4>遊戲主體</h4><p>房間、貓咪、學單字、商店、小遊戲和好友都能玩。</p></div>
+      <div class="stc card rv" style="--d:3"><div class="ph" style="color:#6F9E7C">已完成</div><h4>電腦模擬測試</h4><p>11 月用 30 個模擬玩家連續玩了約兩週，先找出明顯的問題。</p></div>
+      <div class="stc card now rv" style="--d:4"><div class="ph" style="color:var(--terra)">下一步</div><h4>公司內部試玩</h4><p>請同事實際玩，回報卡住、看不懂或不好玩的地方。</p></div>
+      <div class="stc card rv" style="--d:5"><div class="ph" style="color:var(--ink3)">之後</div><h4>300 人外部測試</h4><p>邀請真正的學生和家長，看大家會不會每天回來。</p></div>
+    </div>
+    <div class="found">
+      <div class="h3s rv" style="--d:6">模擬測試先發現、正在調整的事</div>
+      <div class="found-g">
+        <div class="card rv" style="--d:6"><h4>最小的孩子拼字很吃力</h4><p>小一、小二看到要從空白打出整個字，容易直接放棄。</p></div>
+        <div class="card rv" style="--d:7"><h4>難易度還要再調</h4><p>選擇題偏簡單、拼字偏難；部分小遊戲太容易或太難。</p></div>
+        <div class="card rv" style="--d:8"><h4>進房間要等比較久</h4><p>現在約半分鐘，很多人同時上線時更久，目標縮短一半。</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="pn">16</div>
+</section>
+
+<!-- 17 FEEDBACK -->
+<section class="slide" data-title="試玩時請幫忙看">
+  <div class="bgpaper"></div>
+  <div class="frame">
+    <div class="kicker rv"><i></i>內部試玩</div>
+    <h2 class="t rv" style="--d:1">試玩時，請用玩家的心情感受這幾件事</h2>
+    <div class="fb">
+      <div class="card rv" style="--d:2">
+        <h3>邊玩邊想想看</h3>
+        <ol class="qs">
+          <li><span>1</span>第一次進來，知不知道下一步要做什麼？</li>
+          <li><span>2</span>每日單字的難度，對你來說剛好嗎？</li>
+          <li><span>3</span>有沒有哪一刻讓你想直接關掉？</li>
+          <li><span>4</span>玩完十分鐘，明天還會想回來看貓嗎？</li>
+          <li><span>5</span>如果你是學生或家長，會推薦給朋友嗎？</li>
+        </ol>
+      </div>
+      <div class="card rv" style="--d:3">
+        <h3>遇到問題，直接在遊戲裡回報</h3>
+        <p style="margin:0 0 12px;font-size:18px;color:var(--ink2);line-height:1.5">遊戲裡有「問題回報」，選一個類別、說說在哪裡發生，就會送到後台。</p>
+        <div class="rp">
+          <div>卡住、當掉、存檔不見</div><div>畫面怪怪的</div>
+          <div>錯字或句子怪怪的</div><div>題目或答案有問題</div>
+          <div>太難或太簡單</div><div>金幣、獎勵、商店</div>
+          <div style="grid-column:1 / -1;background:#FCEBD9;border-color:#EDB79A;color:var(--terra)">我有一個點子：好玩的想法也很歡迎</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pn">17</div>
+</section>
+
+<!-- 18 END -->
+<section class="slide s-end" data-title="結尾">
+  <div class="bg"></div>
+  <svg class="art" viewBox="0 0 1280 720" aria-hidden="true">
+    <defs><radialGradient id="eg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFD98F" stop-opacity=".75"/><stop offset="1" stop-color="#FFD98F" stop-opacity="0"/></radialGradient></defs>
+    <g fill="#fff"><circle class="twinkle" cx="120" cy="80" r="2.4"/><circle class="twinkle" style="animation-delay:.7s" cx="420" cy="60" r="2"/><circle class="twinkle" style="animation-delay:1.3s" cx="620" cy="120" r="2.6"/><circle class="twinkle" style="animation-delay:.3s" cx="1180" cy="70" r="2.2"/><circle class="twinkle" style="animation-delay:1.9s" cx="980" cy="40" r="1.8"/><circle class="twinkle" style="animation-delay:1s" cx="760" cy="50" r="2"/></g>
+    <mask id="moonm"><rect x="1000" y="40" width="200" height="200" fill="#fff"/><circle cx="1118" cy="118" r="36" fill="#000"/></mask><circle cx="1100" cy="130" r="40" fill="#FFF1C4" mask="url(#moonm)"/>
+    <!-- house window lit -->
+    <path d="M700 720 V330 L930 190 L1160 330 V720 Z" fill="#5A4458"/>
+    <path d="M680 340 L930 180 L1180 340" fill="none" stroke="#3E2C3C" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="930" cy="470" r="230" fill="url(#eg)" class="glow"/>
+    <rect x="800" y="360" width="260" height="210" rx="18" fill="#FFD98F"/>
+    <rect x="800" y="360" width="260" height="210" rx="18" fill="none" stroke="#3E2C3C" stroke-width="12"/>
+    <path d="M930 360 V570 M800 460 H1060" stroke="#3E2C3C" stroke-width="10"/>
+    <!-- cat silhouette in window -->
+    <g fill="#3E2C3C">
+      <ellipse cx="880" cy="548" rx="40" ry="24"/>
+      <circle cx="868" cy="512" r="24"/>
+      <path d="M850 500 L852 476 L866 492 Z M884 500 L884 476 L870 492 Z"/>
+      <path d="M914 548 C946 546 950 520 936 508" fill="none" stroke="#3E2C3C" stroke-width="9" stroke-linecap="round" class="sway"/>
+    </g>
+    <rect x="780" y="566" width="300" height="16" rx="6" fill="#3E2C3C"/>
+    <!-- plant on sill -->
+    <path d="M1000 566 h36 l-4 -26 h-28 Z" fill="#D9734E"/><path d="M1018 540 C1010 520 996 514 990 500 M1018 540 C1022 516 1032 508 1044 498" stroke="#8FB07A" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M0 690 H1280 V720 H0 Z" fill="#3E2C3C"/>
+  </svg>
+  <div class="txt">
+    <h2 class="rv" style="--d:1">歡迎搬進<br>呼嚕小窩</h2>
+    <p class="rv" style="--d:2">一個小房間、一隻貓、每天幾個單字。<br>讓學英文變成每天想回家看看的事。</p>
+  </div>
+  <div class="meta rv" style="--d:4">呼嚕小窩 Purr Cozy・遊戲介紹</div>
+</section>
+
+<div id="prog"></div>
+</div>
+</div>
+
+<div id="counter" aria-live="polite">1 / 18</div>
+<div id="ui"><button id="b-toc" type="button" aria-label="開啟目錄">目錄</button><button id="b-fs" type="button" aria-label="全螢幕">全螢幕</button></div>
+<div id="toc" role="dialog" aria-modal="true" aria-label="目錄"><div class="box"><button class="close" id="toc-close" type="button">關閉</button><h3>目錄</h3><ol id="toc-list"></ol></div></div>
+<div id="hint">點右半邊下一頁・左半邊上一頁・手機左右滑</div>
+
+<script>
+(function(){
+  const W=1280,H=720;
+  const vp=document.getElementById('viewport'), cv=document.getElementById('canvas');
+  const slides=[...cv.querySelectorAll('.slide')];
+  const counter=document.getElementById('counter'), prog=document.getElementById('prog');
+  const toc=document.getElementById('toc'), tocList=document.getElementById('toc-list');
+  let cur=-1;
+
+  function fit(){
+    const vv=window.visualViewport;
+    const w=vv?vv.width:innerWidth, h=vv?vv.height:innerHeight;
+    const s=Math.min(w/W,h/H);
+    cv.style.transform=`translate(${(w-W*s)/2}px,${(h-H*s)/2}px) scale(${s})`;
+  }
+  addEventListener('resize',fit); if(window.visualViewport) visualViewport.addEventListener('resize',fit);
+  document.addEventListener('fullscreenchange',fit);
+  if(window.ResizeObserver) new ResizeObserver(fit).observe(document.documentElement);
+
+  // TOC
+  slides.forEach((s,i)=>{
+    const li=document.createElement('li'); const b=document.createElement('button');
+    b.type='button'; b.className='it'; b.innerHTML=`<b>${i+1}</b><span></span>`; b.querySelector('span').textContent=s.dataset.title||('第 '+(i+1)+' 頁');
+    b.addEventListener('click',()=>{closeToc();goTo(i);}); li.appendChild(b); tocList.appendChild(li);
+  });
+  function openToc(){toc.classList.add('open'); const c=tocList.querySelectorAll('.it')[cur]; c&&c.focus();}
+  function closeToc(){toc.classList.remove('open');}
+  document.getElementById('b-toc').addEventListener('click',e=>{e.stopPropagation();openToc();});
+  document.getElementById('toc-close').addEventListener('click',closeToc);
+  toc.addEventListener('click',e=>{if(e.target===toc)closeToc();});
+  document.getElementById('b-fs').addEventListener('click',e=>{
+    e.stopPropagation();
+    const d=document, el=d.documentElement;
+    try{
+      if(d.fullscreenElement){d.exitFullscreen&&d.exitFullscreen().catch(()=>{});}
+      else if(el.requestFullscreen){el.requestFullscreen().catch(()=>{});}
+    }catch(_){}
+  });
+
+  function goTo(i){
+    i=Math.max(0,Math.min(slides.length-1,i));
+    if(i===cur) return;
+    if(cur>=0){const o=slides[cur]; o.classList.remove('active'); o.setAttribute('aria-hidden','true'); o.inert=true;}
+    cur=i; const s=slides[i];
+    s.classList.add('active'); s.removeAttribute('aria-hidden'); s.inert=false;
+    counter.textContent=(i+1)+' / '+slides.length;
+    prog.style.width=((i+1)/slides.length*100)+'%';
+    tocList.querySelectorAll('.it').forEach((b,j)=>b.classList.toggle('cur',j===i));
+    try{history.replaceState(null,'','#'+(i+1));}catch(_){}
+    if(s.querySelector('#q-body')) quizRender();
+  }
+  window.__goTo=goTo;
+  slides.forEach(s=>{s.setAttribute('aria-hidden','true'); s.inert=true;});
+
+  const NO_NAV='a,button,input,select,textarea,[contenteditable],[data-no-nav],#ui,#toc';
+  const pts=new Map(); let multi=false;
+  vp.addEventListener('pointerdown',e=>{
+    pts.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.pointerType,btn:e.button,skip:!!e.target.closest(NO_NAV)});
+    if(pts.size>1) multi=true;
+  });
+  vp.addEventListener('pointercancel',e=>{pts.delete(e.pointerId); if(!pts.size) multi=false;});
+  vp.addEventListener('pointerup',e=>{
+    const p=pts.get(e.pointerId); pts.delete(e.pointerId);
+    const wasMulti=multi; if(!pts.size) multi=false;
+    if(!p||p.skip||wasMulti||toc.classList.contains('open')) return;
+    const dx=e.clientX-p.x, dy=e.clientY-p.y, dist=Math.hypot(dx,dy);
+    if(p.t!=='mouse' && Math.abs(dx)>36 && Math.abs(dx)>1.25*Math.abs(dy)){ goTo(cur+(dx<0?1:-1)); return; }
+    if(dist<10 && (p.t!=='mouse'||p.btn===0)){
+      const sel=window.getSelection&&String(window.getSelection()); if(sel) return;
+      const r=cv.getBoundingClientRect();
+      goTo(cur+(e.clientX<r.left+r.width/2?-1:1));
+    }
+  });
+
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]')) return;
+    if(toc.classList.contains('open')){ if(e.key==='Escape') closeToc(); return; }
+    const onBtn=e.target.closest&&e.target.closest('button');
+    switch(e.key){
+      case 'ArrowRight': case 'PageDown': e.preventDefault(); goTo(cur+1); break;
+      case 'ArrowLeft': case 'PageUp': e.preventDefault(); goTo(cur-1); break;
+      case ' ': if(onBtn) return; e.preventDefault(); goTo(cur+(e.shiftKey?-1:1)); break;
+      case 'Home': e.preventDefault(); goTo(0); break;
+      case 'End': e.preventDefault(); goTo(slides.length-1); break;
+      case 't': case 'T': openToc(); break;
+      case 'f': case 'F': document.getElementById('b-fs').click(); break;
+    }
+  });
+
+  /* ---------- quiz demo ---------- */
+  const Q={
+    en2zh:{type:'看英選中',prompt:'blue',ask:'這個字是什麼意思？',opts:['藍色','綠色','紅色','黃色'],ans:'藍色'},
+    zh2en:{type:'看中選英',prompt:'藍色',ask:'哪一個是對的英文？',opts:['blow','blue','brown','black'],ans:'blue'},
+    listen:{type:'聽音選義',prompt:'',ask:'按一下喇叭聽聽看，選出意思',opts:['藍色','書','鳥','船'],ans:'藍色',audio:true},
+    spell:{type:'拼字',prompt:'藍色',ask:'把英文拼出來：點下方字母',spell:true},
+    dict:{type:'聽寫',prompt:'',ask:'聽發音，把英文拼出來',spell:true,audio:true}
+  };
+  const WORD='blue', TILES=['u','b','e','r','l'];
+  let qk='en2zh', filled=[];
+  const $=id=>document.getElementById(id);
+  function say(){
+    try{ if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(WORD); u.lang='en-US'; u.rate=.85; speechSynthesis.cancel(); speechSynthesis.speak(u); $('q-fb').textContent='（唸出：blue）'; return;} }catch(_){}
+    $('q-fb').textContent='（這裡會唸出：blue）';
+  }
+  function speakerBtn(){const b=document.createElement('button'); b.className='spk'; b.type='button'; b.setAttribute('aria-label','播放發音'); b.innerHTML='<svg width="44" height="44"><use href="#i-speaker"/></svg>'; b.addEventListener('click',say); return b;}
+  function quizRender(){
+    const q=Q[qk]; filled=[];
+    $('q-type').textContent=q.type; $('q-ask').textContent=q.ask; $('q-fb').textContent=''; $('q-fb').style.color='';
+    const pr=$('q-prompt'); pr.textContent=q.prompt;
+    if(q.audio) pr.appendChild(speakerBtn());
+    const body=$('q-body'); body.innerHTML='';
+    if(q.spell){
+      const slots=document.createElement('div'); slots.className='slots';
+      for(let i=0;i<WORD.length;i++){const s=document.createElement('div'); s.className='slot'; slots.appendChild(s);}
+      const tiles=document.createElement('div'); tiles.className='tiles';
+      TILES.forEach(ch=>{const t=document.createElement('button'); t.type='button'; t.className='tile'; t.textContent=ch; t.addEventListener('click',()=>{
+        if(filled.length>=WORD.length||t.disabled) return; filled.push(ch); t.disabled=true; slots.children[filled.length-1].textContent=ch;
+        if(filled.length===WORD.length){ const ok=filled.join('')===WORD; $('q-fb').textContent=ok?'答對了！貓咪很開心。':'差一點，正確是 blue。按「重來」再試一次。'; $('q-fb').style.color=ok?'#2F6B44':'#9B3B3B'; }
+      }); tiles.appendChild(t);});
+      body.appendChild(slots); body.appendChild(tiles);
+    }else{
+      const g=document.createElement('div'); g.className='qopts';
+      q.opts.forEach(o=>{const b=document.createElement('button'); b.type='button'; b.className='qopt'; b.textContent=o; b.addEventListener('click',()=>{
+        if(g.dataset.done) return; g.dataset.done='1';
+        const ok=o===q.ans; b.classList.add(ok?'ok':'no');
+        if(!ok) [...g.children].find(x=>x.textContent===q.ans).classList.add('ok');
+        $('q-fb').textContent=ok?'答對了！貓咪很開心。':'沒關係，答錯的字之後會更常出現。'; $('q-fb').style.color=ok?'#2F6B44':'#9B3B3B';
+      }); g.appendChild(b);});
+      body.appendChild(g);
+    }
+  }
+  document.querySelectorAll('.qtab').forEach(t=>t.addEventListener('click',()=>{
+    document.querySelectorAll('.qtab').forEach(x=>x.setAttribute('aria-selected',String(x===t)));
+    qk=t.dataset.q; quizRender();
+  }));
+  $('q-reset').addEventListener('click',quizRender);
+
+  fit();
+  const start=parseInt((location.hash||'').slice(1),10);
+  goTo(isNaN(start)?0:start-1);
+  setTimeout(()=>{const h=document.getElementById('hint'); if(h) h.style.opacity='0';},3500);
+})();
+</script>
+</body>
+</html>

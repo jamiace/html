@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>呼嚕小窩・內部測試與 300 人測試的目的</title>
+<style>
+:root{
+  --bg:#FBF4EA; --paper:#FFFDF8; --ink:#3A2E29; --ink2:#75655B; --line:#E8DCCB;
+  --terra:#D46F4D; --terra-soft:#F6DCCF; --sage:#6F9C7E; --sage-soft:#DCEBDF;
+  --mustard:#E3A93F; --mustard-soft:#F8E8C4; --rose:#E9A6A0; --cocoa:#8B5E46;
+  --font:"Noto Sans TC","PingFang TC","Microsoft JhengHei","Heiti TC","WenQuanYi Zen Hei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#2B2320;overflow:hidden;font-family:var(--font);color:var(--ink);-webkit-font-smoothing:antialiased}
+#viewport{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative}
+#canvas{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:var(--bg);overflow:hidden;touch-action:pan-y pinch-zoom;user-select:text}
+.slide{position:absolute;inset:0;padding:64px 76px 70px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s ease,transform .45s ease, visibility 0s linear .45s;transform:translateX(18px)}
+.slide.before{transform:translateX(-18px)}
+.slide.active{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .4s ease,transform .45s ease,visibility 0s}
+/* entrance */
+.slide .a{opacity:0;transform:translateY(14px)}
+.slide.active .a{animation:up .55s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--d,0) * 90ms + 80ms)}
+@keyframes up{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){
+  .slide,.slide.active{transition:none;transform:none}
+  .slide .a{opacity:1;transform:none;animation:none!important}
+  .grow{animation:none!important;transform:none!important}
+}
+/* type */
+.kicker{display:inline-flex;align-items:center;gap:10px;font-size:17px;font-weight:700;letter-spacing:.08em;color:var(--terra)}
+.kicker.sage{color:var(--sage)}
+.kicker i{display:inline-block;width:22px;height:3px;border-radius:2px;background:currentColor}
+h1{font-size:50px;line-height:1.25;font-weight:800;letter-spacing:.01em;margin-top:12px}
+h2{font-size:44px;line-height:1.28;font-weight:800;margin-top:10px}
+h3{font-weight:800}
+.lead{font-size:23px;line-height:1.55;color:var(--ink2);margin-top:14px}
+p,li{font-size:22px;line-height:1.5}
+.small{font-size:17px;line-height:1.5;color:var(--ink2)}
+.hl{color:var(--terra)} .hl-s{color:var(--sage)}
+.pageno{position:absolute;right:30px;bottom:22px;font-size:15px;color:#B3A293;letter-spacing:.06em}
+.foot{position:absolute;left:76px;bottom:22px;font-size:15px;color:#B3A293}
+/* cards */
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:22px;padding:24px 26px}
+.tag{display:inline-block;font-size:15px;font-weight:700;padding:4px 12px;border-radius:999px;background:var(--terra-soft);color:#A9492A}
+.tag.sage{background:var(--sage-soft);color:#3E6B4D}
+.tag.must{background:var(--mustard-soft);color:#8A6216}
+.tag.gray{background:#EEE6DA;color:#6E6056}
+.num{font-weight:800;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:24px}
+.grid{display:grid;gap:20px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle}
+/* UI */
+#ui{position:fixed;inset:0;pointer-events:none;z-index:5}
+#progress{position:absolute;left:0;top:0;height:3px;background:var(--terra);transition:width .35s ease}
+#tools{position:absolute;right:14px;top:12px;display:flex;gap:8px;pointer-events:auto;opacity:.5;transition:opacity .2s}
+#tools:hover,#tools:focus-within{opacity:1}
+#tools button{font:600 13px var(--font);color:#F3E9DD;background:rgba(40,30,26,.55);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:6px 10px;cursor:pointer}
+#tools button:focus-visible{outline:2px solid var(--mustard)}
+#toc,#notes{position:absolute;pointer-events:auto;background:rgba(36,28,25,.96);color:#F5ECE2;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.4);display:none}
+#toc{right:14px;top:52px;width:340px;max-height:calc(100% - 70px);overflow:auto;padding:10px}
+#toc.open,#notes.open{display:block}
+#toc button{display:flex;gap:10px;width:100%;text-align:left;font:15px/1.4 var(--font);color:inherit;background:none;border:0;border-radius:8px;padding:8px 10px;cursor:pointer}
+#toc button:hover,#toc button[aria-current="true"]{background:rgba(255,255,255,.1)}
+#toc button span{opacity:.55;min-width:22px;font-variant-numeric:tabular-nums}
+#notes{left:50%;transform:translateX(-50%);bottom:14px;width:min(900px,calc(100% - 28px));padding:16px 20px;font-size:15px;line-height:1.6}
+#notes b{color:var(--mustard)}
+
+/* ===== specific slides ===== */
+.cover{padding:0}
+.cover .bgwarm{position:absolute;inset:0;background:radial-gradient(900px 600px at 82% 40%,#F7E2CB 0%,rgba(247,226,203,0) 70%),var(--bg)}
+.cover .txt{position:absolute;left:84px;top:118px;width:600px}
+.cover .brand{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:700;color:var(--cocoa);letter-spacing:.06em}
+.cover h1{font-size:68px;line-height:1.18;margin-top:26px}
+.cover .sub{font-size:25px;line-height:1.55;color:var(--ink2);margin-top:22px}
+.cover .meta{position:absolute;left:84px;bottom:64px;display:flex;gap:28px;font-size:17px;color:var(--ink2)}
+.cover .meta b{color:var(--ink)}
+.cover .art{position:absolute;right:40px;top:58px;width:560px;height:600px}
+
+.divider{padding:0;color:#FFF8EF}
+.divider .bgc{position:absolute;inset:0}
+.divider .inner{position:absolute;left:96px;top:190px;width:640px}
+.divider .no{font-size:150px;font-weight:800;line-height:1;color:rgba(255,255,255,.2)}
+.divider h2{font-size:60px;margin-top:-46px;position:relative}
+.divider p{font-size:25px;margin-top:20px;opacity:.92;line-height:1.55}
+
+.stage-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:40px;position:relative}
+.stage-strip .st{position:relative;padding:24px 22px 22px;border-radius:22px;background:var(--paper);border:1.5px solid var(--line);min-height:390px;display:flex;flex-direction:column}
+.stage-strip .st .when{font-size:16px;color:var(--ink2);font-weight:600}
+.stage-strip .st h3{font-size:26px;margin-top:8px;line-height:1.3}
+.stage-strip .st .q{font-size:20px;line-height:1.5;margin-top:14px;flex:1}
+.stage-strip .st .who{min-height:66px;font-size:16px;color:var(--ink2);border-top:1.5px dashed var(--line);padding-top:12px;margin-top:12px;line-height:1.45}
+.stage-strip .st.done{background:#F4EEE5}
+.stage-strip .st.now{border-color:var(--sage);box-shadow:0 0 0 3px var(--sage-soft)}
+.stage-strip .st.next{border-color:var(--terra);box-shadow:0 0 0 3px var(--terra-soft)}
+.stage-strip .arrow{position:absolute;top:50%;width:18px;height:18px;margin-top:-9px;color:#C9B8A6}
+
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:30px}
+.ok-list li,.no-list li{list-style:none;display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #F0E6D8;font-size:21px}
+.ok-list li:last-child,.no-list li:last-child{border-bottom:0}
+.ic{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:800;margin-top:2px}
+.ic.ok{background:var(--sage-soft);color:#3E6B4D}
+.ic.no{background:var(--terra-soft);color:#A9492A}
+.ic.q{background:var(--mustard-soft);color:#8A6216}
+
+.five{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:36px}
+.five .f{background:var(--paper);border:1.5px solid var(--line);border-radius:20px;padding:22px 18px;min-height:290px;display:flex;flex-direction:column}
+.five .f .n{width:42px;height:42px;border-radius:50%;background:var(--sage);color:#fff;font-weight:800;font-size:21px;display:grid;place-items:center}
+.five .f h3{font-size:23px;line-height:1.35;margin-top:16px}
+.five .f p{font-size:18px;line-height:1.5;color:var(--ink2);margin-top:10px}
+.five.terra .f .n{background:var(--terra)}
+
+.checklist{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px;margin-top:30px}
+.checklist .it{display:grid;grid-template-columns:36px 1fr;gap:4px 12px;background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:20px 20px}
+.checklist .it .box{width:26px;height:26px;border-radius:7px;border:2.5px solid var(--sage);margin-top:3px;grid-row:span 2}
+.checklist .it b{font-size:21px;line-height:1.4;font-weight:800}
+.checklist .it span{font-size:16px;line-height:1.45;color:var(--ink2)}
+
+/* journey */
+.journey{position:relative;margin-top:28px;height:150px}
+.journey svg.path{position:absolute;left:0;top:0}
+.jstep{position:absolute;top:34px;width:112px;text-align:center;cursor:pointer;background:none;border:0;font-family:var(--font);color:var(--ink)}
+.jstep .bub{width:64px;height:64px;margin:0 auto;border-radius:50%;background:var(--paper);border:2.5px solid var(--sage);display:grid;place-items:center;font-size:28px;transition:transform .2s, background .2s}
+.jstep .lb{display:block;font-size:17px;font-weight:700;margin-top:10px;line-height:1.3}
+.jstep[aria-pressed="true"] .bub{background:var(--sage);transform:scale(1.12)}
+.jstep:focus-visible .bub{outline:3px solid var(--mustard);outline-offset:3px}
+.jpanel{margin-top:18px;display:grid;grid-template-columns:330px 1fr;gap:24px;align-items:stretch}
+.jpanel .card{min-height:228px}
+.jpanel h3{font-size:27px;margin-top:8px}
+.jpanel ul{margin-top:6px}
+.jpanel li{list-style:none;font-size:20px;padding:9px 0 9px 30px;position:relative;line-height:1.45;border-bottom:1px solid #F0E6D8}
+.jpanel li:last-child{border:0}
+.jpanel li::before{content:"";position:absolute;left:4px;top:18px;width:12px;height:12px;border-radius:3px;border:2px solid var(--sage)}
+
+.bars .br{display:grid;grid-template-columns:90px 1fr 70px;align-items:center;gap:14px;margin:14px 0}
+.bars .track{height:30px;background:#F1E8DC;border-radius:8px;overflow:hidden}
+.bars .fill{height:100%;border-radius:8px;transform-origin:left;transform:scaleX(0)}
+.slide.active .grow{animation:grow .9s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:.35s}
+@keyframes grow{to{transform:scaleX(1)}}
+
+table.t{width:100%;border-collapse:separate;border-spacing:0;font-size:20px}
+table.t th{font-size:16px;color:var(--ink2);font-weight:700;text-align:left;padding:10px 16px;border-bottom:2px solid var(--line)}
+table.t td{padding:12px 16px;border-bottom:1px solid #EFE5D7;line-height:1.4;vertical-align:middle}
+table.t tr:last-child td{border-bottom:0}
+table.t td.c,table.t th.c{text-align:center}
+.mk{font-size:22px;font-weight:800}
+.mk.y{color:var(--sage)} .mk.n{color:#C9B8A6} .mk.p{color:var(--mustard)}
+
+.gate{display:grid;grid-template-columns:1fr 240px;gap:28px;margin-top:28px;align-items:stretch}
+.gate .lst .g{display:flex;gap:16px;align-items:center;background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:18px 22px;margin-bottom:14px}
+.gate .lst .g .k{flex:none;font-size:15px;font-weight:700;color:#3E6B4D;background:var(--sage-soft);border-radius:8px;padding:4px 10px}
+.gate .lst .g p{font-size:21px}
+.gate .door{border-radius:24px;background:linear-gradient(180deg,#E7806099,#D46F4D);color:#fff;padding:26px 22px;display:flex;flex-direction:column;justify-content:flex-end}
+
+.qs{margin-top:24px;display:grid;gap:10px}
+.qs .q{min-height:84px;display:grid;grid-template-columns:56px 1fr 330px;gap:18px;align-items:center;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:14px 22px}
+.qs .q .n{width:44px;height:44px;border-radius:50%;background:var(--terra);color:#fff;font-weight:800;font-size:21px;display:grid;place-items:center}
+.qs .q b{font-size:24px}
+.qs .q .why{font-size:17px;color:var(--ink2);line-height:1.6}
+
+.phase{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:48px;position:relative}
+.phase .ph{padding:0 14px}
+.phase .bar{height:14px;border-radius:7px;margin-bottom:20px}
+.phase .wk{font-size:17px;font-weight:700;color:var(--ink2)}
+.phase .pp{font-size:40px;font-weight:800;margin-top:6px}
+.phase .pp small{font-size:20px;font-weight:700;color:var(--ink2);margin-left:4px}
+.phase .ds{font-size:19px;line-height:1.5;margin-top:8px;color:var(--ink)}
+
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin-top:26px}
+.fields .fd{display:grid;grid-template-columns:24px 1fr;align-items:center;gap:4px 10px;background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:14px 18px}
+.fields .fd b{font-size:21px;grid-column:1/3;font-weight:800}
+.fields .fd span{font-size:18px;color:var(--ink2);line-height:1.4}
+.fields .fd svg{color:#C9B8A6}
+
+.dec{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:34px}
+.dec .d{background:var(--paper);border:1.5px solid var(--line);border-radius:20px;padding:24px 20px;min-height:320px;display:flex;flex-direction:column}
+.dec .d .ico{font-size:34px}
+.dec .d h3{font-size:24px;margin-top:12px;line-height:1.35}
+.dec .d p{font-size:18px;color:var(--ink2);margin-top:10px;line-height:1.5;flex:1}
+.dec .d .from{font-size:15px;color:var(--terra);font-weight:700;border-top:1.5px dashed var(--line);padding-top:10px;margin-top:10px}
+
+.end{padding:0}
+.end .bgwarm{position:absolute;inset:0;background:radial-gradient(800px 600px at 22% 55%,#F7E2CB 0%,rgba(247,226,203,0) 70%),var(--bg)}
+.end .art{position:absolute;left:40px;top:100px;width:520px;height:580px}
+.end .txt{position:absolute;left:590px;top:100px;width:620px}
+.end h2{font-size:46px;line-height:1.3}
+.end .recap{margin-top:34px;display:grid;gap:14px}
+.end .recap div{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:baseline;font-size:21px;line-height:1.45;padding-bottom:12px;border-bottom:1.5px dashed var(--line)}
+.end .recap div:last-child{border:0}
+.end .recap b{font-size:18px}
+
+/* floating ambient */
+.float{animation:float 6s ease-in-out infinite}
+.float.b{animation-duration:7.5s;animation-delay:-2s}
+.float.c{animation-duration:8.5s;animation-delay:-4s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.breath{transform-box:fill-box;transform-origin:50% 100%;animation:breath 3.6s ease-in-out infinite}
+@keyframes breath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.025)}}
+.slide:not(.active) .float,.slide:not(.active) .breath{animation-play-state:paused}
+@media (prefers-reduced-motion: reduce){.float,.breath{animation:none}}
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage"><div id="canvas" role="region" aria-roledescription="簡報" aria-label="呼嚕小窩：內部測試與 300 人測試的目的">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="cat" viewBox="0 0 240 220">
+      <path d="M200 175c30-6 34-46 8-58" fill="none" stroke="#E3A06A" stroke-width="16" stroke-linecap="round"/>
+      <ellipse cx="120" cy="160" rx="82" ry="52" fill="#EFB27A"/>
+      <path d="M66 145c10 20 30 30 54 30" fill="none" stroke="#E09460" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+      <circle cx="98" cy="96" r="58" fill="#F2BB86"/>
+      <path d="M48 70 L50 18 L88 46Z" fill="#F2BB86"/><path d="M56 60 L58 32 L78 48Z" fill="#F5C9C2"/>
+      <path d="M148 70 L146 18 L108 46Z" fill="#F2BB86"/><path d="M140 60 L138 32 L118 48Z" fill="#F5C9C2"/>
+      <path d="M70 52c8-6 14-6 20 0M106 52c6-6 12-6 20 0" stroke="#D98E58" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M68 98q10 9 20 0M108 98q10 9 20 0" stroke="#5A4036" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M93 112l5 5 5-5z" fill="#C9746A"/>
+      <path d="M98 117q-6 9-14 6M98 117q6 9 14 6" stroke="#5A4036" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="66" cy="116" r="9" fill="#F4A9A0" opacity=".6"/><circle cx="130" cy="116" r="9" fill="#F4A9A0" opacity=".6"/>
+      <path d="M44 108h-22M46 118l-20 6M152 108h22M150 118l20 6" stroke="#B98A6A" stroke-width="2.5" stroke-linecap="round"/>
+      <ellipse cx="82" cy="204" rx="18" ry="11" fill="#F2BB86"/><ellipse cx="140" cy="204" rx="18" ry="11" fill="#F2BB86"/>
+    </symbol>
+    <symbol id="paw" viewBox="0 0 40 40">
+      <ellipse cx="20" cy="26" rx="10" ry="8.5"/><circle cx="8" cy="15" r="4.5"/><circle cx="16" cy="9" r="4.5"/><circle cx="25" cy="9" r="4.5"/><circle cx="32" cy="15" r="4.5"/>
+    </symbol>
+    <symbol id="arr" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- 1 COVER -->
+<section class="slide cover" data-title="封面" data-notes="這份簡報只回答一件事：接下來的兩輪測試，各自要拿回什麼答案。內部測試是「把路鋪平」，300 人測試是「量真人」。">
+  <div class="bgwarm"></div>
+  <div class="txt">
+    <div class="brand a" style="--d:0"><svg width="26" height="26" fill="#D46F4D"><use href="#paw"/></svg>呼嚕小窩 Purr Cozy</div>
+    <h1 class="a" style="--d:1">內部測試，<br>和 300 人測試，<br><span class="hl">各要找到什麼答案</span></h1>
+    <p class="sub a" style="--d:2">兩輪測試的目的、做法，<br>以及怎麼判斷可以進到下一步</p>
+  </div>
+  <div class="meta a" style="--d:3"><span><b>對象</b>　公司內部測試前說明</span><span><b>日期</b>　2026 年 12 月</span></div>
+  <svg class="art" viewBox="0 0 560 600" aria-hidden="true">
+    <!-- window -->
+    <rect x="150" y="40" width="300" height="250" rx="24" fill="#FFF8EE" stroke="#E6D3BC" stroke-width="6"/>
+    <rect x="166" y="56" width="268" height="218" rx="14" fill="#CFE3E6"/>
+    <circle cx="380" cy="110" r="28" fill="#FFE6A8"/>
+    <path d="M166 230q60-46 120-14t148-6v64H166z" fill="#B7D3BE"/>
+    <path d="M300 56v218M166 165h268" stroke="#FFF8EE" stroke-width="8"/>
+    <!-- shelf with books -->
+    <rect x="40" y="330" width="150" height="10" rx="5" fill="#C49A79"/>
+    <rect x="56" y="282" width="18" height="48" rx="3" fill="#6F9C7E"/><rect x="76" y="290" width="16" height="40" rx="3" fill="#E3A93F"/><rect x="94" y="276" width="20" height="54" rx="3" fill="#D46F4D"/>
+    <path d="M140 330c-4-24 6-40 18-46 4 18-4 34-18 46z" fill="#7FA58A"/><path d="M140 330c4-22 20-30 32-30-4 16-16 28-32 30z" fill="#93B79D"/>
+    <!-- floor rug -->
+    <ellipse cx="300" cy="520" rx="240" ry="56" fill="#F1D6BE"/>
+    <ellipse cx="300" cy="520" rx="190" ry="40" fill="none" stroke="#E7BFA0" stroke-width="4" stroke-dasharray="10 10"/>
+    <!-- cushion -->
+    <ellipse cx="300" cy="492" rx="150" ry="40" fill="#E9A6A0"/>
+    <ellipse cx="300" cy="482" rx="140" ry="32" fill="#F2BDB6"/>
+    <g class="breath"><use href="#cat" x="190" y="280" width="230" height="210"/></g>
+    <!-- word cards -->
+    <g class="float"><rect x="430" y="330" width="112" height="56" rx="14" fill="#fff" stroke="#E6D3BC" stroke-width="3"/><text x="486" y="366" text-anchor="middle" font-size="24" font-weight="700" fill="#3A2E29" font-family="Georgia,serif">apple</text></g>
+    <g class="float b"><rect x="22" y="400" width="104" height="54" rx="14" fill="#fff" stroke="#E6D3BC" stroke-width="3"/><text x="74" y="435" text-anchor="middle" font-size="24" font-weight="700" fill="#6F9C7E" font-family="Georgia,serif">cozy</text></g>
+    <g class="float c"><rect x="452" y="214" width="90" height="50" rx="14" fill="#fff" stroke="#E6D3BC" stroke-width="3"/><text x="497" y="247" text-anchor="middle" font-size="22" font-weight="700" fill="#D46F4D" font-family="Georgia,serif">purr</text></g>
+    <g fill="#E3A93F" opacity=".5"><use href="#paw" x="470" y="520" width="26" height="26"/><use href="#paw" x="506" y="490" width="22" height="22"/></g>
+  </svg>
+  <div class="pageno">1</div>
+</section>
+
+<!-- 2 ROADMAP -->
+<section class="slide" data-title="四個階段，各自回答一個問題" data-notes="模擬 30 個測試帳號已經在 11/10–11/23 跑完，資料整理在之前的數據報告。接下來是內部測試，再來是 300 人外部測試。每一階段都只回答它最適合回答的問題，不重疊。">
+  <div class="kicker a" style="--d:0"><i></i>全貌</div>
+  <h2 class="a" style="--d:1">從模擬到正式上線，四個階段各回答一個問題</h2>
+  <div class="stage-strip">
+    <div class="st done a" style="--d:2"><div class="when">已完成・11/10–11/23</div><h3>模擬 30 個帳號</h3><p class="q">遊戲的規則、計分和題目難度，算得對不對？</p><div class="who">由程式自動扮演 30 位不同年齡的玩家</div></div>
+    <div class="st now a" style="--d:3"><div class="when"><span class="tag sage">下一步</span></div><h3>內部測試</h3><p class="q">真的人拿起手機，能不能<b>順順地玩完</b>？出了事我們接得住嗎？</p><div class="who">公司同事，扮演不同年齡的玩家</div></div>
+    <div class="st next a" style="--d:4"><div class="when"><span class="tag">約 5 週</span></div><h3>300 人外部測試</h3><p class="q">真正的玩家<b>會不會回來</b>？最適合哪個年齡？</p><div class="who">國小到成人，分三批進場</div></div>
+    <div class="st a" style="--d:5"><div class="when">之後</div><h3>正式上線</h3><p class="q">用 300 人的答案，決定對象、規模與優先修改的項目</p><div class="who">依測試結果決定時程</div></div>
+    <svg class="arrow" style="left:calc(25% - 13px)"><use href="#arr"/></svg>
+    <svg class="arrow" style="left:calc(50% - 13px)"><use href="#arr"/></svg>
+    <svg class="arrow" style="left:calc(75% - 13px)"><use href="#arr"/></svg>
+  </div>
+  <p class="small a" style="--d:6;margin-top:22px">這份簡報說明中間兩個階段：<b style="color:var(--sage)">內部測試</b>與 <b style="color:var(--terra)">300 人外部測試</b>，各自的目的、做法和通過條件。</p>
+  <div class="pageno">2</div>
+</section>
+
+<!-- 3 WHAT SIM TOLD US -->
+<section class="slide" data-title="模擬告訴了我們什麼" data-notes="資料：30 個模擬帳號 12 天，3,885 個學習回合、25,952 題作答。模擬的設定讓每個人每天至少玩 3 場，所以「有沒有回來」完全是劇本決定的，不能拿來當留存證據。">
+  <div class="kicker a" style="--d:0"><i></i>起點</div>
+  <h2 class="a" style="--d:1">模擬跑了 12 天、近 2.6 萬題，<br>但有些事只有真人能回答</h2>
+  <div class="twocol">
+    <div class="card a" style="--d:2">
+      <span class="tag sage">模擬已經看清楚的</span>
+      <ul class="ok-list" style="margin-top:10px">
+        <li><span class="ic ok">✓</span>程度測驗算得準，平均誤差 0.3 個年級</li>
+        <li><span class="ic ok">✓</span>小一、小二卡在「從空白開始拼字」</li>
+        <li><span class="ic ok">✓</span>升級測驗、挑戰賽對國小生太難</li>
+        <li><span class="ic ok">✓</span>30 人同時玩，進房間就要等 32 秒</li>
+      </ul>
+    </div>
+    <div class="card a" style="--d:3">
+      <span class="tag">模擬量不到的</span>
+      <ul class="no-list" style="margin-top:10px">
+        <li><span class="ic no">?</span>玩家隔天、一週後還會不會回來</li>
+        <li><span class="ic no">?</span>程度測驗對「真的孩子」準不準</li>
+        <li><span class="ic no">?</span>什麼時候玩、玩多久、會不會找同學</li>
+        <li><span class="ic no">?</span>第一次打開時，看不看得懂要做什麼</li>
+      </ul>
+    </div>
+  </div>
+  <p class="small a" style="--d:4;margin-top:18px">模擬的人物照劇本行動：30 人裡 30 人天天上線，連設定成「三分鐘熱度」的角色也沒有離開。</p>
+  <div class="pageno">3</div>
+</section>
+
+<!-- 4 DIVIDER internal -->
+<section class="slide divider" data-title="第一部分：內部測試" data-notes="第一部分講內部測試。">
+  <div class="bgc" style="background:linear-gradient(135deg,#6F9C7E,#567F64)"></div>
+  <svg style="position:absolute;right:60px;bottom:0;width:470px;height:470px;opacity:.95" viewBox="0 0 240 240" aria-hidden="true"><g class="breath"><use href="#cat" x="0" y="20" width="240" height="220"/></g></svg>
+  <svg style="position:absolute;inset:0" width="1280" height="720" aria-hidden="true"><g fill="#fff" opacity=".12"><use href="#paw" x="740" y="80" width="40" height="40"/><use href="#paw" x="800" y="130" width="34" height="34"/><use href="#paw" x="860" y="90" width="38" height="38"/><use href="#paw" x="925" y="140" width="32" height="32"/></g></svg>
+  <div class="inner">
+    <div class="no a" style="--d:0">01</div>
+    <h2 class="a" style="--d:1">內部測試</h2>
+    <p class="a" style="--d:2">先在自己人手上，<br>把會讓玩家掉頭就走的地方找出來</p>
+  </div>
+  <div class="pageno" style="color:rgba(255,255,255,.6)">4</div>
+</section>
+
+<!-- 5 WHY INTERNAL -->
+<section class="slide" data-title="為什麼要先內測" data-notes="同一個問題，在內測被發現只需要修好再通知同事；在外部測試被發現，影響的是玩家第一印象、家長和學校的信任，還會讓那段時間的資料不能用。">
+  <div class="kicker sage a" style="--d:0"><i></i>為什麼要先內測</div>
+  <h2 class="a" style="--d:1">同一個問題，越晚被發現，代價越高</h2>
+  <svg class="a" style="--d:2;display:block;margin-top:44px" width="1128" height="330" viewBox="0 0 1128 330" aria-label="問題被發現的時機與影響">
+    <line x1="0" y1="300" x2="1128" y2="300" stroke="#E2D4C2" stroke-width="2"/>
+    <g font-family="var(--font)">
+      <rect x="20" y="210" width="330" height="90" rx="16" fill="#DCEBDF"/>
+      <text x="40" y="246" font-size="24" font-weight="800" fill="#3E6B4D">在內部測試發現</text>
+      <text x="40" y="280" font-size="19" fill="#4F6E58">修好、通知同事，重新測一次</text>
+      <rect x="390" y="120" width="340" height="180" rx="16" fill="#F8E8C4"/>
+      <text x="410" y="156" font-size="24" font-weight="800" fill="#8A6216">在 300 人測試發現</text>
+      <text x="410" y="192" font-size="19" fill="#7A5B1F">玩家第一印象變差、直接離開</text>
+      <text x="410" y="222" font-size="19" fill="#7A5B1F">要向家長、老師說明</text>
+      <text x="410" y="252" font-size="19" fill="#7A5B1F">那幾天的資料不能用</text>
+      <rect x="770" y="20" width="340" height="280" rx="16" fill="#F6DCCF"/>
+      <text x="790" y="56" font-size="24" font-weight="800" fill="#A9492A">在正式上線後發現</text>
+      <text x="790" y="92" font-size="19" fill="#8E4A33">評價和口碑受影響</text>
+      <text x="790" y="122" font-size="19" fill="#8E4A33">玩家流失很難挽回</text>
+      <text x="790" y="152" font-size="19" fill="#8E4A33">修改要在線上進行，風險更高</text>
+    </g>
+  </svg>
+  <p class="lead a" style="--d:3;margin-top:36px">外部玩家通常只給一次機會。內部測試的任務，是讓 300 位玩家打開遊戲時，<b style="color:var(--ink)">看到的是已經走得通的版本</b>。</p>
+  <div class="pageno">5</div>
+</section>
+
+<!-- 6 FIVE PURPOSES -->
+<section class="slide" data-title="內部測試的五個目的" data-notes="五個目的由「遊戲本身」往「營運」排列。前兩個看遊戲，第三個看系統，最後兩個看我們自己的準備。">
+  <div class="kicker sage a" style="--d:0"><i></i>內部測試的目的</div>
+  <h2 class="a" style="--d:1">內部測試要確認五件事</h2>
+  <div class="five">
+    <div class="f a" style="--d:2"><div class="n">1</div><h3>修過的地方，真的修好了</h3><p>模擬發現的問題，改完要由真人再玩一次確認</p></div>
+    <div class="f a" style="--d:3"><div class="n">2</div><h3>新玩家能從頭玩到尾</h3><p>從第一次登入到隔天回來，每一步都不卡住、看得懂</p></div>
+    <div class="f a" style="--d:4"><div class="n">3</div><h3>各種裝置都順，人多也不慢</h3><p>手機、平板、電腦都能玩；一個班同時上線也不必久等</p></div>
+    <div class="f a" style="--d:5"><div class="n">4</div><h3>後台收得到、看得懂資料</h3><p>每個人玩了什麼都記得下來，日報能直接拿來判斷</p></div>
+    <div class="f a" style="--d:6"><div class="n">5</div><h3>出狀況時，團隊接得住</h3><p>回報、處理、通知玩家的流程，先演練一次</p></div>
+  </div>
+  <div class="a" style="--d:7;display:grid;grid-template-columns:2fr 2fr 1fr;gap:16px;margin-top:18px;font-size:17px;font-weight:700;text-align:center">
+    <div style="border-top:3px solid var(--sage);padding-top:10px;color:#3E6B4D">看遊戲本身</div>
+    <div style="border-top:3px solid var(--mustard);padding-top:10px;color:#8A6216">看系統與資料</div>
+    <div style="border-top:3px solid var(--terra);padding-top:10px;color:#A9492A">看團隊</div>
+  </div>
+  <div class="pageno">6</div>
+</section>
+
+<!-- 7 PURPOSE 1 -->
+<section class="slide" data-title="目的 1：修過的地方真的修好了" data-notes="這些項目來自 11/12–11/23 的使用者報告與 30 帳號報告。販賣機結算失敗與改版當天載入失敗，是 11/12–11/19 報告列出的兩個 bug，修正狀態需在內測確認。">
+  <div class="kicker sage a" style="--d:0"><i></i>目的 1</div>
+  <h2 class="a" style="--d:1">修過的地方，要由真人再玩一次確認</h2>
+  <div class="checklist">
+    <div class="it a" style="--d:2"><div class="box"></div><b>小二以下：拼字改成「排字母」，可以換題</b><span>小一的兩個帳號，八成以上的中途放棄都發生在拼字</span></div>
+    <div class="it a" style="--d:2"><div class="box"></div><b>連錯 3 題，下一題換成熟悉的字</b><span>「玩得不開心提早離開」的人，41% 離開前 5 題錯了 3 題以上</span></div>
+    <div class="it a" style="--d:3"><div class="box"></div><b>國小的升級測驗、挑戰賽分組排名</b><span>國小生升級測驗只有 56% 通過；挑戰賽 12 人只有 1 人突破</span></div>
+    <div class="it a" style="--d:3"><div class="box"></div><b>選擇題出難一點，查清楚「聽音拼字」</b><span>選擇題答對率 87–92%，比目標 85% 高；聽音拼字只有 47%</span></div>
+    <div class="it a" style="--d:4"><div class="box"></div><b>小遊戲「販賣機」結算失敗</b><span>先前 58 局裡 52 局結算失敗，需確認已修好</span></div>
+    <div class="it a" style="--d:4"><div class="box"></div><b>改版當天遊戲打不開</b><span>11/12 改版後約 2 小時載入失敗，需確認改版流程已調整</span></div>
+  </div>
+  <p class="small a" style="--d:5;margin-top:24px">驗收方式：每一項指定一位同事負責，照著重現步驟玩一次，截圖回報「已修好」或「還有問題」。</p>
+  <div class="pageno">7</div>
+</section>
+
+<!-- 8 PURPOSE 2 interactive journey -->
+<section class="slide" data-title="目的 2：新玩家從頭玩到尾" data-notes="點選上面的步驟，可以看每一步要檢查什麼。這條路線就是外部玩家第一天、第一週會走的路。">
+  <div class="kicker sage a" style="--d:0"><i></i>目的 2</div>
+  <h2 class="a" style="--d:1">用新玩家的眼睛，把第一週走一遍</h2>
+  <div class="journey a" style="--d:2" data-no-nav>
+    <svg class="path" width="1128" height="150" aria-hidden="true"><path d="M56 66 H1072" stroke="#CFE0D3" stroke-width="6" stroke-dasharray="2 14" stroke-linecap="round"/></svg>
+    <div id="jsteps"></div>
+  </div>
+  <div class="jpanel a" style="--d:3">
+    <div class="card" style="background:var(--sage-soft);border-color:#C3DCC9">
+      <span class="small" id="jidx" style="color:#3E6B4D;font-weight:700">第 1 步・共 8 步</span>
+      <h3 id="jtitle"></h3>
+      <p id="jwho" style="font-size:19px;color:#4F6E58;margin-top:10px;line-height:1.5"></p>
+    </div>
+    <div class="card"><span class="tag sage">這一步要檢查</span><ul id="jlist"></ul></div>
+  </div>
+  <div class="pageno">8</div>
+</section>
+
+<!-- 9 PURPOSE 3 devices & speed -->
+<section class="slide" data-title="目的 3：各種裝置與同時上線" data-notes="裝置比例來自 11/12–11/19 的 858 次上線：手機 357、電腦 289、平板 212。進房間時間：839 次中位數 32 秒，整點前 5 分鐘（很多人同時開）中位數 50 秒。這是系統本身的速度，不受模擬劇本影響。">
+  <div class="kicker sage a" style="--d:0"><i></i>目的 3</div>
+  <h2 class="a" style="--d:1">手機、平板、電腦都要順，人多也不能慢</h2>
+  <div class="twocol" style="grid-template-columns:1fr 1.1fr;margin-top:36px">
+    <div class="card a" style="--d:2">
+      <span class="tag gray">先前上線時使用的裝置</span>
+      <div class="bars" style="margin-top:20px">
+        <div class="br"><b style="font-size:20px">📱 手機</b><div class="track"><div class="fill grow" style="width:42%;background:var(--terra)"></div></div><span class="num" style="font-size:22px">42%</span></div>
+        <div class="br"><b style="font-size:20px">💻 電腦</b><div class="track"><div class="fill grow" style="width:34%;background:var(--mustard)"></div></div><span class="num" style="font-size:22px">34%</span></div>
+        <div class="br"><b style="font-size:20px">平板</b><div class="track"><div class="fill grow" style="width:25%;background:var(--sage)"></div></div><span class="num" style="font-size:22px">25%</span></div>
+      </div>
+      <p style="font-size:19px;margin-top:16px;line-height:1.5;color:var(--ink2)">沒有一種裝置過半，三種都要各跑一次完整流程。</p><p style="font-size:19px;margin-top:10px;line-height:1.5;color:var(--ink2)">分配身分卡時，也要涵蓋不同手機與電腦系統。</p>
+    </div>
+    <div class="card a" style="--d:3">
+      <span class="tag gray">從打開遊戲到進入房間，要等多久</span>
+      <svg width="560" height="210" viewBox="0 0 560 210" style="display:block;margin-top:14px" aria-label="等待秒數比較">
+        <g font-family="var(--font)">
+          <text x="0" y="40" font-size="19" fill="#75655B">平常</text>
+          <rect x="140" y="18" width="0" height="34" rx="8" fill="#E3A93F"><animate attributeName="width" from="0" to="224" dur=".9s" begin="indefinite" fill="freeze" class="svganim"/></rect>
+          <text x="376" y="44" font-size="24" font-weight="800" fill="#3A2E29">32 秒</text>
+          <text x="0" y="104" font-size="19" fill="#75655B">很多人同時開</text>
+          <rect x="140" y="82" width="0" height="34" rx="8" fill="#D46F4D"><animate attributeName="width" from="0" to="350" dur=".9s" begin="indefinite" fill="freeze" class="svganim"/></rect>
+          <text x="502" y="108" font-size="24" font-weight="800" fill="#3A2E29">50 秒</text>
+          <text x="0" y="168" font-size="19" font-weight="700" fill="#3E6B4D">開測目標</text>
+          <rect x="140" y="146" width="0" height="34" rx="8" fill="#6F9C7E"><animate attributeName="width" from="0" to="105" dur=".9s" begin="indefinite" fill="freeze" class="svganim"/></rect>
+          <text x="257" y="172" font-size="24" font-weight="800" fill="#3E6B4D">15 秒內</text>
+        </g>
+      </svg>
+      <p style="font-size:19px;line-height:1.5;color:var(--ink2)">內測時請同事約好同一時間上線，模擬一整班一起上課。</p>
+    </div>
+  </div>
+  <div class="pageno">9</div>
+</section>
+
+<!-- 10 PURPOSE 4 data -->
+<section class="slide" data-title="目的 4：後台收得到、看得懂" data-notes="寫入量估算來自先前的試玩計畫：30 人每天 2,000–5,000 次寫入，300 人約 2–5 萬次，超過免費方案每天 2 萬次寫入的上限，超過當天遊戲會存不了檔。資料庫方案與費用另見準備工作文件。放棄題型紀錄：後台 v0.5.14 已能顯示，遊戲端 learn-log.js 更新需要發布。">
+  <div class="kicker sage a" style="--d:0"><i></i>目的 4</div>
+  <h2 class="a" style="--d:1">300 人測試的價值在資料，<br>資料的路要先在內測走通</h2>
+  <svg class="a" style="--d:2;display:block;margin-top:22px" width="1128" height="150" viewBox="0 0 1128 150" aria-label="資料流程">
+    <g font-family="var(--font)" text-anchor="middle">
+      <rect x="0" y="22" width="240" height="106" rx="20" fill="#FFFDF8" stroke="#E8DCCB" stroke-width="2"/>
+      <text x="120" y="66" font-size="24" font-weight="800" fill="#3A2E29">玩家玩遊戲</text><text x="120" y="98" font-size="17" fill="#75655B">答題、陪貓、小遊戲</text>
+      <rect x="296" y="22" width="240" height="106" rx="20" fill="#FFFDF8" stroke="#E8DCCB" stroke-width="2"/>
+      <text x="416" y="66" font-size="24" font-weight="800" fill="#3A2E29">存進資料庫</text><text x="416" y="98" font-size="17" fill="#75655B">每個動作一筆紀錄</text>
+      <rect x="592" y="22" width="240" height="106" rx="20" fill="#FFFDF8" stroke="#E8DCCB" stroke-width="2"/>
+      <text x="712" y="66" font-size="24" font-weight="800" fill="#3A2E29">後台整理</text><text x="712" y="98" font-size="17" fill="#75655B">每日營運報告、玩家表</text>
+      <rect x="888" y="22" width="240" height="106" rx="20" fill="#DCEBDF" stroke="#C3DCC9" stroke-width="2"/>
+      <text x="1008" y="66" font-size="24" font-weight="800" fill="#3E6B4D">我們做判斷</text><text x="1008" y="98" font-size="17" fill="#4F6E58">要改什麼、對誰有效</text>
+      <g stroke="#B9A894" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M248 75h40M280 67l8 8-8 8"/><path d="M544 75h40M576 67l8 8-8 8"/><path d="M840 75h40M872 67l8 8-8 8"/></g>
+    </g>
+  </svg>
+  <div class="checklist" style="margin-top:18px">
+    <div class="it a" style="--d:3"><div class="box"></div><b>同事玩了什麼，後台都對得上</b><span>拿自己的遊玩紀錄和後台比對，題數、時間、結果一致</span></div>
+    <div class="it a" style="--d:3"><div class="box"></div><b>中途離開時，記得停在哪一題</b><span>目前大部分離開只記成「改做別的」，看不出是不是因為拼字</span></div>
+    <div class="it a" style="--d:4"><div class="box"></div><b>資料庫容量與費用警示設好</b><span>300 人每天的存檔量，會超過免費方案的上限</span></div>
+    <div class="it a" style="--d:4"><div class="box"></div><b>模擬帳號已停止，不混進真人資料</b><span>內測帳號也要能和外部玩家分開</span></div>
+  </div>
+  <div class="pageno">10</div>
+</section>
+
+<!-- 11 PURPOSE 5 ops drill -->
+<section class="slide" data-title="目的 5：出狀況時團隊接得住" data-notes="建議內測期間至少演練一次：由一位同事故意回報一個問題，看從回報到通知要多久、卡在哪裡。值班時段可參考先前的上線高峰：晚上 7 點、中午 12–14 點、下午 4–6 點（這是模擬資料，真人時段要在 300 人測試再確認）。">
+  <div class="kicker sage a" style="--d:0"><i></i>目的 5</div>
+  <h2 class="a" style="--d:1">把「出狀況怎麼辦」先演練一次</h2>
+  <div class="row a" style="--d:2;margin-top:40px;gap:0;align-items:stretch;min-height:200px">
+    <div class="card" style="flex:1;border-radius:20px 0 0 20px;border-right:0"><div class="tag sage">1 回報</div><p style="margin-top:14px;font-size:21px">從哪裡回報？<br><span class="small">玩家或老師用固定管道，附截圖與帳號</span></p></div>
+    <div class="card" style="flex:1;border-radius:0;border-right:0;background:#F7F2EA"><div class="tag sage">2 確認</div><p style="margin-top:14px;font-size:21px">誰在值班？多快回覆？<br><span class="small">判斷是個人問題還是全面問題</span></p></div>
+    <div class="card" style="flex:1;border-radius:0;border-right:0"><div class="tag sage">3 修正</div><p style="margin-top:14px;font-size:21px">誰能修？怎麼更新？<br><span class="small">更新後不能讓玩家打不開遊戲</span></p></div>
+    <div class="card" style="flex:1;border-radius:0 20px 20px 0;background:#F7F2EA"><div class="tag sage">4 通知</div><p style="margin-top:14px;font-size:21px">怎麼告訴玩家和家長？<br><span class="small">事先寫好說明範本</span></p></div>
+  </div>
+  <div class="twocol a" style="--d:3;margin-top:30px">
+    <div class="card"><span class="tag must">要事先準備好的文件</span><p style="margin-top:12px;font-size:20px;line-height:1.7">家長同意書・給老師的使用說明<br>常見問題・問題回報表</p></div>
+    <div class="card"><span class="tag must">內測期間演練一次</span><p style="margin-top:12px;font-size:20px;line-height:1.6">由一位同事故意回報一個問題，記下從回報到通知花了多久、卡在哪一步。</p></div>
+  </div>
+  <div class="pageno">11</div>
+</section>
+
+<!-- 12 HOW -->
+<section class="slide" data-title="內部測試怎麼進行（建議）" data-notes="人數與天數是建議值，可依公司人力調整。重點是：每位同事拿到一個明確的身分和裝置，而不是各自隨便玩；第二週一定要做一次同時上線。">
+  <div class="kicker sage a" style="--d:0"><i></i>做法建議</div>
+  <h2 class="a" style="--d:1">兩週、每人一個身分、一台指定裝置</h2>
+  <div class="twocol" style="grid-template-columns:1.15fr 1fr;margin-top:30px">
+    <div class="card a" style="--d:2">
+      <div class="row" style="gap:18px;align-items:flex-start">
+        <span class="tag sage" style="flex:none">第 1 週</span>
+        <div><b style="font-size:23px">各自玩，照任務單檢查</b><p style="font-size:19px;color:var(--ink2);margin-top:6px">每天約 15 分鐘，走完第一週路線，並負責驗收一到兩個修正項目</p></div>
+      </div>
+      <div style="border-top:1.5px dashed var(--line);margin:18px 0"></div>
+      <div class="row" style="gap:18px;align-items:flex-start">
+        <span class="tag" style="flex:none">第 2 週</span>
+        <div><b style="font-size:23px">一起上線，演練營運</b><p style="font-size:19px;color:var(--ink2);margin-top:6px">約好同一時段同時上線；演練一次問題回報；修完的版本再全部走一遍</p></div>
+      </div>
+    </div>
+    <div class="card a" style="--d:3">
+      <span class="tag gray">每位同事拿到一張身分卡</span>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px">
+        <div style="background:#FFF4E6;border-radius:14px;padding:14px"><b style="font-size:19px">小一學生</b><p class="small" style="margin-top:4px">用平板，只會注音</p></div>
+        <div style="background:#EEF5EF;border-radius:14px;padding:14px"><b style="font-size:19px">小五學生</b><p class="small" style="margin-top:4px">用手機，愛玩小遊戲</p></div>
+        <div style="background:#FBEDE7;border-radius:14px;padding:14px"><b style="font-size:19px">國二學生</b><p class="small" style="margin-top:4px">用電腦，想衝排行榜</p></div>
+        <div style="background:#F4EEE5;border-radius:14px;padding:14px"><b style="font-size:19px">家長</b><p class="small" style="margin-top:4px">陪孩子一起玩</p></div>
+      </div>
+      <p class="small" style="margin-top:12px">身分卡讓每個年齡層、每種裝置都有人測到。</p>
+    </div>
+  </div>
+  <p class="small a" style="--d:4;margin-top:16px">每天下班前，用同一張表回報：卡住的地方、看不懂的地方、覺得好玩的地方。</p>
+  <div class="pageno">12</div>
+</section>
+
+<!-- 13 GATE -->
+<section class="slide" data-title="內測通過條件" data-notes="這五項是進入 300 人測試的門檻。任何一項沒過，就先修、再測，不急著開外部測試。">
+  <div class="kicker sage a" style="--d:0"><i></i>結束條件</div>
+  <h2 class="a" style="--d:1">五項都通過，才請外部玩家進來</h2>
+  <div class="gate">
+    <div class="lst">
+      <div class="g a" style="--d:2"><span class="k">遊戲</span><p>沒有讓人玩不下去的錯誤；開測前要修的項目全部驗收</p></div>
+      <div class="g a" style="--d:3"><span class="k">路線</span><p>每個身分都能從登入走到「隔天回來」，沒有卡住</p></div>
+      <div class="g a" style="--d:4"><span class="k">速度</span><p>30 人同時上線，進房間在 15 秒內</p></div>
+      <div class="g a" style="--d:5"><span class="k">資料</span><p>同事的遊玩紀錄和後台一致；費用警示已設定</p></div>
+      <div class="g a" style="--d:6"><span class="k">營運</span><p>回報流程演練過；同意書、說明文件準備好</p></div>
+    </div>
+    <div class="door a" style="--d:7">
+      <svg width="54" height="54" fill="#fff" opacity=".9"><use href="#paw"/></svg>
+      <b style="font-size:28px;margin-top:14px;line-height:1.3">開放第一批<br>30 位玩家</b>
+      <p style="font-size:17px;margin-top:8px;opacity:.92;line-height:1.5">任何一項沒過，先修再測</p>
+    </div>
+  </div>
+  <div class="pageno">13</div>
+</section>
+
+<!-- 14 DIVIDER 300 -->
+<section class="slide divider" data-title="第二部分：300 人外部測試" data-notes="第二部分講 300 人外部測試。">
+  <div class="bgc" style="background:linear-gradient(135deg,#D46F4D,#B85A3C)"></div>
+  <svg style="position:absolute;inset:0" width="1280" height="720" aria-hidden="true"><g fill="#fff" opacity=".14">
+    <use href="#paw" x="760" y="560" width="44" height="44"/><use href="#paw" x="830" y="500" width="40" height="40"/><use href="#paw" x="890" y="440" width="44" height="44"/><use href="#paw" x="960" y="380" width="40" height="40"/><use href="#paw" x="1020" y="320" width="44" height="44"/><use href="#paw" x="1090" y="260" width="40" height="40"/><use href="#paw" x="1150" y="200" width="44" height="44"/></g></svg>
+  <svg style="position:absolute;right:120px;bottom:40px;width:300px;height:280px" viewBox="0 0 240 220" aria-hidden="true"><g class="breath"><use href="#cat" width="240" height="220"/></g></svg>
+  <div class="inner">
+    <div class="no a" style="--d:0">02</div>
+    <h2 class="a" style="--d:1">300 人外部測試</h2>
+    <p class="a" style="--d:2">第一次聽到真正玩家的答案</p>
+  </div>
+  <div class="pageno" style="color:rgba(255,255,255,.6)">14</div>
+</section>
+
+<!-- 15 WHY REAL PLAYERS -->
+<section class="slide" data-title="為什麼一定要真人" data-notes="同事知道這款遊戲在做什麼，也不會因為無聊就不來，所以同事的行為不能代表玩家。模擬照劇本走。只有真人能回答「會不會回來」。">
+  <div class="kicker a" style="--d:0"><i></i>為什麼一定要真人</div>
+  <h2 class="a" style="--d:1">有些問題，模擬和同事都回答不了</h2>
+  <div class="card a" style="--d:2;margin-top:26px;padding:12px 18px">
+    <table class="t">
+      <thead><tr><th style="width:44%">問題</th><th class="c">模擬帳號</th><th class="c">內部同事</th><th class="c" style="color:#A9492A">300 位真人</th></tr></thead>
+      <tbody>
+        <tr><td>規則、計分、題目難度算得對嗎</td><td class="c"><span class="mk y">●</span></td><td class="c"><span class="mk p">◐</span></td><td class="c"><span class="mk y">●</span></td></tr>
+        <tr><td>流程順不順、有沒有錯誤</td><td class="c"><span class="mk p">◐</span></td><td class="c"><span class="mk y">●</span></td><td class="c"><span class="mk y">●</span></td></tr>
+        <tr><td>程度測驗對真的孩子準不準</td><td class="c"><span class="mk n">○</span></td><td class="c"><span class="mk n">○</span></td><td class="c"><span class="mk y">●</span></td></tr>
+        <tr><td>玩家隔天、一週後還會不會回來</td><td class="c"><span class="mk n">○</span></td><td class="c"><span class="mk n">○</span></td><td class="c"><span class="mk y">●</span></td></tr>
+        <tr><td>什麼時候玩、會不會找同學一起玩</td><td class="c"><span class="mk n">○</span></td><td class="c"><span class="mk n">○</span></td><td class="c"><span class="mk y">●</span></td></tr>
+        <tr><td>哪個年齡層最喜歡</td><td class="c"><span class="mk n">○</span></td><td class="c"><span class="mk n">○</span></td><td class="c"><span class="mk y">●</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small a" style="--d:3;margin-top:14px"><span class="mk y" style="font-size:17px">●</span> 能回答　<span class="mk p" style="font-size:17px">◐</span> 部分能回答　<span class="mk n" style="font-size:17px">○</span> 不能回答。同事知道遊戲在做什麼，也不會因為無聊就不來，所以行為不能代表玩家。</p>
+  <div class="pageno">15</div>
+</section>
+
+<!-- 16 FIVE QUESTIONS -->
+<section class="slide" data-title="300 人測試要回答的五個問題" data-notes="第 1、2、4 題是模擬做不到、只有真人能回答的；第 3 題模擬已經看出方向，真人用來確認；第 5 題決定之後的目標族群。">
+  <div class="kicker a" style="--d:0"><i></i>300 人測試的目的</div>
+  <h2 class="a" style="--d:1">300 人測試要回答五個問題</h2>
+  <div class="qs">
+    <div class="q a" style="--d:2"><div class="n">1</div><b>玩家會不會回來？</b><span class="why"><span class="tag" style="margin-right:8px">只有真人能答</span><br>隔天、第 7 天、第 14 天的回來比例</span></div>
+    <div class="q a" style="--d:3"><div class="n">2</div><b>程度測驗對真人準不準？</b><span class="why"><span class="tag" style="margin-right:8px">只有真人能答</span><br>和學校成績比對，差距在 1 個年級內</span></div>
+    <div class="q a" style="--d:4"><div class="n">3</div><b>題目難度剛剛好嗎？</b><span class="why"><span class="tag must" style="margin-right:8px">確認模擬結果</span><br>各種題型答對率落在 80–88%</span></div>
+    <div class="q a" style="--d:5"><div class="n">4</div><b>什麼時候玩、會不會一起玩？</b><span class="why"><span class="tag" style="margin-right:8px">只有真人能答</span><br>上線時段、拜訪同學房間、看排行榜</span></div>
+    <div class="q a" style="--d:6"><div class="n">5</div><b>最適合哪個年齡層？</b><span class="why"><span class="tag gray" style="margin-right:8px">決定方向</span><br>決定正式上線時主打的對象</span></div>
+  </div>
+  <div class="pageno">16</div>
+</section>
+
+<!-- 17 RETENTION -->
+<section class="slide" data-title="最重要的問題：會不會回來" data-notes="一般手遊參考值來自先前試玩計畫引用的 Mistplay 數字：第 1 天約 30%、第 7 天約 9–14%。這次測試有老師或家長帶，所以目標訂得比一般手遊高。目標是建議值，可以調整。">
+  <div class="kicker a" style="--d:0"><i></i>問題 1</div>
+  <h2 class="a" style="--d:1">最重要的問題：玩家會不會自己回來</h2>
+  <div class="twocol" style="grid-template-columns:1.1fr 1fr;margin-top:28px">
+    <div class="card a" style="--d:2">
+      <span class="tag gray">回來玩的人佔多少</span>
+      <svg width="560" height="300" viewBox="0 0 560 300" style="display:block;margin-top:8px" aria-label="一般手遊與本次測試目標的回來比例">
+        <g font-family="var(--font)">
+          <line x1="40" y1="250" x2="540" y2="250" stroke="#E2D4C2" stroke-width="2"/>
+          <line x1="40" y1="150" x2="540" y2="150" stroke="#F0E6D8" stroke-width="1.5" stroke-dasharray="4 6"/><text x="34" y="155" font-size="14" fill="#A89888" text-anchor="end">20%</text>
+          <line x1="40" y1="50" x2="540" y2="50" stroke="#F0E6D8" stroke-width="1.5" stroke-dasharray="4 6"/><text x="34" y="55" font-size="14" fill="#A89888" text-anchor="end">40%</text>
+          <!-- D1: general 30 -> 150*? scale 5px per % ; 30%=150 -->
+          <rect x="90" y="100" width="70" height="150" rx="6" fill="#D8CBBB"/><text x="125" y="90" font-size="19" font-weight="800" fill="#75655B" text-anchor="middle">約 30%</text>
+          <rect x="170" y="50" width="70" height="200" rx="6" fill="#D46F4D"/><text x="205" y="40" font-size="19" font-weight="800" fill="#A9492A" text-anchor="middle">40%</text>
+          <text x="165" y="278" font-size="19" font-weight="700" fill="#3A2E29" text-anchor="middle">隔天</text>
+          <!-- D7: general 9-14 -> ~ 45..70 -->
+          <rect x="330" y="180" width="70" height="70" rx="6" fill="#D8CBBB"/><rect x="330" y="180" width="70" height="25" rx="0" fill="#E7DDD0"/><text x="365" y="170" font-size="19" font-weight="800" fill="#75655B" text-anchor="middle">9–14%</text>
+          <rect x="410" y="150" width="70" height="100" rx="6" fill="#D46F4D"/><text x="445" y="140" font-size="19" font-weight="800" fill="#A9492A" text-anchor="middle">20%</text>
+          <text x="405" y="278" font-size="19" font-weight="700" fill="#3A2E29" text-anchor="middle">第 7 天</text>
+        </g>
+      </svg>
+      <p class="small" style="margin-top:4px"><span class="dot" style="background:#D8CBBB"></span> 一般手遊參考值　<span class="dot" style="background:#D46F4D"></span> 本次測試目標（建議）</p>
+    </div>
+    <div class="a" style="--d:3;display:flex;flex-direction:column;gap:18px">
+      <div class="card"><b style="font-size:23px">為什麼最重要</b><p style="font-size:20px;margin-top:8px;color:var(--ink2)">學單字靠每天累積。玩家不回來，其他功能做得再好也發揮不了作用。</p></div>
+      <div class="card"><b style="font-size:23px">為什麼只能在這裡量</b><p style="font-size:20px;margin-top:8px;color:var(--ink2)">模擬的 30 個帳號天天都來，那是劇本設定；同事也會因為工作而上線。</p></div>
+    </div>
+  </div>
+  <div class="pageno">17</div>
+</section>
+
+<!-- 18 WHO -->
+<section class="slide" data-title="找誰來測" data-notes="每組 30 人時，回來比例的誤差大約正負 15 個百分點，只能看大方向；所以主力集中在國小中年級到高中。如果「排字母」改版來得及，小一、二這 30 人就是驗證改版效果的對照組。">
+  <div class="kicker a" style="--d:0"><i></i>找誰</div>
+  <h2 class="a" style="--d:1">以國小中年級到高中為主力，<br>每一組至少 30 人</h2>
+  <div class="a" style="--d:2;margin-top:40px">
+    <div style="display:grid;grid-template-columns:30fr 90fr 90fr 60fr 30fr;height:84px;border-radius:16px;overflow:hidden">
+      <div class="grow" style="background:#E9A6A0;display:grid;place-items:center;color:#5A2E28;transform-origin:left"><b style="font-size:22px">30</b></div>
+      <div class="grow" style="background:#D46F4D;display:grid;place-items:center;color:#fff;transform-origin:left;animation-delay:.45s"><b style="font-size:24px">90</b></div>
+      <div class="grow" style="background:#E3A93F;display:grid;place-items:center;color:#4A3410;transform-origin:left;animation-delay:.55s"><b style="font-size:24px">90</b></div>
+      <div class="grow" style="background:#6F9C7E;display:grid;place-items:center;color:#fff;transform-origin:left;animation-delay:.65s"><b style="font-size:24px">60</b></div>
+      <div class="grow" style="background:#9FB7C9;display:grid;place-items:center;color:#22384A;transform-origin:left;animation-delay:.75s"><b style="font-size:22px">30</b></div>
+    </div>
+    <div style="display:grid;grid-template-columns:30fr 90fr 90fr 60fr 30fr;margin-top:12px">
+      <div style="font-size:19px;font-weight:700;padding-left:4px;min-width:0">小一、小二</div>
+      <div style="font-size:19px;font-weight:700;padding-left:4px;min-width:0">小三到小六</div>
+      <div style="font-size:19px;font-weight:700;padding-left:4px;min-width:0">國中</div>
+      <div style="font-size:19px;font-weight:700;padding-left:4px;min-width:0">高中</div>
+      <div style="font-size:19px;font-weight:700;padding-left:4px;min-width:0">成人</div>
+    </div>
+  </div>
+  <div class="twocol a" style="--d:3;margin-top:40px">
+    <div class="card"><span class="tag">主力 240 人</span><p style="margin-top:10px;font-size:20px">模擬顯示小三以上玩起來順，人數集中才看得出各年級的差異。</p></div>
+    <div class="card"><span class="tag gray">對照 60 人</span><p style="margin-top:10px;font-size:20px">小一、二用來確認「排字母」改版有沒有用；成人用來看是否值得經營。</p></div>
+  </div>
+  <div class="pageno">18</div>
+</section>
+
+<!-- 19 ROLLOUT -->
+<section class="slide" data-title="分三批進場" data-notes="整個測試約 5 週。每批用不同的報名代碼，後台就能分批比較。若整班一起上課使用，一次就是 30 人同時上線，第 0 週剛好也當壓力測試。">
+  <div class="kicker a" style="--d:0"><i></i>怎麼進場</div>
+  <h2 class="a" style="--d:1">分三批進場，不一次放 300 人進來</h2>
+  <div class="phase">
+    <div class="ph a" style="--d:2"><div class="bar" style="background:#E9A6A0"></div><div class="wk">第 0 週</div><div class="pp">30<small>人</small></div><p class="ds">一個班，先試 3 天，<br>找出內測漏掉的問題</p></div>
+    <div class="ph a" style="--d:3"><div class="bar" style="background:#E08A6A"></div><div class="wk">第 1 週</div><div class="pp">+120<small>人</small></div><p class="ds">第 0 週的問題修完<br>才開這一批</p></div>
+    <div class="ph a" style="--d:4"><div class="bar" style="background:#D46F4D"></div><div class="wk">第 2 週</div><div class="pp">+150<small>人</small></div><p class="ds">累計到 300 人</p></div>
+    <div class="ph a" style="--d:5"><div class="bar" style="background:repeating-linear-gradient(90deg,#D46F4D 0 10px,transparent 10px 18px)"></div><div class="wk">第 3–4 週</div><div class="pp" style="font-size:32px">只觀察</div><p class="ds">讓最後一批也玩滿 14 天，<br>量到第 14 天的回來比例</p></div>
+  </div>
+  <div class="card a" style="--d:6;margin-top:64px;display:flex;gap:30px;align-items:center;background:var(--terra-soft);border-color:#EFC4B2">
+    <b style="font-size:22px;color:#A9492A;flex:none">分批的好處</b>
+    <p style="font-size:20px">出問題只影響一小批人；修改前後的批次可以互相比較；每批用不同的報名代碼，後台就分得開。</p>
+  </div>
+  <div class="pageno">19</div>
+</section>
+
+<!-- 20 SIGNUP -->
+<section class="slide" data-title="報名時要收的資料" data-notes="訪客換裝置或清除瀏覽器就會變成另一個人，回來比例會被低估，所以一定要登入帳號玩。英文成績可以用會考、段考、學測或老師評估，只要能換算成年級就好。">
+  <div class="kicker a" style="--d:0"><i></i>報名表</div>
+  <h2 class="a" style="--d:1">報名表的每一欄，都對應一個要回答的問題</h2>
+  <div class="fields">
+    <div class="fd a" style="--d:2"><b>年級</b><svg width="22" height="22"><use href="#arr"/></svg><span>分組看回來比例和難度（問題 1、3、5）</span></div>
+    <div class="fd a" style="--d:2"><b>最近一次英文成績</b><svg width="22" height="22"><use href="#arr"/></svg><span>驗證程度測驗準不準（問題 2）</span></div>
+    <div class="fd a" style="--d:3"><b>學校、班級</b><svg width="22" height="22"><use href="#arr"/></svg><span>分批進場、看同學之間會不會互動（問題 4）</span></div>
+    <div class="fd a" style="--d:3"><b>主要使用的裝置</b><svg width="22" height="22"><use href="#arr"/></svg><span>出問題時，快速判斷是不是裝置造成</span></div>
+    <div class="fd a" style="--d:4"><b>最想在遊戲裡做什麼（選填）</b><svg width="22" height="22"><use href="#arr"/></svg><span>佈置、小遊戲、照顧貓：看哪一群留得久</span></div>
+    <div class="fd a" style="--d:4"><b>家長同意（未成年）</b><svg width="22" height="22"><use href="#arr"/></svg><span>必要，沒有同意不能參加</span></div>
+  </div>
+  <div class="card a" style="--d:5;margin-top:20px;display:flex;gap:22px;align-items:center;background:var(--mustard-soft);border-color:#EED7A3">
+    <b style="font-size:22px;color:#8A6216;flex:none">規定</b><p style="font-size:20px">一定要登入帳號玩，不開放訪客。換裝置就變成另一個人，回來比例會被算錯。</p>
+  </div>
+  <div class="pageno">20</div>
+</section>
+
+<!-- 21 SUCCESS -->
+<section class="slide" data-title="怎麼判斷結果" data-notes="每天晚上看後台營運報告，每週看一次挑戰賽和玩家表，每週挑 10 人做簡短訪談。前兩週不做 A/B 測試，先量出每組的基準；第 3 週起最多挑一個改動做 A/B。">
+  <div class="kicker a" style="--d:0"><i></i>成功標準</div>
+  <h2 class="a" style="--d:1">測試期間每天看這六個數字</h2>
+  <div class="card a" style="--d:2;margin-top:24px;padding:10px 18px">
+    <table class="t">
+      <thead><tr><th>看什麼</th><th>對應的問題</th><th class="c">模擬 12 天</th><th class="c" style="color:#A9492A">真人目標</th></tr></thead>
+      <tbody>
+        <tr><td><b>隔天回來比例</b></td><td class="small">會不會回來</td><td class="c small">量不到</td><td class="c num" style="color:#A9492A">≥ 40%</td></tr>
+        <tr><td><b>第 7 天回來比例</b></td><td class="small">會不會回來</td><td class="c small">量不到</td><td class="c num" style="color:#A9492A">≥ 20%</td></tr>
+        <tr><td><b>每日單字完成率</b></td><td class="small">學習習慣</td><td class="c num">90%</td><td class="c num" style="color:#A9492A">≥ 85%</td></tr>
+        <tr><td><b>各題型答對率</b></td><td class="small">難度剛剛好嗎</td><td class="c num">47–92%</td><td class="c num" style="color:#A9492A">80–88%</td></tr>
+        <tr><td><b>程度測驗 vs 學校成績</b></td><td class="small">程度準不準</td><td class="c small">—</td><td class="c num" style="color:#A9492A">差 ≤ 1 年級</td></tr>
+        <tr><td><b>進房間等待時間</b></td><td class="small">系統夠不夠快</td><td class="c num">32 秒</td><td class="c num" style="color:#A9492A">≤ 15 秒</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small a" style="--d:3;margin-top:14px">另外每週挑 10 位玩家做簡短訪談，補上數字看不到的原因。</p>
+  <div class="pageno">21</div>
+</section>
+
+<!-- 22 DECISIONS AFTER -->
+<section class="slide" data-title="測試結束後要做的決定" data-notes="300 人測試不是為了拿到漂亮的數字，而是為了這四個決定。">
+  <div class="kicker a" style="--d:0"><i></i>測試之後</div>
+  <h2 class="a" style="--d:1">測試結束時，要能做出這四個決定</h2>
+  <div class="dec">
+    <div class="d a" style="--d:2"><div class="ico">🎯</div><h3>主打哪個年齡層</h3><p>哪一組回來得最多、答對率最接近目標</p><div class="from">來自問題 1、5</div></div>
+    <div class="d a" style="--d:3"><div class="ico">🛠️</div><h3>上線前先改什麼</h3><p>依「哪裡最多人離開」排優先順序</p><div class="from">來自問題 1、3</div></div>
+    <div class="d a" style="--d:4"><div class="ico">🤝</div><h3>要不要和學校合作</h3><p>看班級一起玩時，同學之間的互動與上線時段</p><div class="from">來自問題 4</div></div>
+    <div class="d a" style="--d:5"><div class="ico">🚀</div><h3>何時正式上線、規模多大</h3><p>系統速度、資料庫費用與營運人力是否撐得住</p><div class="from">來自成功標準</div></div>
+  </div>
+  <p class="lead a" style="--d:6;margin-top:28px">300 人測試的目標不是拿到漂亮的數字，而是拿到足夠做出這四個決定的答案。</p>
+  <div class="pageno">22</div>
+</section>
+
+<!-- 23 END -->
+<section class="slide end" data-title="結語" data-notes="一句話總結：內部測試讓遊戲「走得通」，300 人測試告訴我們玩家「想不想留下來」。">
+  <div class="bgwarm"></div>
+  <svg class="art" viewBox="0 0 520 580" aria-hidden="true">
+    <ellipse cx="260" cy="500" rx="230" ry="54" fill="#F1D6BE"/>
+    <path d="M60 470 C140 420, 200 470, 260 420 S 380 360, 460 330" fill="none" stroke="#E7BFA0" stroke-width="4" stroke-dasharray="3 14" stroke-linecap="round"/>
+    <g fill="#D46F4D" opacity=".55"><use href="#paw" x="300" y="380" width="26" height="26"/><use href="#paw" x="350" y="358" width="24" height="24"/><use href="#paw" x="400" y="336" width="24" height="24"/><use href="#paw" x="446" y="314" width="22" height="22"/></g>
+    <g fill="#6F9C7E" opacity=".6"><use href="#paw" x="80" y="452" width="24" height="24"/><use href="#paw" x="130" y="440" width="24" height="24"/><use href="#paw" x="186" y="444" width="24" height="24"/></g>
+    <ellipse cx="260" cy="480" rx="130" ry="34" fill="#E9A6A0"/><ellipse cx="260" cy="470" rx="120" ry="28" fill="#F2BDB6"/>
+    <g class="breath"><use href="#cat" x="150" y="270" width="220" height="200"/></g>
+    <g class="float"><rect x="40" y="150" width="120" height="56" rx="14" fill="#fff" stroke="#E6D3BC" stroke-width="3"/><text x="100" y="186" text-anchor="middle" font-size="24" font-weight="700" fill="#6F9C7E" font-family="Georgia,serif">ready</text></g>
+    <g class="float b"><rect x="350" y="120" width="130" height="56" rx="14" fill="#fff" stroke="#E6D3BC" stroke-width="3"/><text x="415" y="156" text-anchor="middle" font-size="24" font-weight="700" fill="#D46F4D" font-family="Georgia,serif">welcome</text></g>
+  </svg>
+  <div class="txt">
+    <div class="kicker a" style="--d:0"><i></i>結語</div>
+    <h2 class="a" style="--d:1">內部測試，讓遊戲<span class="hl-s">走得通</span>；<br>300 人測試，告訴我們<br>玩家<span class="hl">想不想留下來</span></h2>
+    <div class="recap a" style="--d:2">
+      <div><b class="hl-s">內部測試</b><span>修正驗收、第一週路線、裝置與速度、資料、營運</span></div>
+      <div><b class="hl">300 人測試</b><span>會不會回來、程度準不準、難度、怎麼玩、適合誰</span></div>
+      <div><b style="color:var(--cocoa)">下一步</b><span>確認內測名單與身分卡，排定兩週時程</span></div>
+    </div>
+  </div>
+  <div class="pageno">23</div>
+</section>
+
+</div></div></div>
+
+<div id="ui">
+  <div id="progress"></div>
+  <div id="tools">
+    <button id="bToc" aria-expanded="false" aria-controls="toc">目錄</button>
+    <button id="bNotes" aria-expanded="false" aria-controls="notes">備註</button>
+    <button id="bFs">全螢幕</button>
+  </div>
+  <nav id="toc" aria-label="目錄"></nav>
+  <div id="notes" role="note"></div>
+</div>
+
+<script>
+(function(){
+  const W=1280,H=720;
+  const canvas=document.getElementById('canvas'),stage=document.getElementById('stage');
+  const slides=[...document.querySelectorAll('.slide')];
+  const prog=document.getElementById('progress');
+  const toc=document.getElementById('toc'),notes=document.getElementById('notes');
+  let cur=0,lock=false;
+
+  function fit(){
+    const vw=window.visualViewport?visualViewport.width:innerWidth;
+    const vh=window.visualViewport?visualViewport.height:innerHeight;
+    const s=Math.min(vw/W,vh/H);
+    canvas.style.transform='scale('+s+')';
+    stage.style.width=(W*s)+'px';stage.style.height=(H*s)+'px';
+  }
+  addEventListener('resize',fit);
+  if(window.visualViewport)visualViewport.addEventListener('resize',fit);
+  document.addEventListener('fullscreenchange',fit);
+  if(window.ResizeObserver)new ResizeObserver(fit).observe(document.body);
+  fit();
+
+  // TOC
+  slides.forEach((s,i)=>{
+    const b=document.createElement('button');
+    b.innerHTML='<span>'+(i+1)+'</span>'+s.dataset.title;
+    b.addEventListener('click',()=>{goTo(i);toggleToc(false)});
+    toc.appendChild(b);
+  });
+  function toggleToc(open){
+    open=open===undefined?!toc.classList.contains('open'):open;
+    toc.classList.toggle('open',open);
+    document.getElementById('bToc').setAttribute('aria-expanded',open);
+  }
+  function toggleNotes(open){
+    open=open===undefined?!notes.classList.contains('open'):open;
+    notes.classList.toggle('open',open);
+    document.getElementById('bNotes').setAttribute('aria-expanded',open);
+  }
+  document.getElementById('bToc').addEventListener('click',()=>toggleToc());
+  document.getElementById('bNotes').addEventListener('click',()=>toggleNotes());
+  document.getElementById('bFs').addEventListener('click',()=>{
+    const d=document;
+    try{
+      if(d.fullscreenElement){d.exitFullscreen&&d.exitFullscreen();}
+      else if(d.documentElement.requestFullscreen){d.documentElement.requestFullscreen().catch(()=>{});}
+    }catch(e){}
+  });
+
+  function goTo(i,force){
+    i=Math.max(0,Math.min(slides.length-1,i));
+    if(i===cur&&!force)return;
+    if(lock&&!force)return;
+    lock=true;setTimeout(()=>lock=false,260);
+    slides.forEach((s,k)=>{
+      const on=k===i;
+      s.classList.toggle('active',on);
+      s.classList.toggle('before',k<i);
+      s.setAttribute('aria-hidden',on?'false':'true');
+      if(on)s.removeAttribute('inert');else s.setAttribute('inert','');
+    });
+    cur=i;
+    prog.style.width=((i+1)/slides.length*100)+'%';
+    [...toc.children].forEach((b,k)=>b.setAttribute('aria-current',k===i?'true':'false'));
+    notes.innerHTML='<b>'+(i+1)+'・'+slides[i].dataset.title+'</b><br>'+(slides[i].dataset.notes||'（無備註）');
+    // restart svg animations on this slide
+    slides[i].querySelectorAll('animate.svganim').forEach(a=>{
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches){a.parentNode.setAttribute('width',a.getAttribute('to'));return;}
+      try{a.beginElement()}catch(e){a.parentNode.setAttribute('width',a.getAttribute('to'))}
+    });
+    // reset css anims
+    slides[i].querySelectorAll('.a,.grow').forEach(el=>{el.style.animation='none';void el.offsetWidth;el.style.animation='';});
+    if(location.hash!=='#'+(i+1))history.replaceState(null,'','#'+(i+1));
+  }
+
+  // keyboard
+  const INTER='a,button,input,select,textarea,[contenteditable],[data-no-nav]';
+  document.addEventListener('keydown',e=>{
+    const t=e.target;
+    if(t&&t.closest&&t.closest('input,select,textarea,[contenteditable]'))return;
+    if(e.key==='Escape'){toggleToc(false);toggleNotes(false);return;}
+    if(toc.classList.contains('open'))return;
+    if(['ArrowRight','PageDown'].includes(e.key)){e.preventDefault();goTo(cur+1)}
+    else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();goTo(cur-1)}
+    else if(e.key===' '&&!(t&&t.closest&&t.closest('button'))){e.preventDefault();goTo(e.shiftKey?cur-1:cur+1)}
+    else if(e.key==='Home'){goTo(0)}else if(e.key==='End'){goTo(slides.length-1)}
+    else if(e.key==='f'||e.key==='F'){document.getElementById('bFs').click()}
+    else if(e.key==='t'||e.key==='T'){toggleToc()}
+    else if(e.key==='n'||e.key==='N'){toggleNotes()}
+  });
+
+  // pointer
+  let ptr=null,pointers=0;
+  canvas.addEventListener('pointerdown',e=>{
+    pointers++;
+    if(pointers>1){ptr=null;return;}
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    if(e.target.closest(INTER)){ptr=null;return;}
+    ptr={id:e.pointerId,type:e.pointerType,x:e.clientX,y:e.clientY,t:Date.now()};
+  });
+  function endPtr(e){
+    pointers=Math.max(0,pointers-1);
+    if(!ptr||e.pointerId!==ptr.id)return;
+    const p=ptr;ptr=null;
+    if(toc.classList.contains('open')){toggleToc(false);return;}
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;
+    const sel=window.getSelection&&String(getSelection());
+    if(p.type==='touch'||p.type==='pen'){
+      if(Math.abs(dx)>=36&&Math.abs(dx)>Math.abs(dy)*1.25){goTo(dx<0?cur+1:cur-1);return;}
+    }
+    if(Math.abs(dx)<8&&Math.abs(dy)<8&&Date.now()-p.t<600){
+      if(sel&&sel.length>0)return;
+      const r=canvas.getBoundingClientRect();
+      goTo(e.clientX<r.left+r.width/2?cur-1:cur+1);
+    }
+  }
+  canvas.addEventListener('pointerup',endPtr);
+  canvas.addEventListener('pointercancel',e=>{pointers=Math.max(0,pointers-1);ptr=null});
+
+  // journey interactive
+  const J=[
+    {ico:'🔑',t:'第一次登入',who:'家長或孩子第一次打開遊戲',c:['看得懂怎麼註冊、登入，不需要大人一直幫忙','登入後知道下一步要做什麼','不會不小心用「訪客」進去']},
+    {ico:'📝',t:'程度測驗',who:'遊戲先了解玩家的英文程度',c:['小一的孩子能不能自己完成','測完的結果和同事扮演的年級是否接近','測驗不會太長、讓人想放棄']},
+    {ico:'📖',t:'每日單字',who:'每天固定的學習任務',c:['10 分鐘內做得完','拼字題對低年級是否太難（排字母）','連錯時有沒有被安慰、換成熟字']},
+    {ico:'🐱',t:'陪貓、佈置',who:'學習之外的陪伴與收藏',c:['想陪貓玩時，家裡有沒有玩具和貓食','需要東西時知道去哪裡買','佈置的操作在手機上好不好按']},
+    {ico:'🎮',t:'小遊戲',who:'用遊戲複習學過的字',c:['每一種都能正常結算、拿到獎勵','難度是否平均（有的太簡單、有的太難）','玩完會回到原本的地方']},
+    {ico:'⬆️',t:'升級測驗',who:'累積到一定程度後挑戰升級',c:['國小生的門檻是否調整好','沒通過時知道為什麼、下次怎麼準備','不會一直卡在同一級']},
+    {ico:'🏆',t:'挑戰賽、互訪',who:'和其他玩家一起玩',c:['依年級分組排名，小學生也有機會上榜','找得到同學、拜訪他的房間','排行榜看得懂']},
+    {ico:'🌙',t:'隔天再回來',who:'第二天打開遊戲',c:['進度、金幣、佈置都還在','知道今天有什麼新任務','換一台裝置登入，資料也對得上']}
+  ];
+  const wrap=document.getElementById('jsteps');
+  const step=(1128-112)/(J.length-1);
+  J.forEach((s,i)=>{
+    const b=document.createElement('button');
+    b.className='jstep';b.type='button';b.style.left=(i*step)+'px';
+    b.setAttribute('aria-pressed',i===0?'true':'false');
+    b.innerHTML='<span class="bub">'+s.ico+'</span><span class="lb">'+s.t+'</span>';
+    b.addEventListener('click',()=>showJ(i));
+    wrap.appendChild(b);
+  });
+  function showJ(i){
+    [...wrap.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i?'true':'false'));
+    document.getElementById('jidx').textContent='第 '+(i+1)+' 步・共 '+J.length+' 步　點上方圖示切換';
+    document.getElementById('jtitle').textContent=J[i].ico+' '+J[i].t;
+    document.getElementById('jwho').textContent=J[i].who;
+    document.getElementById('jlist').innerHTML=J[i].c.map(x=>'<li>'+x+'</li>').join('');
+  }
+  showJ(0);
+
+  const h=parseInt((location.hash||'').slice(1),10);
+  goTo(isNaN(h)?0:h-1,true);
+})();
+</script>
+</body>
+</html>
