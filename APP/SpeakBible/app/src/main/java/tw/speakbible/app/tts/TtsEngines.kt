@@ -106,8 +106,16 @@ class KokoroEngine(private val context: Context) {
      */
     fun synthesize(text: String, sid: Int, speed: Float, onChunk: (FloatArray) -> Boolean) {
         val t = ensure()
-        t.generateWithCallback(text, sid, speed) { samples -> if (onChunk(samples)) 1 else 0 }
+        t.generateWithCallback(text, sid, speed, ChunkCallback(onChunk))
     }
+}
+
+/**
+ * sherpa-onnx 的原生程式用 JNI 找 `Integer invoke(float[])`。Kotlin 2 的 lambda 編成 invokedynamic，
+ * 沒有這個方法會直接閃退（模擬器測試抓到），所以用具名類別實作。proguard-rules.pro 也保留它。
+ */
+class ChunkCallback(private val onChunk: (FloatArray) -> Boolean) : (FloatArray) -> Int {
+    override fun invoke(samples: FloatArray): Int = if (onChunk(samples)) 1 else 0
 }
 
 /** 以 AudioTrack 播放浮點 PCM。 */
