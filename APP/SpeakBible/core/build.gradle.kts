@@ -20,6 +20,7 @@ tasks.test {
     // 測試直接讀 data/generated 的經文與字表
     systemProperty("speakbible.data", rootProject.file("data/generated").absolutePath)
     systemProperty("speakbible.testdata", rootProject.file("data/test").absolutePath)
+    systemProperty("speakbible.extra", (project.findProperty("asrCompare") as String?) ?: "")
     maxHeapSize = "2g"
     testLogging { events("failed"); showStandardStreams = true; exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }

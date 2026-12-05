@@ -1,7 +1,9 @@
 package tw.speakbible.app
 
 import android.Manifest
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollToIndex
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -91,8 +93,31 @@ class UiSmokeTest {
         // 選聲音畫面
         compose.onNodeWithContentDescription("更多").performClick()
         compose.onNodeWithText("選擇朗讀聲音").performClick()
-        waitText("App 內建聲音")
-        compose.onNode(hasText("雅婷")).performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("推薦").fetchSemanticsNodes().isNotEmpty() }
+        waitText("不用上網")
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("試聽").fetchSemanticsNodes().isNotEmpty() }
+        println("SMOKE 手機聲音：" + compose.onAllNodesWithText("聲").fetchSemanticsNodes().size)
+        compose.onNodeWithContentDescription("返回").performClick()
+
+        // 點經節選取 → 標記 → 複製
+        waitText("語音尋經")
+        compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction()).performScrollToIndex(0)
+        compose.onAllNodesWithText("起初", substring = true).onFirst().performClick()
+        waitText("已選 創世記 1:1")
+        compose.onNodeWithContentDescription("標記黃色").performClick()
+        compose.waitUntil(10_000) { app.settings.let { kotlinx.coroutines.runBlocking { it.highlights.first() } }.isNotEmpty() }
+        compose.onAllNodesWithText("起初", substring = true).onFirst().performClick()
+        waitText("已選 創世記 1:1")
+        compose.onNodeWithText("複製").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("語音尋經").fetchSemanticsNodes().isNotEmpty() }
+        val clip = (compose.activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip
+        val copied = clip?.getItemAt(0)?.text?.toString().orEmpty()
+        println("SMOKE 複製：$copied")
+        assertTrue("複製內容不對：$copied", copied.contains("起初") && copied.contains("創世記 1:1"))
+        // 經文圖卡
+        val vs = listOf(compose.activity.let { (it.application as SpeakBibleApp).repo.loaded.value!!.bible.verses[0] })
+        val uri = tw.speakbible.app.ui.ShareVerses.cardUri(compose.activity, vs)
+        val size = compose.activity.contentResolver.openInputStream(uri)!!.use { it.readBytes().size }
+        println("SMOKE 圖卡 $uri $size bytes")
+        assertTrue(size > 50_000)
     }
 }

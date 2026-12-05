@@ -36,7 +36,14 @@ sealed interface VoiceState {
     data object Idle : VoiceState
     data object Preparing : VoiceState
     /** level 0..1；hint：低音量、多處相似等提示。 */
-    data class Listening(val level: Float, val hint: Hint = Hint.None) : VoiceState
+    data class Listening(
+        val level: Float,
+        val hint: Hint = Hint.None,
+        /** 最近的音量（每 100ms 一筆，最多 40 筆），畫聲波用。 */
+        val levels: List<Float> = emptyList(),
+        /** 目前聽到的字（簡體，畫面上轉繁體顯示）。 */
+        val text: String = "",
+    ) : VoiceState
     data class Found(val decision: LocateDecision.Navigate) : VoiceState
     data class Failed(val reason: Reason) : VoiceState
 
@@ -127,6 +134,7 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
             var quietSince = SystemClock.elapsedRealtime()
             val startedAt = SystemClock.elapsedRealtime()
             var locateJob: Job? = null
+            val levels = ArrayDeque<Float>()
             try {
                 audio.startRecording()
                 if (audio.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
@@ -159,8 +167,10 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
                         hint == VoiceState.Hint.TooQuiet -> VoiceState.Hint.None
                         else -> hint
                     }
+                    val lv = (sqrt(rms * 12f)).coerceIn(0f, 1f)
+                    levels.addLast(lv); if (levels.size > 40) levels.removeFirst()
                     val cur = _state.value
-                    if (cur is VoiceState.Listening) _state.value = VoiceState.Listening((rms * 8f).coerceIn(0f, 1f), hint)
+                    if (cur is VoiceState.Listening) _state.value = VoiceState.Listening(lv, hint, levels.toList(), full.takeLast(24))
                     // 靜音 5 秒：清掉尚未確認的上下文
                     if (now - quietSince > 5000) { prior = ""; gate.reset() }
                     // 定位：有新文字（或 400ms 沒新文字時再確認一次，讓「報章節」穩定後能跳轉）、

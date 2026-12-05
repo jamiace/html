@@ -17,8 +17,8 @@ class AsrRoundTripTest {
     private class Partial(val t: Long, val endpoint: Boolean, val text: String)
     private class Case(val id: String, val expect: VerseRef, val kind: String, val parts: List<Partial>)
 
-    private fun load(): List<Case> {
-        val f = File(System.getProperty("speakbible.testdata") ?: "../data/test", "asr_roundtrip.tsv")
+    private fun load(name: String): List<Case> {
+        val f = File(System.getProperty("speakbible.testdata") ?: "../data/test", name)
         val map = LinkedHashMap<String, Triple<VerseRef, String, MutableList<Partial>>>()
         f.forEachLine { line ->
             if (line.startsWith("#") || line.isBlank()) return@forEachLine
@@ -52,8 +52,21 @@ class AsrRoundTripTest {
         return null
     }
 
-    @Test fun roundTrip() {
-        val cases = load()
+    @Test fun roundTrip() = check("asr_roundtrip.tsv", 0.85)
+
+    /** 加噪音、不同語速、100 個不同聲音（比較接近長輩在客廳唸）。 */
+    @Test fun roundTripNoisy() {
+        if (File(System.getProperty("speakbible.testdata") ?: "../data/test", "asr_roundtrip_noisy.tsv").exists()) check("asr_roundtrip_noisy.tsv", 0.75)
+    }
+
+    /** 開發時比較模型：-Dspeakbible.extra=檔名1,檔名2（只列數字，不判定）。 */
+    @Test fun compare() {
+        val extra = System.getProperty("speakbible.extra")?.takeIf { it.isNotBlank() } ?: return
+        for (n in extra.split(',')) runCatching { check(n.trim(), 0.0) }.onFailure { println("$n：${it.message}") }
+    }
+
+    private fun check(name: String, minOk: Double) {
+        val cases = load(name)
         assertTrue(cases.size >= 20, "回放資料太少")
         var ok = 0; var wrong = 0; var miss = 0
         val chars = ArrayList<Int>(); val times = ArrayList<Long>()
@@ -74,12 +87,12 @@ class AsrRoundTripTest {
                 }
             }
         }
-        println("ASR 回放：${cases.size} 段，正確 $ok、跳錯 $wrong、未定位 $miss")
+        println("[$name] ASR 回放：${cases.size} 段，正確 $ok、跳錯 $wrong、未定位 $miss")
         if (chars.isNotEmpty()) {
             chars.sort(); times.sort()
             println("找到時已辨識字數：中位數 ${chars[chars.size / 2]}、最慢 1/4 ${chars[chars.size * 3 / 4]}；開口後秒數：中位數 ${times[times.size / 2] / 1000.0}、最慢 1/4 ${times[times.size * 3 / 4] / 1000.0}")
         }
         assertEquals(0, wrong, "不可跳錯地方")
-        assertTrue(ok >= cases.size * 0.85, "定位成功率太低：$ok / ${cases.size}")
+        assertTrue(ok >= cases.size * minOk, "定位成功率太低：$ok / ${cases.size}")
     }
 }

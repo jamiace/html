@@ -64,7 +64,7 @@ def degrade(x, sr):
     if not SNR:
         return x
     w = np.random.default_rng(rnd.randrange(1 << 30)).standard_normal(len(x) + sr).astype(np.float32)
-    f = np.fft.rfft(w); f[1:] /= np.sqrt(np.arange(1, len(f))); w = np.fft.irfft(f)[:len(x) + sr].astype(np.float32)
+    f = np.fft.rfft(w); f[1:] /= np.sqrt(np.arange(1, len(f))); w = np.fft.irfft(f, n=len(x) + sr).astype(np.float32)
     px = np.mean(x ** 2) + 1e-9
     w *= np.sqrt(px / (np.mean(w ** 2) * 10 ** (SNR / 10)))
     y = np.concatenate([np.zeros(sr // 2, np.float32), x, np.zeros(sr // 2, np.float32)]) + w

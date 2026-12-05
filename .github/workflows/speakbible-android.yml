@@ -103,7 +103,10 @@ jobs:
           disk-size: 6000M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           working-directory: APP/SpeakBible
-          script: ./gradlew -PdeviceTest :app:connectedDebugAndroidTest --console=plain; EC=$?; adb logcat -d > logcat.txt; grep -E "SMOKE|FATAL|DEBUG|libc|System.out|System.err|sherpa|TestRunner|speakbible" logcat.txt | grep -v "ZygoteInit" | tail -300; exit $EC
+          script: |
+            adb shell pm list packages | grep -i tts || true
+            V=$(curl -s https://f-droid.org/api/v1/packages/com.reecedunn.espeak | python3 -c "import sys,json;print(json.load(sys.stdin)['suggestedVersionCode'])"); curl -sfL -o /tmp/espeak.apk https://f-droid.org/repo/com.reecedunn.espeak_$V.apk && adb install -r /tmp/espeak.apk && adb shell settings put secure tts_default_synth com.reecedunn.espeak || echo "沒有安裝 espeak"
+            ./gradlew -PdeviceTest :app:connectedDebugAndroidTest --console=plain; EC=$?; adb logcat -d > logcat.txt; grep -E "SMOKE|FATAL|Abort message|System.err|TestRunner|speakbible" logcat.txt | grep -v "ZygoteInit" | tail -300; exit $EC
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -134,6 +134,20 @@ fun Dock(vm: MainViewModel, bible: Bible, s: UserSettings) {
                     lead = { if (warn) Badge("!", c.surface2, c.text) else LevelBars(level, c.accent) },
                     title = title, sub = sub,
                     action = { SmallPill("停止", vm::stopVoice) },
+                    extra = {
+                        val l = v as? VoiceState.Listening
+                        // 即時聲波：讓長輩知道手機正在聽
+                        Waveform(l?.levels.orEmpty(), c.accent, Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 14.dp))
+                        // 正在辨識的字
+                        val heard = l?.text.orEmpty()
+                        Text(
+                            if (heard.isBlank()) "（聽到的字會顯示在這裡）" else "聽到：" + (vm.repo.loaded.value?.toTraditional(heard) ?: heard),
+                            style = Type.ui(18, if (heard.isBlank()) FontWeight.Normal else FontWeight.Medium, if (heard.isBlank()) c.sub else c.text),
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 10.dp)
+                                .semantics { contentDescription = "聽到的字：$heard" },
+                        )
+                    },
                 )
                 ChapterLinks(vm, bible)
             }
@@ -227,6 +241,7 @@ private fun StatusCard(
     action: @Composable () -> Unit,
     onClose: (() -> Unit)? = null,
     progressKey: Long? = null,
+    extra: (@Composable () -> Unit)? = null,
 ) {
     val c = LocalPalette.current
     Column(
@@ -249,6 +264,7 @@ private fun StatusCard(
             action()
             if (onClose != null) IconButton48(Ico.Close, "關閉", c.sub, onClose, size = 44.dp, iconSize = 20.dp)
         }
+        extra?.invoke()
         if (progressKey != null) {
             var started by remember(progressKey) { mutableStateOf(false) }
             LaunchedEffect(progressKey) { started = true }
@@ -486,6 +502,28 @@ private fun ShareSheet(onDismiss: () -> Unit, onPick: (Int) -> Unit) {
                     Icon(Ico.ChevronRight, c.sub, 22.dp)
                 }
             }
+        }
+    }
+}
+
+/** 聆聽時的聲波：最近 4 秒的音量，由右往左捲動。 */
+@Composable
+private fun Waveform(levels: List<Float>, color: Color, modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val n = 40
+        val gap = size.width / n
+        val w = gap * 0.55f
+        val mid = size.height / 2f
+        for (i in 0 until n) {
+            val idx = levels.size - n + i
+            val lv = if (idx >= 0) levels[idx] else 0f
+            val h = (size.height * (0.08f + 0.92f * lv)).coerceAtMost(size.height)
+            drawRoundRect(
+                color = if (idx >= 0) color else color.copy(alpha = 0.25f),
+                topLeft = androidx.compose.ui.geometry.Offset(i * gap + (gap - w) / 2f, mid - h / 2f),
+                size = androidx.compose.ui.geometry.Size(w, h),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(w / 2f),
+            )
         }
     }
 }
