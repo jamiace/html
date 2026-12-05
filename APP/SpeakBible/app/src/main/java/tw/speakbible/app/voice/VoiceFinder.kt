@@ -66,7 +66,12 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
     }
 
     private suspend fun ensureRecognizer(): OnlineRecognizer = initLock.withLock {
-        recognizer ?: OnlineRecognizer(
+        recognizer ?: createRecognizer(context).also { recognizer = it }
+    }
+
+    companion object {
+        /** 建立串流辨識器（App 與裝置上的測試共用同一組設定）。 */
+        fun createRecognizer(context: Context): OnlineRecognizer = OnlineRecognizer(
             context.assets,
             OnlineRecognizerConfig(
                 featConfig = FeatureConfig(sampleRate = 16000, featureDim = 80),
@@ -85,7 +90,7 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
                 enableEndpoint = true,
                 decodingMethod = "greedy_search",
             ),
-        ).also { recognizer = it }
+        )
     }
 
     @SuppressLint("MissingPermission")
