@@ -39,15 +39,6 @@ jobs:
       - name: 下載語音模型（驗證 SHA-256）
         run: bash scripts/fetch_models.sh
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
-      - name: 精簡朗讀模型（只留 4 個聲音、裁掉不用的語言資料）
-        run: |
-          pip install --quiet onnx==1.23.2 numpy
-          python3 scripts/prepare_tts_assets.py
-
       - uses: gradle/actions/setup-gradle@v4
 
       - name: 核心測試（章節解析、搜尋、語音定位）
@@ -95,13 +86,6 @@ jobs:
           key: speakbible-models-${{ hashFiles('APP/SpeakBible/scripts/fetch_models.sh') }}
       - name: 下載語音模型
         run: bash scripts/fetch_models.sh
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: 精簡朗讀模型
-        run: |
-          pip install --quiet onnx==1.23.2 numpy
-          python3 scripts/prepare_tts_assets.py
       - uses: gradle/actions/setup-gradle@v4
       - name: 開啟 KVM
         working-directory: .

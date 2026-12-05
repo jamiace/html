@@ -118,6 +118,7 @@ fun Dock(vm: MainViewModel, bible: Bible, s: UserSettings) {
         val r = readState
         val f = vm.found
         when {
+            vm.selected.isNotEmpty() -> SelectionBar(vm)
             v is VoiceState.Preparing || v is VoiceState.Listening -> {
                 val level = (v as? VoiceState.Listening)?.level ?: 0f
                 val hint = (v as? VoiceState.Listening)?.hint ?: VoiceState.Hint.None
@@ -395,5 +396,96 @@ private fun ChapterArrow(ico: Ico, label: String, a11y: String?, onClick: () -> 
     ) {
         Icon(ico, if (enabled) c.text else c.line, 24.dp)
         Text(label, style = Type.ui(12, color = if (enabled) c.sub else c.line))
+    }
+}
+
+/** 選取經節後的動作：標記顏色、複製、分享、註腳。 */
+@Composable
+private fun SelectionBar(vm: MainViewModel) {
+    val c = LocalPalette.current
+    val ctx = LocalContext.current
+    val vs = vm.selectedVerses()
+    var share by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("已選 ${ShareVerses.label(vs)}", style = Type.ui(17, FontWeight.Bold, c.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            IconButton48(Ico.Close, "取消選取", c.text, vm::clearSelection)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("標記", style = Type.ui(15, FontWeight.Medium, c.sub))
+            for (i in 0..3) {
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape).background(highlightColor(c, i)).border(2.dp, c.line, CircleShape)
+                        .clickable(role = Role.Button, onClickLabel = "標記成${HighlightNames[i]}色") { vm.highlightSelected(i) }
+                        .semantics { contentDescription = "標記${HighlightNames[i]}色" },
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            SmallPill("清除", { vm.highlightSelected(null) }, strong = false)
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallPillWide("複製", Modifier.weight(1f)) { ShareVerses.copy(ctx, vs); vm.clearSelection() }
+            SmallPillWide("分享", Modifier.weight(1f), filled = true) { share = true }
+            if (vs.any { it.notes.isNotEmpty() }) SmallPillWide("註腳", Modifier.weight(1f)) { vm.noteVerses = vs.filter { it.notes.isNotEmpty() } }
+        }
+    }
+    if (share) ShareSheet(onDismiss = { share = false }) { target ->
+        share = false
+        when (target) {
+            0 -> ShareVerses.line(ctx, vs)
+            1 -> ShareVerses.facebook(ctx, vs)
+            2 -> ShareVerses.instagram(ctx, vs)
+            3 -> ShareVerses.copy(ctx, vs)
+            else -> ShareVerses.other(ctx, vs)
+        }
+        vm.clearSelection()
+    }
+}
+
+@Composable
+private fun SmallPillWide(text: String, modifier: Modifier, filled: Boolean = false, onClick: () -> Unit) {
+    val c = LocalPalette.current
+    val shape = RoundedCornerShape(26.dp)
+    Box(
+        modifier.height(52.dp).clip(shape).background(if (filled) c.accent else c.bg)
+            .border(if (filled) 0.dp else 2.dp, if (filled) Color.Transparent else c.accent, shape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = Type.ui(17, FontWeight.Bold, if (filled) c.onAccent else c.text)) }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ShareSheet(onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    val c = LocalPalette.current
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = c.bg,
+    ) {
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("分享經文", style = Type.ui(21, FontWeight.Bold, c.text))
+            val opts = listOf(
+                "LINE" to "傳經文文字",
+                "Facebook" to "分享經文圖卡（文字也已複製，可貼上）",
+                "Instagram" to "分享經文圖卡",
+                "複製到剪貼簿" to "到別的地方貼上",
+                "其他 App" to "簡訊、Email 等",
+            )
+            opts.forEachIndexed { i, (t, sub) ->
+                Row(
+                    Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, c.line, RoundedCornerShape(16.dp))
+                        .clickable(role = Role.Button) { onPick(i) }.padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(t, style = Type.ui(18, FontWeight.Bold, c.text))
+                        Text(sub, style = Type.ui(14, color = c.sub))
+                    }
+                    Icon(Ico.ChevronRight, c.sub, 22.dp)
+                }
+            }
+        }
     }
 }

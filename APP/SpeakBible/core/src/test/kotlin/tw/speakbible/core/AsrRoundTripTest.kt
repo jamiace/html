@@ -30,6 +30,10 @@ class AsrRoundTripTest {
     }
 
     /** 與 VoiceFinder 相同：endpoint 後保留最後 30 字當上下文；有新文字時每 200ms 最多定位一次，沒有新文字也每 400ms 再確認一次。 */
+    /** 最近一次回放：跳轉當下已辨識出的字數、時間。 */
+    private var lastChars = 0
+    private var lastMs = 0L
+
     private fun replay(c: Case): LocateDecision.Navigate? {
         val gate = OneShotGate()
         var prior = ""
@@ -42,7 +46,7 @@ class AsrRoundTripTest {
                 last = full
                 lastAt = p.t
                 val d = locator.evaluate(full, parser)
-                gate.feed(d, full, p.t, p.endpoint)?.let { return it }
+                gate.feed(d, full, p.t, p.endpoint)?.let { lastChars = full.length; lastMs = p.t; return it }
             }
         }
         return null
@@ -52,6 +56,7 @@ class AsrRoundTripTest {
         val cases = load()
         assertTrue(cases.size >= 20, "回放資料太少")
         var ok = 0; var wrong = 0; var miss = 0
+        val chars = ArrayList<Int>(); val times = ArrayList<Long>()
         val bible = TestData.bible
         for (c in cases) {
             val d = replay(c)
@@ -64,12 +69,16 @@ class AsrRoundTripTest {
                     if (c.kind == "ref") {
                         if (d.target.book == c.expect.book && d.target.chapter == c.expect.chapter && (d.chapterOnly || d.target.verse == c.expect.verse)) ok++
                         else { wrong++; println("錯 ${c.id} → ${bible.refLabel(d.target)}") }
-                    } else if (gi - ei in 0..1) ok++
+                    } else if (gi - ei in 0..1) { ok++; chars += lastChars; times += lastMs }
                     else { wrong++; println("錯 ${c.id} 期望 ${bible.refLabel(c.expect)} 得到 ${bible.refLabel(d.target)}") }
                 }
             }
         }
         println("ASR 回放：${cases.size} 段，正確 $ok、跳錯 $wrong、未定位 $miss")
+        if (chars.isNotEmpty()) {
+            chars.sort(); times.sort()
+            println("找到時已辨識字數：中位數 ${chars[chars.size / 2]}、最慢 1/4 ${chars[chars.size * 3 / 4]}；開口後秒數：中位數 ${times[times.size / 2] / 1000.0}、最慢 1/4 ${times[times.size * 3 / 4] / 1000.0}")
+        }
         assertEquals(0, wrong, "不可跳錯地方")
         assertTrue(ok >= cases.size * 0.85, "定位成功率太低：$ok / ${cases.size}")
     }

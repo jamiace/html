@@ -35,10 +35,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import tw.speakbible.app.data.UserSettings
-import tw.speakbible.app.tts.BuiltInVoices
 import tw.speakbible.app.tts.VoiceInfo
 
-/** 選擇朗讀聲音：App 內建 4 個，加上手機裡已下載、可離線的中文聲音。 */
+/** 選擇朗讀聲音：手機裡已下載、可離線的中文聲音。 */
 @Composable
 fun VoicesScreen(vm: MainViewModel, s: UserSettings) {
     val c = LocalPalette.current
@@ -50,19 +49,16 @@ fun VoicesScreen(vm: MainViewModel, s: UserSettings) {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item { Text("都不用上網。按「試聽」先聽聽看，再選一個喜歡的。", style = Type.ui(15, color = c.sub)) }
-            item { Text("App 內建聲音", style = Type.ui(15, FontWeight.Bold, c.text), modifier = Modifier.padding(top = 4.dp)) }
-            items(BuiltInVoices.all, key = { it.id }) { v -> VoiceRow(vm, v, s.voiceId == v.id) }
-            item { Text("這支手機的聲音（只列出可離線的）", style = Type.ui(15, FontWeight.Bold, c.text), modifier = Modifier.padding(top = 10.dp)) }
+            item { Text("使用這支手機已下載的中文聲音，不用上網。按「試聽」先聽聽看，再選一個喜歡的。", style = Type.ui(15, color = c.sub)) }
             if (vm.systemVoices.isEmpty()) {
                 item {
                     Text(
-                        "這支手機沒有已下載的中文離線聲音。可以到手機的「設定 › 文字轉語音」下載中文語音資料，或直接使用上面的內建聲音。",
-                        style = Type.ui(15, color = c.sub),
+                        "這支手機還沒有下載中文離線聲音。請到手機的「設定 › 系統 › 語言 › 文字轉語音」下載「中文（台灣）」語音資料。",
+                        style = Type.ui(16, color = c.text),
                     )
                 }
             } else {
-                items(vm.systemVoices, key = { it.id }) { v -> VoiceRow(vm, v, s.voiceId == v.id) }
+                items(vm.systemVoices, key = { it.id }) { v -> VoiceRow(vm, v, vm.voiceFor(s).id == v.id) }
             }
         }
     }
@@ -92,13 +88,6 @@ private fun VoiceRow(vm: MainViewModel, v: VoiceInfo, selected: Boolean) {
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(v.name, style = Type.ui(18, FontWeight.Bold, fg))
-                if (v.recommended) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "推薦", style = Type.ui(12, FontWeight.Bold, fg),
-                        modifier = Modifier.border(1.dp, fg, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
-                    )
-                }
             }
             Text(v.desc, style = Type.ui(14, color = sub))
         }

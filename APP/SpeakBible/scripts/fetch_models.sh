@@ -22,8 +22,11 @@ fetch() { # url file sha256
 
 fetch "$REL/v$SHERPA_VERSION/sherpa-onnx-$SHERPA_VERSION.aar" sherpa-onnx-$SHERPA_VERSION.aar \
   4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50
+# Kokoro 只給 scripts/make_asr_roundtrip.py 產生測試語音用（App 不含）：WITH_KOKORO=1 才下載
+if [ -n "${WITH_KOKORO:-}" ]; then
 fetch "$REL/tts-models/kokoro-int8-multi-lang-v1_1.tar.bz2" kokoro-int8-multi-lang-v1_1.tar.bz2 \
   259c9c8bc906d6078e4e0570421885dabb68b539c2f970fcbb890a58eeaf3e9c
+fi
 fetch "$REL/asr-models/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04-01.tar.bz2" asr-zh-int8-2025-04-01.tar.bz2 \
   b3b309f7ce4a737195fcc6963ea19b0653a7d3401580af5ae0d3e284cbb71f0b
 
@@ -38,6 +41,6 @@ extract() { # tarball dest
   mv "$(dirname "$(find "$tmp" -name model.int8.onnx | head -1)")" "$dest"
   rm -rf "$tmp"
 }
-extract "$CACHE/kokoro-int8-multi-lang-v1_1.tar.bz2" "$OUT/kokoro"
+[ -n "${WITH_KOKORO:-}" ] && extract "$CACHE/kokoro-int8-multi-lang-v1_1.tar.bz2" "$OUT/kokoro"
 extract "$CACHE/asr-zh-int8-2025-04-01.tar.bz2" "$OUT/asr"
 echo "完成：$(du -sh $OUT | cut -f1)"

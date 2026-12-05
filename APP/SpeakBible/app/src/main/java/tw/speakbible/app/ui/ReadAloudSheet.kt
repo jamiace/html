@@ -121,7 +121,7 @@ fun ReadAloudSheet(vm: MainViewModel, bible: Bible, s: UserSettings) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text("聲音：${voice.name}", style = Type.ui(16, FontWeight.Medium, c.text))
-                    Text(voice.desc.ifEmpty { "手機內建聲音" } + "　按這裡換聲音", style = Type.ui(14, color = c.sub))
+                    Text(voice.desc.ifEmpty { "手機的聲音" } + "　按這裡換聲音", style = Type.ui(14, color = c.sub))
                 }
                 Icon(Ico.ChevronRight, c.sub, 22.dp)
             }

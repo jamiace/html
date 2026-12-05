@@ -79,16 +79,9 @@ val copyBibleAssets by tasks.registering(Copy::class) {
         into("asr")
         include("model.int8.onnx", "tokens.txt")
     }
-    // 朗讀（Kokoro v1.1-zh int8，已由 scripts/prepare_tts_assets.py 精簡成 4 個聲音）
-    from(modelsDir.resolve("kokoro-app")) {
-        into("tts/kokoro")
-        exclude("LICENSE")
-    }
     into(generatedAssets)
     doFirst {
-        check(modelsDir.resolve("kokoro-app/voices.bin").exists() && modelsDir.resolve("asr/model.int8.onnx").exists()) {
-            "缺少模型：請先執行 scripts/fetch_models.sh 與 scripts/prepare_tts_assets.py"
-        }
+        check(modelsDir.resolve("asr/model.int8.onnx").exists()) { "缺少模型：請先執行 scripts/fetch_models.sh" }
     }
 }
 tasks.named("preBuild") { dependsOn(copyBibleAssets) }

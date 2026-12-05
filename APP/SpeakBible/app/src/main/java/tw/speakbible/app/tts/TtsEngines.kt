@@ -1,191 +1,56 @@
 package tw.speakbible.app.tts
 
 import android.content.Context
-import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioTrack
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
-import com.k2fsa.sherpa.onnx.OfflineTts
-import com.k2fsa.sherpa.onnx.OfflineTtsConfig
-import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
-import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.suspendCancellableCoroutine
-import java.io.File
+import kotlinx.coroutines.channels.Channel
 import java.util.Locale
-import kotlin.coroutines.resume
 
-/** 一個可選的朗讀聲音。 */
+/** 一個可選的朗讀聲音（手機已下載、可離線的中文聲音）。 */
 data class VoiceInfo(
     val id: String,
     val name: String,
     val desc: String,
-    val builtIn: Boolean,
-    val recommended: Boolean = false,
-    val kokoroSid: Int = -1,
-    val systemVoiceName: String? = null,
+    val systemVoiceName: String?,
 )
 
-/**
- * App 內建聲音（Kokoro v1.1-zh，離線）。名稱是 App 內的稱呼。
- * 從 100 個中文聲音以「合成→辨識」回測挑出最清楚的 2 女 2 男（見 docs/voices.md）：
- * sid 0 = zf_039、1 = zf_001、2 = zm_054、3 = zm_013（scripts/prepare_tts_assets.py 依此順序裁切）。
- */
-object BuiltInVoices {
-    val all = listOf(
-        VoiceInfo("kokoro:shufen", "淑芬", "女聲 · 溫柔平穩", true, recommended = true, kokoroSid = 0),
-        VoiceInfo("kokoro:yating", "雅婷", "女聲 · 明亮清楚", true, kokoroSid = 1),
-        VoiceInfo("kokoro:zhiming", "志明", "男聲 · 沉穩厚實", true, kokoroSid = 2),
-        VoiceInfo("kokoro:jianhong", "建宏", "男聲 · 低沉慢速", true, kokoroSid = 3),
-    )
-    /** 原本語速較快的聲音放慢一點，讓長輩聽得從容（1.0× 時大約每秒 3.5 字）。 */
-    fun speedFactor(id: String) = when (id) {
-        "kokoro:yating" -> 0.9f
-        "kokoro:jianhong" -> 0.86f
-        else -> 1f
-    }
+/** 朗讀進度事件（由系統 TTS 的回呼送出）。 */
+sealed interface TtsEvent {
+    data class Start(val id: String) : TtsEvent
+    data class Done(val id: String) : TtsEvent
+    data class Error(val id: String) : TtsEvent
 }
 
 /**
- * Kokoro（sherpa-onnx）離線合成。模型、聲音、字典從 APK assets 直接讀；
- * espeak 與斷詞字典需要實體路徑，第一次使用時複製到 App 私有資料夾。
+ * 手機系統的離線中文聲音（Android TextToSpeech）。
+ * 朗讀時把後面幾節先排進佇列（QUEUE_ADD），節與節之間不必等合成。
  */
-class KokoroEngine(private val context: Context) {
-    private var tts: OfflineTts? = null
-    val sampleRate get() = tts?.sampleRate() ?: 24000
-
-    @Synchronized
-    fun ensure(): OfflineTts {
-        tts?.let { return it }
-        // 每個版本各自一份（字典可能更新）；舊版本的資料夾刪掉
-        val base = File(context.filesDir, "tts-${tw.speakbible.app.BuildConfig.VERSION_CODE}")
-        context.filesDir.listFiles()?.filter { it.name.startsWith("tts-") && it.name != base.name }?.forEach { it.deleteRecursively() }
-        if (!File(base, ".done").exists()) {
-            base.deleteRecursively()
-            copyAssetDir("tts/kokoro/espeak-ng-data", File(base, "espeak-ng-data"))
-            copyAssetDir("tts/kokoro/dict", File(base, "dict"))
-            File(base, ".done").writeText("1")
-        }
-        val dir = "tts/kokoro"
-        val config = OfflineTtsConfig(
-            model = OfflineTtsModelConfig(
-                kokoro = OfflineTtsKokoroModelConfig(
-                    model = "$dir/model.int8.onnx",
-                    voices = "$dir/voices.bin",
-                    tokens = "$dir/tokens.txt",
-                    dataDir = File(base, "espeak-ng-data").absolutePath,
-                    lexicon = "$dir/lexicon-zh.txt",
-                    dictDir = File(base, "dict").absolutePath,
-                ),
-                numThreads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4),
-                debug = false,
-                provider = "cpu",
-            ),
-            ruleFsts = "$dir/date-zh.fst,$dir/number-zh.fst,$dir/phone-zh.fst",
-            maxNumSentences = 1,
-        )
-        return OfflineTts(context.assets, config).also { tts = it }
-    }
-
-    private fun copyAssetDir(path: String, dest: File) {
-        val list = context.assets.list(path) ?: emptyArray()
-        if (list.isEmpty()) {
-            dest.parentFile?.mkdirs()
-            context.assets.open(path).use { input -> dest.outputStream().use { input.copyTo(it) } }
-            return
-        }
-        dest.mkdirs()
-        for (name in list) copyAssetDir("$path/$name", File(dest, name))
-    }
-
-    /**
-     * 合成一段文字；每完成一句就交給 onChunk（邊合成邊播放）。onChunk 回傳 false 表示停止。
-     */
-    fun synthesize(text: String, sid: Int, speed: Float, onChunk: (FloatArray) -> Boolean) {
-        val t = ensure()
-        t.generateWithCallback(text, sid, speed, ChunkCallback(onChunk))
-    }
-}
-
-/**
- * sherpa-onnx 的原生程式用 JNI 找 `Integer invoke(float[])`。Kotlin 2 的 lambda 編成 invokedynamic，
- * 沒有這個方法會直接閃退（模擬器測試抓到），所以用具名類別實作。proguard-rules.pro 也保留它。
- */
-class ChunkCallback(private val onChunk: (FloatArray) -> Boolean) : (FloatArray) -> Int {
-    override fun invoke(samples: FloatArray): Int = if (onChunk(samples)) 1 else 0
-}
-
-/** 以 AudioTrack 播放浮點 PCM。 */
-class PcmPlayer(sampleRate: Int) {
-    private val track: AudioTrack = AudioTrack.Builder()
-        .setAudioAttributes(
-            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
-        )
-        .setAudioFormat(
-            AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
-                .setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build(),
-        )
-        .setBufferSizeInBytes(maxOf(AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT) * 4, sampleRate))
-        .setTransferMode(AudioTrack.MODE_STREAM)
-        .build()
-    private var written = 0L
-    @Volatile private var stopped = false
-
-    /**
-     * 寫入聲音。用非阻塞寫入加小睡：暫停（stop）時立刻返回。
-     * 阻塞寫入在 AudioTrack 暫停後會一直卡住，造成「繼續朗讀」沒反應（模擬器測試抓到）。
-     */
-    fun write(samples: FloatArray) {
-        if (stopped) return
-        if (track.playState != AudioTrack.PLAYSTATE_PLAYING) track.play()
-        var off = 0
-        while (off < samples.size && !stopped) {
-            val n = track.write(samples, off, samples.size - off, AudioTrack.WRITE_NON_BLOCKING)
-            if (n < 0) break
-            if (n == 0) Thread.sleep(10) else { off += n; written += n }
-        }
-    }
-
-    /** 等到已寫入的聲音都播完。 */
-    fun drain(isActive: () -> Boolean) {
-        while (isActive() && !stopped) {
-            val head = track.playbackHeadPosition.toLong() and 0xFFFFFFFFL
-            if (head >= written) break
-            Thread.sleep(20)
-        }
-    }
-
-    fun stop() { stopped = true; runCatching { track.pause(); track.flush() } }
-    fun release() { stopped = true; runCatching { track.stop() }; track.release() }
-}
-
-/** 手機系統的離線中文聲音（Android TextToSpeech）。 */
 class SystemTtsEngine(private val context: Context) {
     private var tts: TextToSpeech? = null
     private var ready = CompletableDeferred<Boolean>()
-    private var pending: ((Boolean) -> Unit)? = null
+    /** 回呼事件；同一時間只有一個朗讀工作在收。 */
+    @Volatile var events: Channel<TtsEvent>? = null
 
     suspend fun ensure(): TextToSpeech? {
         if (tts == null) {
             ready = CompletableDeferred()
             tts = TextToSpeech(context.applicationContext) { status -> ready.complete(status == TextToSpeech.SUCCESS) }
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String?) {}
-                override fun onDone(utteranceId: String?) { pending?.invoke(true); pending = null }
+                override fun onStart(utteranceId: String?) { utteranceId?.let { events?.trySend(TtsEvent.Start(it)) } }
+                override fun onDone(utteranceId: String?) { utteranceId?.let { events?.trySend(TtsEvent.Done(it)) } }
                 @Deprecated("Deprecated in Java")
-                override fun onError(utteranceId: String?) { pending?.invoke(false); pending = null }
-                override fun onError(utteranceId: String?, errorCode: Int) { pending?.invoke(false); pending = null }
-                override fun onStop(utteranceId: String?, interrupted: Boolean) { pending?.invoke(false); pending = null }
+                override fun onError(utteranceId: String?) { utteranceId?.let { events?.trySend(TtsEvent.Error(it)) } }
+                override fun onError(utteranceId: String?, errorCode: Int) { utteranceId?.let { events?.trySend(TtsEvent.Error(it)) } }
+                override fun onStop(utteranceId: String?, interrupted: Boolean) { utteranceId?.let { events?.trySend(TtsEvent.Error(it)) } }
             })
         }
         return if (ready.await()) tts else null
     }
 
-    /** 只列出不需要網路、已下載的中文聲音。 */
+    /** 只列出不需要網路、已下載的中文聲音（排序固定：台灣口音在前，再依名稱）。 */
     suspend fun offlineChineseVoices(): List<Voice> {
         val t = ensure() ?: return emptyList()
         return runCatching {
@@ -196,35 +61,78 @@ class SystemTtsEngine(private val context: Context) {
         }.getOrDefault(emptyList())
     }
 
-    /** 唸一段文字，唸完（或被停止）才返回；回傳是否完整唸完。 */
-    suspend fun speak(text: String, voiceName: String?, speed: Float): Boolean {
-        val t = ensure() ?: return false
-        if (voiceName != null) t.voices.orEmpty().firstOrNull { it.name == voiceName }?.let { t.voice = it }
-        else t.language = Locale.TAIWAN
+    /** 設定聲音與語速，回傳是否成功。 */
+    suspend fun prepare(voiceName: String?, speed: Float): TextToSpeech? {
+        val t = ensure() ?: return null
+        val v = voiceName?.let { n -> t.voices.orEmpty().firstOrNull { it.name == n } }
+        if (v != null) t.voice = v else t.language = Locale.TAIWAN
         t.setSpeechRate(speed)
-        return suspendCancellableCoroutine { cont ->
-            pending = { ok -> if (cont.isActive) cont.resume(ok) }
-            val r = t.speak(text, TextToSpeech.QUEUE_FLUSH, Bundle(), "u" + System.nanoTime())
-            if (r != TextToSpeech.SUCCESS) { pending = null; cont.resume(false) }
-            cont.invokeOnCancellation { runCatching { t.stop() } }
-        }
+        return t
     }
+
+    fun enqueue(t: TextToSpeech, text: String, id: String, flush: Boolean): Boolean =
+        t.speak(text, if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, Bundle(), id) == TextToSpeech.SUCCESS
 
     fun stop() { runCatching { tts?.stop() } }
 }
 
-/** 系統聲音的顯示名稱：用台灣常見名字稱呼，不用編號。 */
+/**
+ * 系統聲音的顯示名稱：用台灣常見名字稱呼，不用編號。
+ * 名稱一旦配好就依聲音代號記住（換手機語音包也不會亂跳）。
+ * 第一次配名時，若正好是 9 個聲音（與使用者回饋時的手機相同），
+ * 依回饋：第 4、7、9 個不顯示；第 3 個是男聲、第 8 個是女聲。
+ */
 object SystemVoiceNames {
-    private val names = listOf("美玲", "俊傑", "怡君", "家豪", "淑惠", "冠宇", "雅琪", "承恩")
-    fun info(index: Int, v: Voice): VoiceInfo {
+    data class Entry(val name: String, val female: Boolean?, val hidden: Boolean)
+
+    private val femaleNames = listOf("美玲", "淑惠", "淑芬", "雅婷", "怡萱", "佩君")
+    private val maleNames = listOf("俊傑", "冠宇", "志明", "建宏", "家銘", "宗翰")
+    private val plainNames = listOf("美玲", "俊傑", "淑惠", "冠宇", "淑芬", "志明", "雅婷", "建宏", "怡萱", "家銘")
+
+    /** 依目前的聲音清單（已排序）與已記住的配名，算出新的配名表。 */
+    fun assign(voices: List<String>, saved: Map<String, Entry>): Map<String, Entry> {
+        val out = LinkedHashMap(saved)
+        val fresh = voices.filter { it !in saved }
+        if (saved.isEmpty() && voices.size == 9) {
+            // 使用者回饋對應（依當時的顯示順序）
+            val plan = listOf(
+                Entry("美玲", true, false), Entry("俊傑", false, false), Entry("志明", false, false),
+                Entry("家豪", null, true), Entry("淑惠", true, false), Entry("冠宇", false, false),
+                Entry("雅琪", null, true), Entry("淑芬", true, false), Entry("美玲", null, true),
+            )
+            voices.forEachIndexed { i, v -> out[v] = plan[i] }
+            return out
+        }
+        val used = out.values.map { it.name }.toMutableSet()
+        for (v in fresh) {
+            val n = plainNames.firstOrNull { it !in used } ?: "聲音${used.size + 1}"
+            used += n
+            out[v] = Entry(n, when (n) { in femaleNames -> true; in maleNames -> false; else -> null }, false)
+        }
+        return out
+    }
+
+    fun info(v: Voice, e: Entry): VoiceInfo {
         val accent = when (v.locale.country) {
             "TW" -> "台灣口音"
             "HK" -> "香港口音"
             else -> "普通話"
         }
-        return VoiceInfo(
-            id = "system:${v.name}", name = names[index % names.size],
-            desc = "$accent（手機內建）", builtIn = false, systemVoiceName = v.name,
-        )
+        val g = when (e.female) { true -> "女聲 · "; false -> "男聲 · "; null -> "" }
+        return VoiceInfo(id = "system:${v.name}", name = e.name, desc = "$g$accent", systemVoiceName = v.name)
+    }
+
+    fun encode(m: Map<String, Entry>): String =
+        m.entries.joinToString("\n") { (k, e) -> "$k\t${e.name}\t${e.female ?: ""}\t${e.hidden}" }
+
+    fun decode(s: String?): Map<String, Entry> {
+        if (s.isNullOrBlank()) return emptyMap()
+        val out = LinkedHashMap<String, Entry>()
+        for (line in s.split('\n')) {
+            val p = line.split('\t')
+            if (p.size < 4) continue
+            out[p[0]] = Entry(p[1], p[2].toBooleanStrictOrNull(), p[3] == "true")
+        }
+        return out
     }
 }

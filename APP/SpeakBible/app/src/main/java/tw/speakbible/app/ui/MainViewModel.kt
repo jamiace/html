@@ -17,7 +17,6 @@ import kotlinx.coroutines.launch
 import tw.speakbible.app.SpeakBibleApp
 import tw.speakbible.app.data.LineSpacing
 import tw.speakbible.app.data.ReadRange
-import tw.speakbible.app.tts.BuiltInVoices
 import tw.speakbible.app.tts.ReadState
 import tw.speakbible.app.tts.SystemVoiceNames
 import tw.speakbible.app.tts.VoiceInfo
@@ -68,6 +67,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     var lastSearch = ""
 
+    // ── 選取、標記 ──
+    /** 已選取的經節（Bible.verses 的位置）。 */
+    var selected by mutableStateOf<Set<Int>>(emptySet())
+        private set
+    /** 正在看註腳的經節。 */
+    var noteVerses by mutableStateOf<List<tw.speakbible.core.Verse>?>(null)
+    val highlights: StateFlow<Map<VerseRef, Int>> = store.highlights.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    fun toggleSelect(v: tw.speakbible.core.Verse) { selected = if (v.index in selected) selected - v.index else selected + v.index }
+    fun clearSelection() { selected = emptySet() }
+    fun selectedVerses(): List<tw.speakbible.core.Verse> {
+        val b = repo.loaded.value?.bible ?: return emptyList()
+        return selected.sorted().map { b.verses[it] }
+    }
+    /** color = null：清除標記。 */
+    fun highlightSelected(color: Int?) {
+        val refs = selectedVerses().map { it.ref }
+        viewModelScope.launch { store.setHighlight(refs, color) }
+        clearSelection()
+    }
+
     // ── 語音尋經與朗讀 ──
     val voice = sb.voice
     val readAloud = sb.readAloud
@@ -110,6 +130,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         // 先在背景載入辨識模型，第一次按麥克風比較快
         viewModelScope.launch { delay(1500); voice.warmUp() }
+        loadSystemVoices()
     }
 
     /** 按下「語音尋經」（已有麥克風權限）。朗讀中就先暫停朗讀。 */
@@ -155,9 +176,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ── 朗讀 ──
+    /** 目前選的聲音；沒選過或已不存在時用第一個可用的手機聲音。 */
     fun voiceFor(s: UserSettings): VoiceInfo =
-        BuiltInVoices.all.firstOrNull { it.id == s.voiceId } ?: systemVoices.firstOrNull { it.id == s.voiceId }
-            ?: if (s.voiceId.startsWith("system:")) VoiceInfo(s.voiceId, "手機的聲音", "", false, systemVoiceName = s.voiceId.removePrefix("system:")) else BuiltInVoices.all[0]
+        systemVoices.firstOrNull { it.id == s.voiceId } ?: systemVoices.firstOrNull()
+            ?: VoiceInfo(s.voiceId.ifEmpty { "system:" }, "手機的聲音", "", s.voiceId.removePrefix("system:").ifEmpty { null })
 
     /** 朗讀起點：語音定位的那一節（同一章時），否則畫面最上方那一節。 */
     fun readStart(): VerseRef? {
@@ -182,7 +204,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun loadSystemVoices() = viewModelScope.launch {
         val list = readAloud.system.offlineChineseVoices()
-        systemVoices = list.mapIndexed { i, v -> SystemVoiceNames.info(i, v) }
+        val saved = SystemVoiceNames.decode(store.voiceNames())
+        val names = SystemVoiceNames.assign(list.map { it.name }, saved)
+        if (names != saved) store.setVoiceNames(SystemVoiceNames.encode(names))
+        systemVoices = list.mapNotNull { v -> names[v.name]?.takeIf { !it.hidden }?.let { SystemVoiceNames.info(v, it) } }
     }
 
     fun preview(v: VoiceInfo) {
@@ -228,7 +253,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun openChapter(c: ChapterRef, verse: Int = 1, animate: Boolean = false, remember: Boolean = true) {
         val loaded = repo.loaded.value
         if (loaded != null && !loaded.bible.isValidChapter(c.book, c.chapter)) return
-        if (chapter != c) located = null
+        if (chapter != c) { located = null; selected = emptySet() }
         chapter = c
         scroll = ScrollRequest(verse, ++token, animate)
         firstVisibleVerse = verse

@@ -35,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -67,7 +68,7 @@ import tw.speakbible.core.ChapterRef
 import tw.speakbible.core.Verse
 
 /** 經節的高亮狀態。 */
-enum class VerseMark { None, Located, Reading }
+enum class VerseMark { None, Located, Reading, Selected }
 
 @Composable
 fun ReaderScreen(
@@ -84,7 +85,7 @@ fun ReaderScreen(
     val listState = rememberLazyListState()
     val density = LocalDensity.current
     val fontSize = vm.fontSize(settings)
-    var noteVerse by remember { mutableStateOf<Verse?>(null) }
+    val highlights by vm.highlights.collectAsState()
     var menu by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().background(c.bg)) {
@@ -208,11 +209,12 @@ fun ReaderScreen(
                 itemsIndexed(verses, key = { _, v -> v.index }) { _, v ->
                     val loc = vm.located
                     val mark = when {
+                        v.index in vm.selected -> VerseMark.Selected
                         readingVerse != null && v.contains(readingVerse) -> VerseMark.Reading
                         loc != null && loc.ref.book == v.book && loc.ref.chapter == v.chapter && v.verseEnd >= loc.ref.verse && v.verseStart <= loc.endVerse -> VerseMark.Located
                         else -> VerseMark.None
                     }
-                    VerseBlock(v, mark, fontSize, settings.lineSpacing.mul, onNote = { noteVerse = v })
+                    VerseBlock(v, mark, highlights[v.ref], fontSize, settings.lineSpacing.mul, onClick = { vm.toggleSelect(v) })
                 }
                 item(key = "end") { ChapterEnd(bible, chapter, vm) }
             }
@@ -220,19 +222,19 @@ fun ReaderScreen(
         dock()
     }
 
-    noteVerse?.let { v ->
+    vm.noteVerses?.let { list ->
         AlertDialog(
-            onDismissRequest = { noteVerse = null },
-            confirmButton = { TextButton(onClick = { noteVerse = null }) { Text("知道了", style = Type.ui(16, FontWeight.Bold, c.accent)) } },
-            title = { Text("${book.name} ${v.chapter}:${v.label} 註", style = Type.ui(18, FontWeight.Bold, c.text)) },
-            text = { Text(v.notes.joinToString("\n"), style = Type.ui(17, color = c.text)) },
+            onDismissRequest = { vm.noteVerses = null },
+            confirmButton = { TextButton(onClick = { vm.noteVerses = null }) { Text("知道了", style = Type.ui(17, FontWeight.Bold, c.accent)) } },
+            title = { Text("${book.name} 註腳", style = Type.ui(19, FontWeight.Bold, c.text)) },
+            text = { Text(list.joinToString("\n\n") { v -> "${v.chapter}:${v.label}　" + v.notes.joinToString("\n") }, style = Type.ui(18, color = c.text)) },
             containerColor = c.bg,
         )
     }
 }
 
 @Composable
-private fun VerseBlock(v: Verse, mark: VerseMark, fontSize: Float, lineMul: Float, onNote: () -> Unit) {
+private fun VerseBlock(v: Verse, mark: VerseMark, highlight: Int?, fontSize: Float, lineMul: Float, onClick: () -> Unit) {
     val c = LocalPalette.current
     Column {
         for (h in v.headings) {
@@ -245,7 +247,8 @@ private fun VerseBlock(v: Verse, mark: VerseMark, fontSize: Float, lineMul: Floa
         val (bg, border) = when (mark) {
             VerseMark.Located -> c.locate to c.locBorder
             VerseMark.Reading -> c.ttsBg to c.accent
-            VerseMark.None -> Color.Transparent to Color.Transparent
+            VerseMark.Selected -> (highlight?.let { highlightColor(c, it) } ?: c.accentSoft) to c.accent
+            VerseMark.None -> (highlight?.let { highlightColor(c, it) } ?: Color.Transparent) to Color.Transparent
         }
         Column(
             Modifier
@@ -254,17 +257,19 @@ private fun VerseBlock(v: Verse, mark: VerseMark, fontSize: Float, lineMul: Floa
                 .clip(shape)
                 .background(bg)
                 .border(if (mark == VerseMark.None) 0.dp else 3.dp, border, shape)
-                .then(if (v.notes.isNotEmpty()) Modifier.clickable(onClickLabel = "看註腳", onClick = onNote) else Modifier)
-                .padding(horizontal = 10.dp, vertical = if (mark == VerseMark.None) 2.dp else 6.dp),
+                .clickable(onClickLabel = if (mark == VerseMark.Selected) "取消選取" else "選取這一節", onClick = onClick)
+                .padding(horizontal = 10.dp, vertical = if (mark == VerseMark.None && highlight == null) 2.dp else 6.dp),
         ) {
             when (mark) {
                 VerseMark.Located -> MarkLabel(Ico.Mic, "朗讀定位", c.locLabel)
                 VerseMark.Reading -> MarkLabel(Ico.Speaker, "正在朗讀", c.accent)
+                VerseMark.Selected -> MarkLabel(Ico.Check, "已選取", c.accent)
                 VerseMark.None -> {}
             }
             Text(
                 buildAnnotatedString {
-                    withStyle(SpanStyle(fontFamily = Type.sans, fontSize = (fontSize * 0.6f).coerceAtLeast(12f).sp, color = c.sub, fontWeight = FontWeight.Medium, baselineShift = BaselineShift(0.25f))) {
+                    // 節號：長輩要看得清楚，約經文的 8 成大、粗體
+                    withStyle(SpanStyle(fontFamily = Type.sans, fontSize = (fontSize * 0.8f).coerceAtLeast(15f).sp, color = c.accent, fontWeight = FontWeight.Bold, baselineShift = BaselineShift(0.08f))) {
                         append(v.label)
                     }
                     append(" ")
@@ -302,3 +307,11 @@ private fun ChapterEnd(bible: Bible, chapter: ChapterRef, vm: MainViewModel) {
     }
 }
 
+
+/** 標記顏色（淺色／深色各一組，經文對比仍 ≥ 7:1）。 */
+val HighlightNames = listOf("黃", "綠", "藍", "粉紅")
+fun highlightColor(p: Palette, i: Int): Color = if (p.dark) {
+    listOf(Color(0xFF5C5120), Color(0xFF2F4D2C), Color(0xFF2A445E), Color(0xFF5A3242))[i.coerceIn(0, 3)]
+} else {
+    listOf(Color(0xFFF2DE7E), Color(0xFFCDE2B0), Color(0xFFC3DCF1), Color(0xFFF1CBD6))[i.coerceIn(0, 3)]
+}

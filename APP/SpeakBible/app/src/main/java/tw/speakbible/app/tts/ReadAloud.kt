@@ -5,21 +5,16 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import tw.speakbible.app.data.ReadRange
 import tw.speakbible.core.Bible
 import tw.speakbible.core.Books
 import tw.speakbible.core.VerseRef
-import java.util.concurrent.Executors
 
 sealed interface ReadState {
     data object Idle : ReadState
@@ -41,33 +36,29 @@ sealed interface ReadState {
 
 /**
  * 朗讀控制：依範圍逐節朗讀，讀完一章自動接下一章；目前那一節回報給畫面高亮並捲動。
- * 內建聲音邊合成邊播放，並預先合成下一節，減少節與節之間的停頓。
+ * 使用手機已下載的離線中文聲音，先排好後面幾節，節與節之間不用等。
  */
 class ReadAloudController(private val context: Context, private val scope: CoroutineScope) {
     private val _state = MutableStateFlow<ReadState>(ReadState.Idle)
     val state: StateFlow<ReadState> = _state
 
-    private val kokoro = KokoroEngine(context)
     val system = SystemTtsEngine(context)
-    private val synthDispatcher = Executors.newSingleThreadExecutor { r -> Thread(r, "tts").apply { priority = Thread.MAX_PRIORITY } }.asCoroutineDispatcher()
-    private val playDispatcher = Executors.newSingleThreadExecutor { r -> Thread(r, "tts-play") }.asCoroutineDispatcher()
     private var job: Job? = null
     /** 每次重新開始朗讀就加一；舊的朗讀工作不能再改狀態。 */
     @Volatile private var gen = 0
     private fun setState(g: Int, st: ReadState) { if (g == gen) _state.value = st }
-    private var player: PcmPlayer? = null
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var focus: AudioFocusRequest? = null
 
     private var bible: Bible? = null
-    private var voice: VoiceInfo = BuiltInVoices.all[0]
+    private var voice: VoiceInfo = VoiceInfo("system:", "手機的聲音", "", null)
     private var speed = 1f
     private var range = ReadRange.CHAPTER
     private var startIndex = 0
     private var endIndex = 0
 
     /** 先載入內建聲音模型（不播放）。 */
-    fun warmUp() { scope.launch(synthDispatcher) { runCatching { kokoro.ensure() } } }
+    fun warmUp() { scope.launch { runCatching { system.ensure() } } }
 
     fun configure(voice: VoiceInfo, speed: Float) { this.voice = voice; this.speed = speed }
 
@@ -109,7 +100,7 @@ class ReadAloudController(private val context: Context, private val scope: Corou
             requestFocus()
             ReadAloudService.start(context)
             setState(g, active(b, index, paused = false, preparing = true))
-            val ok = if (voice.builtIn) runKokoro(b, index, g) else runSystem(b, index, g)
+            val ok = runSystem(b, index, g)
             if (ok && g == gen) {
                 _state.value = ReadState.Finished(finishedMessage(b))
                 stopService()
@@ -134,75 +125,42 @@ class ReadAloudController(private val context: Context, private val scope: Corou
         return head + body
     }
 
-    private suspend fun runKokoro(b: Bible, from: Int, gen: Int): Boolean = withContext(Dispatchers.Default) {
-        val sr = runCatching { withContext(synthDispatcher) { kokoro.ensure(); kokoro.sampleRate } }.getOrElse {
-            setState(gen, ReadState.Failed("內建聲音載入失敗，可以改用手機的聲音"))
-            return@withContext false
-        }
-        val p = PcmPlayer(sr).also { player = it }
-        // 合成在 tts 執行緒，播放在另一條執行緒。每合成好一句就送去播放，
-        // 佇列裡最多先備好幾句＝邊播邊預先合成下一節。
-        class Piece(val index: Int, val samples: FloatArray?, val verseEnd: Boolean)
-        val queue = Channel<Piece>(capacity = 6)
-        val sid = voice.kokoroSid
-        val spd = speed * BuiltInVoices.speedFactor(voice.id)
-        val producer = launch(synthDispatcher) {
-            for (i in from..endIndex) {
-                kokoro.synthesize(textFor(b, i), sid, spd) { s ->
-                    // 這裡是原生回呼，不能掛起：佇列滿了就小睡等待
-                    var sent = false
-                    while (isActive && !sent) {
-                        val r = queue.trySend(Piece(i, s, false))
-                        if (r.isSuccess) sent = true else if (r.isClosed) break else Thread.sleep(15)
-                    }
-                    sent && isActive
-                }
-                if (!isActive) break
-                queue.send(Piece(i, null, true))
-            }
-            queue.close()
-        }
-        var completed = true
-        try {
-            withContext(playDispatcher) {
-                var current = -1
-                for (piece in queue) {
-                    if (!isActive) break
-                    if (piece.index != current) {
-                        current = piece.index
-                        setState(gen, active(b, current, paused = false, preparing = false))
-                    }
-                    if (piece.samples != null) p.write(piece.samples)
-                    // 節與節之間留一點空白，聽起來比較從容
-                    else p.write(FloatArray(sr / 5))
-                }
-                if (!isActive) completed = false
-                p.drain { isActive }
-                if (!isActive) completed = false
-            }
-        } catch (t: kotlinx.coroutines.CancellationException) {
-            completed = false
-            throw t
-        } finally {
-            producer.cancel()
-            queue.cancel()
-            p.stop()
-            p.release()
-            player = null
-        }
-        completed
-    }
-
+    /**
+     * 用手機的聲音朗讀：目前這節之後先排 2 節進系統佇列，節與節之間不用等。
+     * 系統回報「開始唸第 i 節」時更新畫面高亮。
+     */
     private suspend fun runSystem(b: Bible, from: Int, gen: Int): Boolean {
-        for (i in from..endIndex) {
-            setState(gen, active(b, i, paused = false, preparing = false))
-            val ok = system.speak(textFor(b, i), voice.systemVoiceName, speed)
-            if (!ok) {
-                setState(gen, ReadState.Failed("手機的聲音無法朗讀，請改用內建聲音"))
-                return false
-            }
+        val t = system.prepare(voice.systemVoiceName, speed) ?: run {
+            setState(gen, ReadState.Failed("這支手機沒有可用的中文朗讀聲音，請到手機設定下載"))
+            return false
         }
-        return true
+        val events = Channel<TtsEvent>(Channel.UNLIMITED)
+        system.events = events
+        val tag = "g$gen-"
+        var next = from
+        fun push(flush: Boolean): Boolean {
+            if (next > endIndex) return true
+            val ok = system.enqueue(t, textFor(b, next), tag + next, flush)
+            next++
+            return ok
+        }
+        try {
+            if (!push(flush = true)) { setState(gen, ReadState.Failed("手機的聲音無法朗讀")); return false }
+            push(false); push(false)
+            while (true) {
+                val e = events.receive()
+                val id = when (e) { is TtsEvent.Start -> e.id; is TtsEvent.Done -> e.id; is TtsEvent.Error -> e.id }
+                if (!id.startsWith(tag)) continue
+                val i = id.removePrefix(tag).toInt()
+                when (e) {
+                    is TtsEvent.Start -> { setState(gen, active(b, i, paused = false, preparing = false)); push(false) }
+                    is TtsEvent.Done -> if (i >= endIndex) return true
+                    is TtsEvent.Error -> { setState(gen, ReadState.Failed("手機的聲音無法朗讀")); return false }
+                }
+            }
+        } finally {
+            if (system.events === events) system.events = null
+        }
     }
 
     private fun finishedMessage(b: Bible): String {
@@ -220,7 +178,6 @@ class ReadAloudController(private val context: Context, private val scope: Corou
         gen++
         job?.cancel()
         system.stop()
-        player?.stop()
         _state.value = s.copy(paused = true, preparing = false)
     }
 
@@ -245,7 +202,6 @@ class ReadAloudController(private val context: Context, private val scope: Corou
         gen++
         job?.cancel()
         system.stop()
-        player?.stop()
         _state.value = ReadState.Idle
         stopService()
         abandonFocus()
@@ -255,17 +211,24 @@ class ReadAloudController(private val context: Context, private val scope: Corou
         if (_state.value is ReadState.Finished || _state.value is ReadState.Failed) _state.value = ReadState.Idle
     }
 
-    /** 試聽：唸一小段，回傳是否完整播完。 */
+    /** 試聽：唸一小段，唸完或被停止才返回。 */
     suspend fun preview(v: VoiceInfo, text: String): Boolean {
-        if (!v.builtIn) return system.speak(text, v.systemVoiceName, 1f)
-        return withContext(synthDispatcher) {
-            val sr = kokoro.ensure().let { kokoro.sampleRate }
-            val p = PcmPlayer(sr)
-            try {
-                kokoro.synthesize(text, v.kokoroSid, BuiltInVoices.speedFactor(v.id)) { s -> if (isActive) { p.write(s); true } else false }
-                p.drain { isActive }
-                isActive
-            } finally { p.stop(); p.release() }
+        val t = system.prepare(v.systemVoiceName, 1f) ?: return false
+        val events = Channel<TtsEvent>(Channel.UNLIMITED)
+        system.events = events
+        return try {
+            if (!system.enqueue(t, text, "preview", flush = true)) return false
+            while (true) {
+                when (val e = events.receive()) {
+                    is TtsEvent.Done -> if (e.id == "preview") return true
+                    is TtsEvent.Error -> if (e.id == "preview") return false
+                    else -> {}
+                }
+            }
+            @Suppress("UNREACHABLE_CODE") false
+        } finally {
+            system.stop()
+            if (system.events === events) system.events = null
         }
     }
 

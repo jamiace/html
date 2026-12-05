@@ -26,9 +26,8 @@ fun AboutScreen(vm: MainViewModel) {
             H("語音辨識")
             P("sherpa-onnx（Apache-2.0）與 streaming Zipformer 中文模型（Apache-2.0），全部在手機上執行。")
             H("朗讀聲音")
-            P("Kokoro-82M v1.1-zh（Apache-2.0），透過 sherpa-onnx 離線執行。聲音名稱為 App 內的稱呼。也可以使用手機已下載的離線中文聲音。")
+            P("使用手機已下載的離線中文聲音（Android 文字轉語音）。聲音名稱為 App 內的稱呼。")
             H("其他")
-            P("讀音與斷詞：espeak-ng 音素資料（GPL-3.0）、cppjieba 字典（MIT），破音字由本 App 另外校正。")
             P("繁簡對照：OpenCC（Apache-2.0）。拼音字表：pypinyin（MIT）。介面：Jetpack Compose（Apache-2.0）。")
             P("本 App 僅供內部使用。")
         }

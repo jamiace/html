@@ -24,7 +24,7 @@ data class UserSettings(
     val position: VerseRef = VerseRef(0, 1, 1), // 首次：創世記 1:1
     val recent: List<VerseRef> = emptyList(),
     val introSeen: Boolean = false,
-    val voiceId: String = "kokoro:shufen",
+    val voiceId: String = "",
     val ttsSpeed: Float = 1.0f,
     val readRange: ReadRange = ReadRange.CHAPTER,
     val micPrimerSeen: Boolean = false,
@@ -46,6 +46,8 @@ class SettingsStore(private val context: Context) {
         val range = stringPreferencesKey("range")
         val micPrimer = booleanPreferencesKey("mic_primer")
         val schema = intPreferencesKey("schema")
+        val voiceNames = stringPreferencesKey("voice_names")
+        val highlights = stringPreferencesKey("highlights")
     }
 
     val flow: Flow<UserSettings> = context.store.data.map { p -> read(p) }
@@ -59,7 +61,7 @@ class SettingsStore(private val context: Context) {
         position = p[K.pos]?.let { decode(it) } ?: VerseRef(0, 1, 1),
         recent = p[K.recent]?.split(';')?.mapNotNull { decode(it) } ?: emptyList(),
         introSeen = p[K.intro] ?: false,
-        voiceId = p[K.voice] ?: "kokoro:shufen",
+        voiceId = p[K.voice]?.takeIf { it.startsWith("system:") } ?: "",
         ttsSpeed = p[K.speed] ?: 1.0f,
         readRange = p[K.range]?.let { runCatching { ReadRange.valueOf(it) }.getOrNull() } ?: ReadRange.CHAPTER,
         micPrimerSeen = p[K.micPrimer] ?: false,
@@ -79,6 +81,29 @@ class SettingsStore(private val context: Context) {
     suspend fun setIntroSeen() = context.store.edit { it[K.intro] = true }
     suspend fun setMicPrimerSeen() = context.store.edit { it[K.micPrimer] = true }
     suspend fun setVoice(id: String) = context.store.edit { it[K.voice] = id }
+
+    /** 手機聲音的配名表（見 SystemVoiceNames）。 */
+    suspend fun voiceNames(): String? = context.store.data.first()[K.voiceNames]
+    suspend fun setVoiceNames(s: String) = context.store.edit { it[K.voiceNames] = s }
+
+    /** 標記：每行「書.章.節\t顏色」。 */
+    val highlights: Flow<Map<VerseRef, Int>> = context.store.data.map { p ->
+        p[K.highlights].orEmpty().split('\n').mapNotNull { line ->
+            val parts = line.split('\t')
+            val r = decode(parts[0]) ?: return@mapNotNull null
+            r to (parts.getOrNull(1)?.toIntOrNull() ?: 0)
+        }.toMap()
+    }
+
+    suspend fun setHighlight(refs: List<VerseRef>, color: Int?) = context.store.edit { p ->
+        val m = p[K.highlights].orEmpty().split('\n').mapNotNull { line ->
+            val parts = line.split('\t')
+            val r = decode(parts[0]) ?: return@mapNotNull null
+            r to (parts.getOrNull(1)?.toIntOrNull() ?: 0)
+        }.toMap().toMutableMap()
+        for (r in refs) if (color == null) m.remove(r) else m[r] = color
+        p[K.highlights] = m.entries.joinToString("\n") { "${encode(it.key)}\t${it.value}" }
+    }
     suspend fun setSpeed(s: Float) = context.store.edit { it[K.speed] = s }
     suspend fun setRange(r: ReadRange) = context.store.edit { it[K.range] = r.name }
 
