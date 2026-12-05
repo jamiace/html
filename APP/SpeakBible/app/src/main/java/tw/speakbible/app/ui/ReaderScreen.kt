@@ -269,7 +269,7 @@ private fun VerseBlock(v: Verse, mark: VerseMark, highlight: Int?, fontSize: Flo
                 .padding(horizontal = 10.dp, vertical = if (mark == VerseMark.None && highlight == null) 2.dp else 6.dp),
         ) {
             when (mark) {
-                VerseMark.Located -> MarkLabel(Ico.Mic, "朗讀定位", c.locLabel)
+                VerseMark.Located -> MarkLabel(Ico.Mic, "語音找到這裡", c.locLabel)
                 VerseMark.Reading -> MarkLabel(Ico.Speaker, "正在朗讀", c.accent)
                 VerseMark.Selected -> MarkLabel(Ico.Check, "已選取", c.accent)
                 VerseMark.None -> {}
@@ -283,7 +283,7 @@ private fun VerseBlock(v: Verse, mark: VerseMark, highlight: Int?, fontSize: Flo
                     append(" ")
                     append(v.text)
                     if (v.notes.isNotEmpty()) {
-                        withStyle(SpanStyle(fontFamily = Type.sans, fontSize = (fontSize * 0.55f).coerceAtLeast(12f).sp, color = c.accent, baselineShift = BaselineShift.Superscript)) { append(" 註") }
+                        withStyle(SpanStyle(fontFamily = Type.sans, fontSize = (fontSize * 0.55f).coerceAtLeast(12f).sp, color = c.accent, baselineShift = BaselineShift.Superscript)) { append("\u00A0註") }
                     }
                 },
                 style = Type.scripture(fontSize, lineMul, c.text),
