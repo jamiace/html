@@ -103,6 +103,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 閱讀器目前畫面最上方那一節（用來記住位置）。 */
     var firstVisibleVerse = 1
+    /** 畫面上最後一個看得到的節。 */
+    var lastVisibleVerse = 1
     private var token = 0L
 
     init {
@@ -181,14 +183,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         systemVoices.firstOrNull { it.id == s.voiceId } ?: systemVoices.firstOrNull()
             ?: VoiceInfo(s.voiceId.ifEmpty { "system:" }, "手機的聲音", "", s.voiceId.removePrefix("system:").ifEmpty { null })
 
-    /** 朗讀起點：語音定位的那一節（同一章時），否則畫面最上方那一節。 */
+    /**
+     * 朗讀起點：
+     * 1. 有選取經節 → 最前面的選取；
+     * 2. 語音定位的那一節還在畫面上 → 那一節；
+     * 3. 否則畫面上第一個看得到開頭的節（捲到畫面上方的就跳過）。
+     */
     fun readStart(): VerseRef? {
         val c = chapter ?: return null
+        selectedVerses().firstOrNull()?.let { return it.ref }
         val loc = located
-        if (loc != null && loc.ref.book == c.book && loc.ref.chapter == c.chapter) return loc.ref
+        if (loc != null && loc.ref.book == c.book && loc.ref.chapter == c.chapter &&
+            loc.ref.verse in firstVisibleVerse..lastVisibleVerse) return loc.ref
         return VerseRef(c.book, c.chapter, firstVisibleVerse)
     }
 
+    /** 按「朗讀」：馬上從 readStart() 開始，範圍、語速沿用上次的設定。 */
+    fun readNow(s: UserSettings) {
+        val b = repo.loaded.value?.bible ?: return
+        val from = readStart() ?: return
+        voice.stop()
+        clearFound()
+        clearSelection()
+        sheet = Sheet.None
+        readAloud.start(b, from, s.readRange, voiceFor(s), s.ttsSpeed)
+    }
+
+    /** 朗讀設定面板的「套用」：朗讀中就從目前這一節依新設定接著讀。 */
     fun startReading(s: UserSettings, range: ReadRange, speed: Float) {
         val b = repo.loaded.value?.bible ?: return
         voice.stop()
@@ -197,6 +218,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val from = if (rs is ReadState.Active) rs.ref else readStart() ?: return
         viewModelScope.launch { store.setRange(range); store.setSpeed(speed) }
         sheet = Sheet.None
+        clearSelection()
         readAloud.start(b, from, range, voiceFor(s), speed)
     }
 
@@ -257,6 +279,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         chapter = c
         scroll = ScrollRequest(verse, ++token, animate)
         firstVisibleVerse = verse
+        lastVisibleVerse = verse
         viewModelScope.launch {
             store.setPosition(VerseRef(c.book, c.chapter, verse))
             if (remember) store.addRecent(VerseRef(c.book, c.chapter, verse))
@@ -280,12 +303,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         b.previousChapter(c)?.let { openChapter(it) }
     }
 
-    /** 閱讀器回報捲動位置（節號），存成閱讀位置。 */
-    fun onVisibleVerse(v: Int) {
-        if (v == firstVisibleVerse) return
-        firstVisibleVerse = v
+    /** 閱讀器回報畫面上看得到的節（first：開頭在畫面內的第一節），並存成閱讀位置。 */
+    fun onVisibleRange(first: Int, last: Int) {
+        lastVisibleVerse = last
+        if (first == firstVisibleVerse) return
+        firstVisibleVerse = first
         val c = chapter ?: return
-        viewModelScope.launch { store.setPosition(VerseRef(c.book, c.chapter, v)) }
+        viewModelScope.launch { store.setPosition(VerseRef(c.book, c.chapter, first)) }
     }
 
     /** 語音定位：先記下原位置以便撤銷，再跳轉並標示。 */

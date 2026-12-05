@@ -16,6 +16,7 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import android.widget.Toast
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.FileProvider
 import tw.speakbible.app.R
 import tw.speakbible.core.Books
@@ -24,6 +25,21 @@ import java.io.File
 
 /** 複製與分享經文（文字、或做成經文圖卡給 Facebook／Instagram）。 */
 object ShareVerses {
+    const val LINE = "jp.naver.line.android"
+    const val FACEBOOK = "com.facebook.katana"
+    const val INSTAGRAM = "com.instagram.android"
+
+    /** 手機上已安裝的 App 圖示（沒裝就是 null）。 */
+    fun appIcon(ctx: Context, pkg: String): androidx.compose.ui.graphics.ImageBitmap? = runCatching {
+        val d = ctx.packageManager.getApplicationIcon(pkg)
+        val px = (56 * ctx.resources.displayMetrics.density).toInt()
+        val b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(b)
+        d.setBounds(0, 0, px, px)
+        d.draw(cv)
+        b.asImageBitmap()
+    }.getOrNull()
+
     /** 「約翰福音 3:16-18」或「約翰福音 3:16, 18」。 */
     fun label(vs: List<Verse>): String {
         if (vs.isEmpty()) return ""
@@ -63,13 +79,13 @@ object ShareVerses {
     }
 
     fun line(ctx: Context, vs: List<Verse>) = start(
-        ctx, Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text(vs)).setPackage("jp.naver.line.android"), "LINE",
+        ctx, Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text(vs)).setPackage(LINE), "LINE",
     )
 
     /** Facebook 不接受預先填好的文字，所以分享經文圖卡，並把文字先放進剪貼簿方便貼上。 */
-    fun facebook(ctx: Context, vs: List<Verse>) = image(ctx, vs, "com.facebook.katana", "Facebook")
+    fun facebook(ctx: Context, vs: List<Verse>) = image(ctx, vs, FACEBOOK, "Facebook")
 
-    fun instagram(ctx: Context, vs: List<Verse>) = image(ctx, vs, "com.instagram.android", "Instagram")
+    fun instagram(ctx: Context, vs: List<Verse>) = image(ctx, vs, INSTAGRAM, "Instagram")
 
     fun other(ctx: Context, vs: List<Verse>) = start(
         ctx, Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text(vs)), "分享經文"), null,

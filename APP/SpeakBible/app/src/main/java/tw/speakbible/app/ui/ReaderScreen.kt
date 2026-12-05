@@ -188,10 +188,18 @@ fun ReaderScreen(
                     listState.animateScrollBy(info.offset - target)
                 }
             }
+            // 回報畫面上看得到的節：開頭已捲出畫面三分之一以上的節不算（朗讀從下一節開始）
             LaunchedEffect(verses) {
-                snapshotFlow { listState.firstVisibleItemIndex }
+                snapshotFlow {
+                    val li = listState.layoutInfo
+                    val items = li.visibleItemsInfo.filter { it.index in 1..verses.size }
+                    val first = items.firstOrNull { it.offset >= -it.size / 3 } ?: items.firstOrNull()
+                    val last = items.lastOrNull { it.offset < li.viewportEndOffset - 24 } ?: items.lastOrNull()
+                    if (first == null || last == null) null
+                    else verses[first.index - 1].verseStart to verses[last.index - 1].verseEnd
+                }
                     .distinctUntilChanged()
-                    .collect { i -> verses.getOrNull((i - 1).coerceAtLeast(0))?.let { vm.onVisibleVerse(it.verseStart) } }
+                    .collect { r -> if (r != null) vm.onVisibleRange(r.first, r.second) }
             }
             LazyColumn(
                 state = listState,

@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
@@ -66,6 +67,7 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
     private val initLock = Mutex()
     private var job: Job? = null
     @Volatile private var running = false
+    @Volatile private var sessionId = 0
 
     /** 先在背景載入模型（不收音），讓按下麥克風時更快。 */
     fun warmUp() {
@@ -105,9 +107,13 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
         if (running) return
         running = true
         _state.value = VoiceState.Preparing
+        val old = job
+        val session = ++sessionId
         job = scope.launch(asrDispatcher) {
+            // 剛找到經文就馬上再按：等上一次把麥克風放掉
+            old?.cancelAndJoin()
             val rec = try { ensureRecognizer() } catch (t: Throwable) {
-                running = false
+                if (session == sessionId) running = false
                 _state.value = VoiceState.Failed(VoiceState.Reason.InitFailed)
                 return@launch
             }
@@ -121,7 +127,7 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
             } catch (t: Throwable) { null }
             if (audio == null || audio.state != AudioRecord.STATE_INITIALIZED) {
                 audio?.release()
-                running = false
+                if (session == sessionId) running = false
                 _state.value = VoiceState.Failed(VoiceState.Reason.MicBusy)
                 return@launch
             }
@@ -182,7 +188,7 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
                         locateJob = scope.launch(Dispatchers.Default) {
                             val d = locator.evaluate(snapshot, parser)
                             val go = gate.feed(d, snapshot, SystemClock.elapsedRealtime(), endpoint)
-                            if (go != null && running) {
+                            if (go != null && running && session == sessionId) {
                                 running = false
                                 _state.value = VoiceState.Found(go)
                             } else if (running) {
@@ -196,11 +202,13 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
                     if (now - startedAt > 60_000) { _state.value = VoiceState.Failed(VoiceState.Reason.TimedOut); break }
                 }
             } finally {
-                running = false
                 runCatching { audio.stop() }
                 audio.release()
                 stream.release()
-                if (_state.value is VoiceState.Listening || _state.value is VoiceState.Preparing) _state.value = VoiceState.Idle
+                if (session == sessionId) {
+                    running = false
+                    if (_state.value is VoiceState.Listening || _state.value is VoiceState.Preparing) _state.value = VoiceState.Idle
+                }
             }
         }
     }

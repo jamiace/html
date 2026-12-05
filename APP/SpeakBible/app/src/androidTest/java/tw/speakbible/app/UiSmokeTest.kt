@@ -38,25 +38,42 @@ class UiSmokeTest {
             runCatching { compose.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
         }
 
+    /** 存一張整個螢幕的截圖（含底部面板），CI 會拉回來給人看。 */
+    private fun shot(name: String) {
+        compose.waitForIdle()
+        Thread.sleep(600)
+        val bmp = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
+        val dir = compose.activity.getExternalFilesDir("shots") ?: return
+        java.io.File(dir, "$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        println("SMOKE 截圖 $name")
+    }
+
+    private fun scrollTo(i: Int) = compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction()).performScrollToIndex(i)
+
     @Test fun readAloudAndVoiceFind() {
         val app = compose.activity.application as SpeakBibleApp
+        compose.activity.getExternalFilesDir("shots")?.listFiles()?.forEach { it.delete() }
         // 首次開啟：說明頁
         waitText("開始閱讀", 60_000)
+        shot("01_intro")
         compose.onNodeWithText("開始閱讀").performClick()
         waitText("語音尋經")
+        shot("02_reader")
 
-        // 朗讀：打開設定、開始
+        // 朗讀：從畫面上第一節開始（捲到第 5 節在最上面）
+        scrollTo(5)
+        compose.waitForIdle()
         compose.onNodeWithText("朗讀經文").performClick()
-        waitText("開始朗讀")
-        compose.onNodeWithText("開始朗讀").performClick()
         compose.waitUntil(180_000) {
             val s = app.readAloud.state.value
             (s is ReadState.Active && !s.preparing) || s is ReadState.Failed
         }
         val st = app.readAloud.state.value
         assertTrue("朗讀沒有開始：$st", st is ReadState.Active)
-        waitText("正在朗讀", 60_000)
         println("SMOKE 朗讀中：$st")
+        assertTrue("應從畫面上第一節（5）開始：$st", (st as ReadState.Active).ref.verse == 5)
+        waitText("正在朗讀", 60_000)
+        shot("03_reading")
 
         // 朗讀中按麥克風：朗讀暫停、開始聆聽
         compose.onNodeWithContentDescription("暫停朗讀並語音尋經").performClick()
@@ -67,6 +84,8 @@ class UiSmokeTest {
         val rs = app.readAloud.state.value
         assertTrue("朗讀應該暫停：$rs", rs is ReadState.Active && rs.paused)
         println("SMOKE 語音狀態：${app.voice.state.value}")
+        Thread.sleep(1500)
+        shot("04_listening")
         if (app.voice.state.value is VoiceState.Listening) {
             compose.onNodeWithText("停止").performClick()
             compose.waitUntil(10_000) { app.voice.state.value is VoiceState.Idle }
@@ -99,23 +118,43 @@ class UiSmokeTest {
         waitText("不用上網")
         compose.waitUntil(10_000) { compose.onAllNodesWithText("試聽").fetchSemanticsNodes().isNotEmpty() }
         println("SMOKE 手機聲音：" + compose.onAllNodesWithText("聲").fetchSemanticsNodes().size)
+        shot("05_voices")
         compose.onNodeWithContentDescription("返回").performClick()
 
-        // 點經節選取 → 標記 → 複製
+        // 點經節選取 → 標記 → 分享面板 → 剪貼簿
         waitText("語音尋經")
-        compose.onNode(androidx.compose.ui.test.hasScrollToIndexAction()).performScrollToIndex(0)
+        scrollTo(0)
         compose.onAllNodesWithText("起初", substring = true).onFirst().performClick()
-        waitText("已選 創世記 1:1")
+        waitText("已選取")
+        shot("06_selection")
         compose.onNodeWithContentDescription("標記黃色").performClick()
         compose.waitUntil(10_000) { app.settings.let { kotlinx.coroutines.runBlocking { it.highlights.first() } }.isNotEmpty() }
         compose.onAllNodesWithText("起初", substring = true).onFirst().performClick()
-        waitText("已選 創世記 1:1")
-        compose.onNodeWithText("複製").performClick()
+        waitText("已選取")
+        shot("07_selection_marked")
+        compose.onNodeWithText("分享").performClick()
+        waitText("Instagram")
+        shot("08_share")
+        compose.onNodeWithText("剪貼簿").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("語音尋經").fetchSemanticsNodes().isNotEmpty() }
         val clip = (compose.activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip
         val copied = clip?.getItemAt(0)?.text?.toString().orEmpty()
         println("SMOKE 複製：$copied")
         assertTrue("複製內容不對：$copied", copied.contains("起初") && copied.contains("創世記 1:1"))
+
+        // 選兩段（第 3、2 節）按「朗讀」→ 從最前面的第 2 節開始
+        compose.onAllNodesWithText("上帝說：「要有光", substring = true).onFirst().performClick()
+        compose.onAllNodesWithText("地是空虛混沌", substring = true).onFirst().performClick()
+        waitText("創世記 1:2-3")
+        compose.onNodeWithText("朗讀").performClick()
+        compose.waitUntil(60_000) { app.readAloud.state.value is ReadState.Active }
+        val st2 = app.readAloud.state.value as ReadState.Active
+        println("SMOKE 選取後朗讀：$st2")
+        assertTrue("應從選取最前面的第 2 節開始：$st2", st2.ref.verse == 2)
+        compose.waitUntil(60_000) { (app.readAloud.state.value as? ReadState.Active)?.preparing == false }
+        compose.onNodeWithContentDescription("停止朗讀").performClick()
+        compose.waitUntil(10_000) { app.readAloud.state.value is ReadState.Idle }
+
         // 經文圖卡
         val vs = listOf(compose.activity.let { (it.application as SpeakBibleApp).repo.loaded.value!!.bible.verses[0] })
         val uri = tw.speakbible.app.ui.ShareVerses.cardUri(compose.activity, vs)

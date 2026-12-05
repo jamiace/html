@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -89,6 +90,15 @@ fun Dock(vm: MainViewModel, bible: Bible, s: UserSettings) {
             else -> launcher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
+    // 朗讀：Android 13 以上第一次先要通知權限（通知列可以暫停、停止），不擋住朗讀
+    val notify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    val onRead: () -> Unit = {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) notify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        vm.readNow(s)
+    }
+
     if (primer) {
         AlertDialog(
             onDismissRequest = { primer = false },
@@ -118,7 +128,7 @@ fun Dock(vm: MainViewModel, bible: Bible, s: UserSettings) {
         val r = readState
         val f = vm.found
         when {
-            vm.selected.isNotEmpty() -> SelectionBar(vm)
+            vm.selected.isNotEmpty() -> SelectionBar(vm, onRead)
             v is VoiceState.Preparing || v is VoiceState.Listening -> {
                 val level = (v as? VoiceState.Listening)?.level ?: 0f
                 val hint = (v as? VoiceState.Listening)?.hint ?: VoiceState.Hint.None
@@ -186,19 +196,21 @@ fun Dock(vm: MainViewModel, bible: Bible, s: UserSettings) {
                 ChapterLinks(vm, bible)
             }
             f != null -> {
+                // 找到經文：提示可撤銷，但下面的按鈕照常可用，馬上就能再找下一處
                 StatusCard(
                     lead = { Badge(null, c.accent, c.onAccent, Ico.Check) },
-                    title = "已定位：${f.label}",
-                    sub = if (f.readingPaused) "朗讀已暫停" else "已停止聆聽",
+                    title = f.label,
+                    sub = if (f.readingPaused) "已找到，朗讀暫停中" else "已找到",
                     action = {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (vm.undoTarget != null) SmallPill("撤銷", vm::undoLocate, ico = Ico.Undo, strong = !f.readingPaused)
-                            if (f.readingPaused) SmallPill("從這節朗讀", vm::readFromFound, ico = Ico.Play, filled = true)
+                            if (vm.undoTarget != null) SmallPill("撤銷", vm::undoLocate, ico = Ico.Undo, strong = false)
+                            if (f.readingPaused) SmallPill("從這節讀", vm::readFromFound, ico = Ico.Play, filled = true)
                         }
                     },
+                    onClose = vm::clearFound,
                     progressKey = f.token,
                 )
-                if (f.readingPaused) Spacer(Modifier.height(6.dp)) else ChapterLinks(vm, bible)
+                MainButtons(vm, bible, onMic, onRead)
             }
             r is ReadState.Active -> PlayerBar(vm, r, onMic)
             r is ReadState.Finished || r is ReadState.Failed -> {
@@ -208,15 +220,15 @@ fun Dock(vm: MainViewModel, bible: Bible, s: UserSettings) {
                     title = msg, sub = if (r is ReadState.Finished) "朗讀已結束" else "朗讀停止了",
                     action = { SmallPill("好", vm.readAloud::dismissMessage) },
                 )
-                MainButtons(vm, bible, onMic)
+                MainButtons(vm, bible, onMic, onRead)
             }
-            else -> MainButtons(vm, bible, onMic)
+            else -> MainButtons(vm, bible, onMic, onRead)
         }
     }
 }
 
 @Composable
-private fun MainButtons(vm: MainViewModel, bible: Bible, onMic: () -> Unit) {
+private fun MainButtons(vm: MainViewModel, bible: Bible, onMic: () -> Unit, onRead: () -> Unit) {
     val ch = vm.chapter ?: return
     Row(
         Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 12.dp, bottom = 14.dp),
@@ -227,7 +239,7 @@ private fun MainButtons(vm: MainViewModel, bible: Bible, onMic: () -> Unit) {
         val next = bible.nextChapter(ch)
         ChapterArrow(Ico.ChevronLeft, "上一章", prev?.let { "上一章：${Books.all[it.book].name} ${it.chapter}" }) { vm.previousChapter() }
         PrimaryPill("語音尋經", onMic, Modifier.weight(1f), ico = Ico.Mic)
-        OutlinePill("朗讀經文", { vm.sheet = Sheet.ReadAloud }, Modifier.weight(1f), ico = Ico.Speaker)
+        OutlinePill("朗讀經文", onRead, Modifier.weight(1f), ico = Ico.Speaker)
         ChapterArrow(Ico.ChevronRight, "下一章", next?.let { "下一章：${Books.all[it.book].name} ${it.chapter}" }) { vm.nextChapter() }
     }
 }
@@ -415,38 +427,58 @@ private fun ChapterArrow(ico: Ico, label: String, a11y: String?, onClick: () -> 
     }
 }
 
-/** 選取經節後的動作：標記顏色、複製、分享、註腳。 */
+/** 選取經節後的動作：標記顏色，朗讀、分享、複製、註腳。 */
 @Composable
-private fun SelectionBar(vm: MainViewModel) {
+private fun SelectionBar(vm: MainViewModel, onRead: () -> Unit) {
     val c = LocalPalette.current
     val ctx = LocalContext.current
     val vs = vm.selectedVerses()
+    val highlights by vm.highlights.collectAsState()
+    val marks = vs.map { highlights[it.ref] }
+    val current = marks.distinct().singleOrNull()
+    val anyMarked = marks.any { it != null }
     var share by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("已選 ${ShareVerses.label(vs)}", style = Type.ui(17, FontWeight.Bold, c.text), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            IconButton48(Ico.Close, "取消選取", c.text, vm::clearSelection)
+            Text(
+                ShareVerses.label(vs), style = Type.ui(18, FontWeight.Bold, c.text),
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
+            IconButton48(Ico.Close, "取消選取", c.sub, vm::clearSelection)
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("標記", style = Type.ui(15, FontWeight.Medium, c.sub))
+        // 標記：四個顏色＋清除；再按一次同色就是取消
+        Row(
+            Modifier.fillMaxWidth().padding(end = 8.dp, top = 2.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             for (i in 0..3) {
+                val on = current == i
                 Box(
-                    Modifier.size(44.dp).clip(CircleShape).background(highlightColor(c, i)).border(2.dp, c.line, CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = "標記成${HighlightNames[i]}色") { vm.highlightSelected(i) }
-                        .semantics { contentDescription = "標記${HighlightNames[i]}色" },
-                )
+                    Modifier.size(48.dp).clip(CircleShape).background(highlightColor(c, i))
+                        .border(if (on) 3.dp else 1.dp, if (on) c.text else c.line, CircleShape)
+                        .clickable(role = Role.Button, onClickLabel = if (on) "取消標記" else "標記成${HighlightNames[i]}色") {
+                            vm.highlightSelected(if (on) null else i)
+                        }
+                        .semantics { contentDescription = "標記${HighlightNames[i]}色" + if (on) "，已標記" else "" },
+                    contentAlignment = Alignment.Center,
+                ) { if (on) Icon(Ico.Check, c.text, 24.dp) }
             }
-            Spacer(Modifier.weight(1f))
-            SmallPill("清除", { vm.highlightSelected(null) }, strong = false)
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).border(1.dp, c.line, CircleShape)
+                    .clickable(enabled = anyMarked, role = Role.Button) { vm.highlightSelected(null) }
+                    .semantics { contentDescription = "清除標記" },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Ico.Eraser, if (anyMarked) c.text else c.line, 22.dp) }
         }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallPillWide("複製", Modifier.weight(1f)) { ShareVerses.copy(ctx, vs); vm.clearSelection() }
-            SmallPillWide("分享", Modifier.weight(1f), filled = true) { share = true }
-            if (vs.any { it.notes.isNotEmpty() }) SmallPillWide("註腳", Modifier.weight(1f)) { vm.noteVerses = vs.filter { it.notes.isNotEmpty() } }
+        Row(Modifier.fillMaxWidth().padding(end = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ActionTile(Ico.Play, "朗讀", Modifier.weight(1f), filled = true, onClick = onRead)
+            ActionTile(Ico.Share, "分享", Modifier.weight(1f)) { share = true }
+            ActionTile(Ico.Copy, "複製", Modifier.weight(1f)) { ShareVerses.copy(ctx, vs); vm.clearSelection() }
+            if (vs.any { it.notes.isNotEmpty() }) ActionTile(Ico.Note, "註腳", Modifier.weight(1f)) { vm.noteVerses = vs.filter { it.notes.isNotEmpty() } }
         }
     }
-    if (share) ShareSheet(onDismiss = { share = false }) { target ->
+    if (share) ShareSheet(ShareVerses.label(vs), onDismiss = { share = false }) { target ->
         share = false
         when (target) {
             0 -> ShareVerses.line(ctx, vs)
@@ -459,50 +491,109 @@ private fun SelectionBar(vm: MainViewModel) {
     }
 }
 
+/** 圖示在上、字在下的大按鈕。 */
 @Composable
-private fun SmallPillWide(text: String, modifier: Modifier, filled: Boolean = false, onClick: () -> Unit) {
+private fun ActionTile(ico: Ico, text: String, modifier: Modifier, filled: Boolean = false, onClick: () -> Unit) {
     val c = LocalPalette.current
-    val shape = RoundedCornerShape(26.dp)
-    Box(
-        modifier.height(52.dp).clip(shape).background(if (filled) c.accent else c.bg)
-            .border(if (filled) 0.dp else 2.dp, if (filled) Color.Transparent else c.accent, shape)
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier.height(68.dp).clip(shape).background(if (filled) c.accent else c.surface)
             .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, style = Type.ui(17, FontWeight.Bold, if (filled) c.onAccent else c.text)) }
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(ico, if (filled) c.onAccent else c.text, 24.dp)
+        Spacer(Modifier.height(4.dp))
+        Text(text, style = Type.ui(16, FontWeight.Bold, if (filled) c.onAccent else c.text), maxLines = 1)
+    }
 }
 
+/** 分享面板：只放圖示和 App 名稱。手機有裝的 App 用它自己的圖示。 */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun ShareSheet(onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+private fun ShareSheet(label: String, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     val c = LocalPalette.current
+    val ctx = LocalContext.current
+    val icons = remember {
+        listOf(ShareVerses.LINE, ShareVerses.FACEBOOK, ShareVerses.INSTAGRAM).map { ShareVerses.appIcon(ctx, it) }
+    }
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = c.bg,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("分享經文", style = Type.ui(21, FontWeight.Bold, c.text))
-            val opts = listOf(
-                "LINE" to "傳經文文字",
-                "Facebook" to "分享經文圖卡（文字也已複製，可貼上）",
-                "Instagram" to "分享經文圖卡",
-                "複製到剪貼簿" to "到別的地方貼上",
-                "其他 App" to "簡訊、Email 等",
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 20.dp).navigationBarsPadding()) {
+            Text(
+                "分享 $label", style = Type.ui(19, FontWeight.Bold, c.text), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 4.dp, bottom = 18.dp),
             )
-            opts.forEachIndexed { i, (t, sub) ->
-                Row(
-                    Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, c.line, RoundedCornerShape(16.dp))
-                        .clickable(role = Role.Button) { onPick(i) }.padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(t, style = Type.ui(18, FontWeight.Bold, c.text))
-                        Text(sub, style = Type.ui(14, color = c.sub))
-                    }
-                    Icon(Ico.ChevronRight, c.sub, 22.dp)
-                }
+            Row(Modifier.fillMaxWidth()) {
+                ShareTarget("LINE", Modifier.weight(1f), { onPick(0) }) { AppIconOr(icons[0]) { BrandLine() } }
+                ShareTarget("Facebook", Modifier.weight(1f), { onPick(1) }) { AppIconOr(icons[1]) { BrandFacebook() } }
+                ShareTarget("Instagram", Modifier.weight(1f), { onPick(2) }) { AppIconOr(icons[2]) { BrandInstagram() } }
+                ShareTarget("剪貼簿", Modifier.weight(1f), { onPick(3) }) { RoundIcon(Ico.Copy, c.accent, c.onAccent) }
+                ShareTarget("其他", Modifier.weight(1f), { onPick(4) }) { RoundIcon(Ico.MoreH, c.surface2, c.text) }
             }
+            Spacer(Modifier.height(20.dp))
+            OutlinePill("取消", onDismiss, Modifier.fillMaxWidth(), strong = false)
         }
+    }
+}
+
+@Composable
+private fun ShareTarget(name: String, modifier: Modifier, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    val c = LocalPalette.current
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = "分享到$name", onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) { icon() }
+        Spacer(Modifier.height(8.dp))
+        Text(name, style = Type.ui(14, FontWeight.Medium, c.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun AppIconOr(img: androidx.compose.ui.graphics.ImageBitmap?, fallback: @Composable () -> Unit) {
+    if (img != null) androidx.compose.foundation.Image(img, contentDescription = null, modifier = Modifier.size(56.dp))
+    else fallback()
+}
+
+@Composable
+private fun RoundIcon(ico: Ico, bg: Color, fg: Color) {
+    Box(Modifier.size(56.dp).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) { Icon(ico, fg, 26.dp) }
+}
+
+/** 手機沒裝該 App 時的替代圖示（按了會提示沒有安裝）。 */
+@Composable
+private fun BrandLine() {
+    Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF06C755)), contentAlignment = Alignment.Center) {
+        Text("LINE", style = Type.ui(14, FontWeight.Black, Color.White))
+    }
+}
+
+@Composable
+private fun BrandFacebook() {
+    Box(Modifier.size(52.dp).clip(CircleShape).background(Color(0xFF1877F2)), contentAlignment = Alignment.BottomCenter) {
+        Text("f", style = Type.ui(40, FontWeight.Black, Color.White), modifier = Modifier.padding(start = 6.dp))
+    }
+}
+
+@Composable
+private fun BrandInstagram() {
+    val brush = androidx.compose.ui.graphics.Brush.linearGradient(
+        listOf(Color(0xFFFEDA75), Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF962FBF), Color(0xFF4F5BD5)),
+        start = androidx.compose.ui.geometry.Offset(0f, Float.POSITIVE_INFINITY), end = androidx.compose.ui.geometry.Offset(Float.POSITIVE_INFINITY, 0f),
+    )
+    androidx.compose.foundation.Canvas(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(brush)) {
+        val s = size.width
+        val st = androidx.compose.ui.graphics.drawscope.Stroke(width = s * 0.075f)
+        drawRoundRect(Color.White, topLeft = androidx.compose.ui.geometry.Offset(s * 0.22f, s * 0.22f),
+            size = androidx.compose.ui.geometry.Size(s * 0.56f, s * 0.56f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(s * 0.16f), style = st)
+        drawCircle(Color.White, radius = s * 0.13f, center = center, style = st)
+        drawCircle(Color.White, radius = s * 0.04f, center = androidx.compose.ui.geometry.Offset(s * 0.665f, s * 0.335f))
     }
 }
 
