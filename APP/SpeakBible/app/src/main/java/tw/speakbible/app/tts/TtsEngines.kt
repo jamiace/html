@@ -133,24 +133,34 @@ class PcmPlayer(sampleRate: Int) {
         .setTransferMode(AudioTrack.MODE_STREAM)
         .build()
     private var written = 0L
+    @Volatile private var stopped = false
 
+    /**
+     * 寫入聲音。用非阻塞寫入加小睡：暫停（stop）時立刻返回。
+     * 阻塞寫入在 AudioTrack 暫停後會一直卡住，造成「繼續朗讀」沒反應（模擬器測試抓到）。
+     */
     fun write(samples: FloatArray) {
+        if (stopped) return
         if (track.playState != AudioTrack.PLAYSTATE_PLAYING) track.play()
-        track.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
-        written += samples.size
+        var off = 0
+        while (off < samples.size && !stopped) {
+            val n = track.write(samples, off, samples.size - off, AudioTrack.WRITE_NON_BLOCKING)
+            if (n < 0) break
+            if (n == 0) Thread.sleep(10) else { off += n; written += n }
+        }
     }
 
     /** 等到已寫入的聲音都播完。 */
     fun drain(isActive: () -> Boolean) {
-        while (isActive()) {
+        while (isActive() && !stopped) {
             val head = track.playbackHeadPosition.toLong() and 0xFFFFFFFFL
             if (head >= written) break
             Thread.sleep(20)
         }
     }
 
-    fun stop() { runCatching { track.pause(); track.flush() } }
-    fun release() { runCatching { track.stop() }; track.release() }
+    fun stop() { stopped = true; runCatching { track.pause(); track.flush() } }
+    fun release() { stopped = true; runCatching { track.stop() }; track.release() }
 }
 
 /** 手機系統的離線中文聲音（Android TextToSpeech）。 */

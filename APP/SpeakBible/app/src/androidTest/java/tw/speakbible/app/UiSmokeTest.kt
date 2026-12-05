@@ -73,6 +73,18 @@ class UiSmokeTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithText("已暫停", substring = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("繼續朗讀").performClick()
         compose.waitUntil(60_000) { (app.readAloud.state.value as? ReadState.Active)?.paused == false }
+        // 連續暫停／繼續幾次（曾經卡住過）
+        repeat(4) {
+            Thread.sleep(1500)
+            compose.onNodeWithContentDescription("暫停朗讀").performClick()
+            compose.waitUntil(10_000) { (app.readAloud.state.value as? ReadState.Active)?.paused == true }
+            compose.onNodeWithContentDescription("繼續朗讀").performClick()
+            compose.waitUntil(30_000) { (app.readAloud.state.value as? ReadState.Active)?.paused == false }
+        }
+        // 跳到下一節
+        val before = (app.readAloud.state.value as ReadState.Active).index
+        compose.onNodeWithContentDescription("下一節").performClick()
+        compose.waitUntil(30_000) { ((app.readAloud.state.value as? ReadState.Active)?.index ?: 0) > before }
         compose.onNodeWithContentDescription("停止朗讀").performClick()
         compose.waitUntil(10_000) { app.readAloud.state.value is ReadState.Idle }
 
