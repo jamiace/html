@@ -35,6 +35,10 @@ android {
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("debug")
+            // 縮小 APK：移除用不到的程式碼與資源
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
@@ -49,25 +53,39 @@ android {
     sourceSets["main"].assets.srcDir(generatedAssets)
 
     androidResources {
-        noCompress += listOf("onnx", "bin", "tsv", "fst", "txt")
+        // 模型不壓縮（直接讀取、壓了也小不了）；文字檔讓 APK 壓縮
+        noCompress += listOf("onnx", "bin", "fst")
     }
     packaging {
-        jniLibs { useLegacyPackaging = false }
+        jniLibs {
+            useLegacyPackaging = false
+            // sherpa-onnx 的 C／C++ API 函式庫 App 用不到（Kotlin 只載入 sherpa-onnx-jni 與 onnxruntime）
+            excludes += listOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so")
+        }
     }
 }
 
 val copyBibleAssets by tasks.registering(Copy::class) {
-    from(rootProject.file("data/generated")) { into("bible") }
-    from(modelsDir.resolve("kokoro")) {
-        into("tts/kokoro")
-        exclude("lexicon-us-en.txt", "lexicon-gb-en.txt", "README.md")
+    from(rootProject.file("data/generated")) {
+        into("bible")
+        include("bible.tsv", "t2s.tsv", "pinyin.tsv", "manifest.json")
     }
-    from(rootProject.file("data/tts")) { into("tts/extra") }
+    // 語音辨識（串流 Zipformer CTC 中文 int8）
     from(modelsDir.resolve("asr")) {
         into("asr")
-        include("model.int8.onnx", "tokens.txt", "bbpe.model")
+        include("model.int8.onnx", "tokens.txt")
+    }
+    // 朗讀（Kokoro v1.1-zh int8，已由 scripts/prepare_tts_assets.py 精簡成 4 個聲音）
+    from(modelsDir.resolve("kokoro-app")) {
+        into("tts/kokoro")
+        exclude("LICENSE")
     }
     into(generatedAssets)
+    doFirst {
+        check(modelsDir.resolve("kokoro-app/voices.bin").exists() && modelsDir.resolve("asr/model.int8.onnx").exists()) {
+            "缺少模型：請先執行 scripts/fetch_models.sh 與 scripts/prepare_tts_assets.py"
+        }
+    }
 }
 tasks.named("preBuild") { dependsOn(copyBibleAssets) }
 

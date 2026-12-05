@@ -1,0 +1,76 @@
+package tw.speakbible.core
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import tw.speakbible.core.TestData.locator
+import tw.speakbible.core.TestData.parser
+
+/**
+ * 端到端回放：經文用 App 內建聲音（Kokoro）唸出來，再用 App 的串流辨識模型逐 100ms 辨識，
+ * 辨識過程（data/test/asr_roundtrip.tsv，由 scripts/make_asr_roundtrip.py 產生）
+ * 依 VoiceFinder 相同的規則餵給定位與 OneShotGate。
+ * 要求：不可跳錯地方；大部分要在讀完前找到。
+ */
+class AsrRoundTripTest {
+    private class Partial(val t: Long, val endpoint: Boolean, val text: String)
+    private class Case(val id: String, val expect: VerseRef, val kind: String, val parts: List<Partial>)
+
+    private fun load(): List<Case> {
+        val f = File(System.getProperty("speakbible.testdata") ?: "../data/test", "asr_roundtrip.tsv")
+        val map = LinkedHashMap<String, Triple<VerseRef, String, MutableList<Partial>>>()
+        f.forEachLine { line ->
+            if (line.startsWith("#") || line.isBlank()) return@forEachLine
+            val p = line.split('\t')
+            val e = map.getOrPut(p[0]) { Triple(TestData.ref(p[1], p[2].toInt(), p[3].toInt()), p[4], ArrayList()) }
+            e.third += Partial(p[5].toLong(), p[6] == "1", p.getOrElse(7) { "" })
+        }
+        return map.map { (k, v) -> Case(k, v.first, v.second, v.third) }
+    }
+
+    /** 與 VoiceFinder 相同：endpoint 後保留最後 30 字當上下文；每 200ms 最多定位一次。 */
+    private fun replay(c: Case): LocateDecision.Navigate? {
+        val gate = OneShotGate()
+        var prior = ""
+        var last = ""
+        var lastAt = -10_000L
+        for (p in c.parts) {
+            val full = (prior + p.text).takeLast(60)
+            if (p.endpoint) prior = full.takeLast(30)
+            if ((full != last || p.endpoint) && p.t - lastAt >= 200 && full.isNotBlank()) {
+                last = full
+                lastAt = p.t
+                val d = locator.evaluate(full, parser)
+                gate.feed(d, full, p.t, p.endpoint)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    @Test fun roundTrip() {
+        val cases = load()
+        assertTrue(cases.size >= 20, "回放資料太少")
+        var ok = 0; var wrong = 0; var miss = 0
+        val bible = TestData.bible
+        for (c in cases) {
+            val d = replay(c)
+            when {
+                d == null -> { miss++; println("未定位 ${c.id} ${c.kind}") }
+                else -> {
+                    val gi = bible.indexOf(d.target)!!
+                    val ei = bible.indexOf(c.expect)!!
+                    // 讀的是「這一節＋下一節開頭」，跳到這節或下一節都算對
+                    if (c.kind == "ref") {
+                        if (d.target.book == c.expect.book && d.target.chapter == c.expect.chapter && (d.chapterOnly || d.target.verse == c.expect.verse)) ok++
+                        else { wrong++; println("錯 ${c.id} → ${bible.refLabel(d.target)}") }
+                    } else if (gi - ei in 0..1) ok++
+                    else { wrong++; println("錯 ${c.id} 期望 ${bible.refLabel(c.expect)} 得到 ${bible.refLabel(d.target)}") }
+                }
+            }
+        }
+        println("ASR 回放：${cases.size} 段，正確 $ok、跳錯 $wrong、未定位 $miss")
+        assertEquals(0, wrong, "不可跳錯地方")
+        assertTrue(ok >= cases.size * 0.85, "定位成功率太低：$ok / ${cases.size}")
+    }
+}

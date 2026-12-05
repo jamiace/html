@@ -33,6 +33,9 @@ import tw.speakbible.app.ui.LightPalette
 import tw.speakbible.app.ui.MainViewModel
 import tw.speakbible.app.ui.PickerScreen
 import tw.speakbible.app.ui.ReaderScreen
+import tw.speakbible.app.ui.ReadAloudSheet
+import tw.speakbible.app.ui.VoicesScreen
+import tw.speakbible.app.tts.ReadState
 import tw.speakbible.app.ui.Screen
 import tw.speakbible.app.ui.SearchScreen
 import tw.speakbible.app.ui.SettingsSheet
@@ -41,6 +44,13 @@ import tw.speakbible.app.ui.SpeakBibleTheme
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
+
+    /** 離開前景就停止聆聽（朗讀則繼續在背景進行）。 */
+    override fun onStop() {
+        super.onStop()
+        vm.stopVoice()
+        vm.stopPreview()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -72,14 +82,20 @@ class MainActivity : ComponentActivity() {
                         BackHandler(enabled = vm.screen != Screen.Reader || vm.sheet != Sheet.None) { vm.back() }
                         Box(Modifier.fillMaxSize().background(palette.bg).systemBarsPadding()) {
                             when (vm.screen) {
-                                Screen.Reader -> ReaderScreen(vm, l.bible, s, readingVerse = null) { Dock(vm, l.bible) }
+                                Screen.Reader -> {
+                                    val rs by vm.readAloud.state.collectAsStateWithLifecycle()
+                                    val ch = vm.chapter
+                                    val reading = (rs as? ReadState.Active)?.ref?.takeIf { ch != null && it.book == ch.book && it.chapter == ch.chapter }
+                                    ReaderScreen(vm, l.bible, s, readingVerse = reading?.verse) { Dock(vm, l.bible, s) }
+                                }
                                 Screen.Picker -> PickerScreen(vm, l.bible, l.parser, s.recent)
                                 Screen.Search -> SearchScreen(vm, l.search)
                                 Screen.About -> AboutScreen(vm)
-                                Screen.Voices -> AboutScreen(vm)
+                                Screen.Voices -> VoicesScreen(vm, s)
                             }
                         }
                         if (vm.sheet == Sheet.Settings && vm.screen == Screen.Reader) SettingsSheet(vm, s)
+                        if (vm.sheet == Sheet.ReadAloud && vm.screen == Screen.Reader) ReadAloudSheet(vm, l.bible, s)
                     }
                 }
             }

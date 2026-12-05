@@ -39,6 +39,15 @@ jobs:
       - name: 下載語音模型（驗證 SHA-256）
         run: bash scripts/fetch_models.sh
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 精簡朗讀模型（只留 4 個聲音、裁掉不用的語言資料）
+        run: |
+          pip install --quiet onnx==1.23.2 numpy
+          python3 scripts/prepare_tts_assets.py
+
       - uses: gradle/actions/setup-gradle@v4
 
       - name: 核心測試（章節解析、搜尋、語音定位）
@@ -56,6 +65,8 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "out/$NAME"
           ls -la out
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          # APK 各部分大小（壓縮後）寫進執行摘要
+          python3 scripts/apk_size_report.py "out/$NAME" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -63,7 +74,8 @@ jobs:
           path: APP/SpeakBible/out/*.apk
           retention-days: 30
 
-      - name: 發布到 Release（speakbible-latest）
+      - name: 發布到 Release（speakbible-latest，只在手動執行時）
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

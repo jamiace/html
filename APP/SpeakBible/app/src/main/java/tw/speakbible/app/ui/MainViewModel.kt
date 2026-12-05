@@ -9,11 +9,21 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import tw.speakbible.app.SpeakBibleApp
 import tw.speakbible.app.data.LineSpacing
+import tw.speakbible.app.data.ReadRange
+import tw.speakbible.app.tts.BuiltInVoices
+import tw.speakbible.app.tts.ReadState
+import tw.speakbible.app.tts.SystemVoiceNames
+import tw.speakbible.app.tts.VoiceInfo
+import tw.speakbible.app.voice.VoiceState
+import tw.speakbible.core.Books
+import tw.speakbible.core.LocateDecision
 import tw.speakbible.app.data.ThemeMode
 import tw.speakbible.app.data.UserSettings
 import tw.speakbible.core.ChapterRef
@@ -27,6 +37,9 @@ data class ScrollRequest(val verse: Int, val token: Long, val animate: Boolean)
 
 /** 經節標示：語音定位（金黃）。 */
 data class LocatedMark(val ref: VerseRef, val endVerse: Int)
+
+/** 語音找到經文後的提示列（8 秒內可撤銷）。readingPaused：朗讀被麥克風暫停中，可「從這節朗讀」。 */
+data class FoundBanner(val label: String, val readingPaused: Boolean, val token: Long)
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val sb = app as SpeakBibleApp
@@ -55,6 +68,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     var lastSearch = ""
 
+    // ── 語音尋經與朗讀 ──
+    val voice = sb.voice
+    val readAloud = sb.readAloud
+    var found by mutableStateOf<FoundBanner?>(null)
+        private set
+    private var foundJob: Job? = null
+    /** 系統的離線中文聲音（進入選聲音畫面時才查詢）。 */
+    var systemVoices by mutableStateOf<List<VoiceInfo>>(emptyList())
+        private set
+    var previewing by mutableStateOf<String?>(null)
+        private set
+    private var previewJob: Job? = null
+
     /** 閱讀器目前畫面最上方那一節（用來記住位置）。 */
     var firstVisibleVerse = 1
     private var token = 0L
@@ -64,7 +90,115 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val s = store.current()
             openChapter(ChapterRef(s.position.book, s.position.chapter), s.position.verse, animate = false, remember = false)
         }
+        // 語音找到經文：跳過去、標示、顯示可撤銷的提示列
+        viewModelScope.launch {
+            voice.state.collect { st -> if (st is VoiceState.Found) onFound(st.decision) }
+        }
+        // 朗讀換章時，畫面跟著翻到那一章
+        viewModelScope.launch {
+            readAloud.state.collect { st ->
+                if (st is ReadState.Active && !st.paused) {
+                    val c = chapter
+                    if (c == null || c.book != st.ref.book || c.chapter != st.ref.chapter) {
+                        toReader()
+                        openChapter(ChapterRef(st.ref.book, st.ref.chapter), st.ref.verse, animate = false)
+                    } else {
+                        viewModelScope.launch { store.setPosition(st.ref) }
+                    }
+                }
+            }
+        }
+        // 先在背景載入辨識模型，第一次按麥克風比較快
+        viewModelScope.launch { delay(1500); voice.warmUp() }
     }
+
+    /** 按下「語音尋經」（已有麥克風權限）。朗讀中就先暫停朗讀。 */
+    fun startVoice() {
+        val rs = readAloud.state.value
+        if (rs is ReadState.Active && !rs.paused) readAloud.pause()
+        clearFound()
+        voice.start {
+            val l = repo.loaded.filterNotNull().first()
+            repo.locator.filterNotNull().first() to l.parser
+        }
+    }
+
+    fun stopVoice() = voice.stop()
+    fun dismissVoiceError() = voice.clear()
+
+    private fun onFound(d: LocateDecision.Navigate) {
+        val b = repo.loaded.value?.bible ?: return
+        val t = d.target
+        val end = if (d.endVerse.book == t.book && d.endVerse.chapter == t.chapter) d.endVerse.verse else b.maxVerse(t.book, t.chapter)
+        locate(t, if (d.chapterOnly) t.verse else end)
+        voice.clear()
+        val rs = readAloud.state.value
+        val paused = rs is ReadState.Active && rs.paused
+        if (paused) readAloud.seekPaused(t)
+        val label = if (d.chapterOnly) "${Books.all[t.book].name} ${t.chapter} ${if (Books.all[t.book].id == "PSA") "篇" else "章"}" else b.refLabel(t)
+        val f = FoundBanner(label, paused, ++token)
+        found = f
+        foundJob?.cancel()
+        foundJob = viewModelScope.launch {
+            delay(8000)
+            if (found?.token == f.token) { found = null; undoTarget = null }
+        }
+    }
+
+    fun clearFound() { foundJob?.cancel(); found = null }
+
+    /** 從語音找到的那一節開始（繼續）朗讀。 */
+    fun readFromFound() {
+        clearFound()
+        val rs = readAloud.state.value
+        if (rs is ReadState.Active && rs.paused) readAloud.resume()
+    }
+
+    // ── 朗讀 ──
+    fun voiceFor(s: UserSettings): VoiceInfo =
+        BuiltInVoices.all.firstOrNull { it.id == s.voiceId } ?: systemVoices.firstOrNull { it.id == s.voiceId }
+            ?: if (s.voiceId.startsWith("system:")) VoiceInfo(s.voiceId, "手機的聲音", "", false, systemVoiceName = s.voiceId.removePrefix("system:")) else BuiltInVoices.all[0]
+
+    /** 朗讀起點：語音定位的那一節（同一章時），否則畫面最上方那一節。 */
+    fun readStart(): VerseRef? {
+        val c = chapter ?: return null
+        val loc = located
+        if (loc != null && loc.ref.book == c.book && loc.ref.chapter == c.chapter) return loc.ref
+        return VerseRef(c.book, c.chapter, firstVisibleVerse)
+    }
+
+    fun startReading(s: UserSettings, range: ReadRange, speed: Float) {
+        val b = repo.loaded.value?.bible ?: return
+        voice.stop()
+        clearFound()
+        val rs = readAloud.state.value
+        val from = if (rs is ReadState.Active) rs.ref else readStart() ?: return
+        viewModelScope.launch { store.setRange(range); store.setSpeed(speed) }
+        sheet = Sheet.None
+        readAloud.start(b, from, range, voiceFor(s), speed)
+    }
+
+    fun setVoice(v: VoiceInfo) = viewModelScope.launch { store.setVoice(v.id) }
+
+    fun loadSystemVoices() = viewModelScope.launch {
+        val list = readAloud.system.offlineChineseVoices()
+        systemVoices = list.mapIndexed { i, v -> SystemVoiceNames.info(i, v) }
+    }
+
+    fun preview(v: VoiceInfo) {
+        val rs = readAloud.state.value
+        if (rs is ReadState.Active && !rs.paused) readAloud.pause()
+        previewJob?.cancel()
+        if (previewing == v.id) { previewing = null; return }
+        previewing = v.id
+        previewJob = viewModelScope.launch {
+            try { readAloud.preview(v, "上帝愛世人，甚至將他的獨生子賜給他們，叫一切信他的，不致滅亡，反得永生。") }
+            catch (_: Throwable) {}
+            finally { if (previewing == v.id) previewing = null }
+        }
+    }
+
+    fun stopPreview() { previewJob?.cancel(); previewing = null }
 
     fun fontSize(s: UserSettings) = liveFontSize ?: s.fontSize
 

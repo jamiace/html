@@ -130,6 +130,7 @@ fun ReaderScreen(
             Box {
                 IconButton48(Ico.More, "更多", c.text, { menu = true })
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("選擇朗讀聲音", style = Type.ui(16)) }, onClick = { menu = false; vm.push(Screen.Voices) })
                     DropdownMenuItem(text = { Text("關於、經文來源與授權", style = Type.ui(16)) }, onClick = { menu = false; vm.push(Screen.About) })
                 }
             }
@@ -170,6 +171,20 @@ fun ReaderScreen(
                     listState.scrollToItem(idx + 1)
                     val off = (viewportPx * 0.25f)
                     if (req.animate) listState.animateScrollBy(-off) else listState.scrollBy(-off)
+                }
+            }
+            // 朗讀中：目前那一節快要離開畫面時，平順地捲到上方約 20% 處
+            LaunchedEffect(readingVerse, verses) {
+                val rv = readingVerse ?: return@LaunchedEffect
+                val idx = verses.indexOfFirst { it.contains(rv) }.takeIf { it >= 0 } ?: return@LaunchedEffect
+                val item = idx + 1
+                val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == item }
+                val target = (viewportPx * 0.2f)
+                if (info == null) {
+                    listState.scrollToItem(item)
+                    listState.scrollBy(-target)
+                } else if (info.offset < 0 || info.offset + info.size > viewportPx * 0.8f) {
+                    listState.animateScrollBy(info.offset - target)
                 }
             }
             LaunchedEffect(verses) {
