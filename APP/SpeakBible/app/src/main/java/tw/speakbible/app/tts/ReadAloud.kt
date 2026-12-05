@@ -271,15 +271,23 @@ class ReadAloudController(private val context: Context, private val scope: Corou
 
     private fun stopService() { ReadAloudService.stop(context) }
 
-    private fun requestFocus() {
-        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+    /**
+     * 只用同一個音訊焦點請求。每次都新建的話，第二次請求會讓第一個請求收到「失去焦點」，
+     * 進而把剛繼續的朗讀又暫停（模擬器測試抓到：暫停後按繼續沒反應）。
+     */
+    private val focusRequest: AudioFocusRequest by lazy {
+        AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .setOnAudioFocusChangeListener { change ->
+                // 來電、其他 App 播放：暫停朗讀
                 if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) scope.launch { pause() }
             }
             .build()
-        focus = req
-        audioManager.requestAudioFocus(req)
+    }
+
+    private fun requestFocus() {
+        focus = focusRequest
+        audioManager.requestAudioFocus(focusRequest)
     }
 
     private fun abandonFocus() { focus?.let { audioManager.abandonAudioFocusRequest(it) }; focus = null }
