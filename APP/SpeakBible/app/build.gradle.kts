@@ -18,7 +18,8 @@ android {
         targetSdk = 35
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "0.1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
-        ndk { abiFilters += listOf("arm64-v8a") }
+        // 手機只需要 arm64；模擬器測試（-PdeviceTest）另外放 x86_64，讓模擬器直接執行、不經 ARM 轉譯
+        ndk { abiFilters += if (project.hasProperty("deviceTest")) listOf("arm64-v8a", "x86_64") else listOf("arm64-v8a") }
         resourceConfigurations += listOf("zh-rTW", "zh")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
