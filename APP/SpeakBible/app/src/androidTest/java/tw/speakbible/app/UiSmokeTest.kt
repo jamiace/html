@@ -38,13 +38,19 @@ class UiSmokeTest {
             runCatching { compose.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
         }
 
-    /** 存一張整個螢幕的截圖（含底部面板），CI 會拉回來給人看。 */
+    private fun sh(cmd: String) {
+        val fd = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(fd).use { it.readBytes() }
+    }
+
+    /**
+     * 存一張整個螢幕的截圖（含底部面板），CI 會拉回來給人看。
+     * 用 shell 的 screencap 存到 /sdcard/Download：測試跑完 App 會被移除，App 自己的資料夾留不住。
+     */
     private fun shot(name: String) {
         compose.waitForIdle()
         Thread.sleep(600)
-        val bmp = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return
-        val dir = compose.activity.getExternalFilesDir("shots") ?: return
-        java.io.File(dir, "$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        sh("screencap -p /sdcard/Download/speakbible-shots/$name.png")
         println("SMOKE 截圖 $name")
     }
 
@@ -52,7 +58,7 @@ class UiSmokeTest {
 
     @Test fun readAloudAndVoiceFind() {
         val app = compose.activity.application as SpeakBibleApp
-        compose.activity.getExternalFilesDir("shots")?.listFiles()?.forEach { it.delete() }
+        sh("mkdir -p /sdcard/Download/speakbible-shots")
         // 首次開啟：說明頁
         waitText("開始閱讀", 60_000)
         shot("01_intro")
