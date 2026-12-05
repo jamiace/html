@@ -220,4 +220,8 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
     }
 
     fun clear() { if (!running) _state.value = VoiceState.Idle }
+
+    /** 只給自動測試用：模擬「找到經文」，檢查找到之後的畫面。 */
+    @androidx.annotation.VisibleForTesting
+    fun simulateFound(d: LocateDecision.Navigate) { running = false; _state.value = VoiceState.Found(d) }
 }

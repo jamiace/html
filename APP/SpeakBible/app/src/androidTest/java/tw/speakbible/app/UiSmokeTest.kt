@@ -139,7 +139,7 @@ class UiSmokeTest {
         waitText("已選取")
         shot("07_selection_marked")
         compose.onNodeWithText("分享").performClick()
-        waitText("Instagram")
+        waitText("IG")
         shot("08_share")
         compose.onNodeWithText("剪貼簿").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("語音尋經").fetchSemanticsNodes().isNotEmpty() }
@@ -160,6 +160,20 @@ class UiSmokeTest {
         compose.waitUntil(60_000) { (app.readAloud.state.value as? ReadState.Active)?.preparing == false }
         compose.onNodeWithContentDescription("停止朗讀").performClick()
         compose.waitUntil(10_000) { app.readAloud.state.value is ReadState.Idle }
+
+        // 語音找到經文之後：提示列出現，但兩顆主按鈕還在，可以馬上再找
+        val jhn = tw.speakbible.core.Books.indexOf("JHN")
+        val t = tw.speakbible.core.VerseRef(jhn, 3, 16)
+        app.voice.simulateFound(tw.speakbible.core.LocateDecision.Navigate(t, t, null, explicit = true))
+        waitText("約翰福音 3:16")
+        waitText("撤銷")
+        shot("09_found")
+        compose.onNodeWithText("語音尋經").performClick()
+        compose.waitUntil(30_000) { app.voice.state.value.let { it is VoiceState.Listening || it is VoiceState.Failed } }
+        println("SMOKE 找到後立刻再找：${app.voice.state.value}")
+        assertTrue("找到後應能馬上再聆聽", app.voice.state.value is VoiceState.Listening)
+        compose.onNodeWithText("停止").performClick()
+        compose.waitUntil(10_000) { app.voice.state.value is VoiceState.Idle }
 
         // 經文圖卡
         val vs = listOf(compose.activity.let { (it.application as SpeakBibleApp).repo.loaded.value!!.bible.verses[0] })
