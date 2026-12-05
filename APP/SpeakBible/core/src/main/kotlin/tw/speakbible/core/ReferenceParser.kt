@@ -115,6 +115,8 @@ class ReferenceParser(private val bible: Bible, private val norm: TextNorm) {
 
     private fun hasReading(c: Char, vararg py: String): Boolean = norm.readings(c).any { it in py }
 
+    private fun readingFinal(c: Char, fin: String): Boolean = norm.readings(c).any { final(it) == fin }
+
     /**
      * 把「數字旁邊」的近音字換成標準字：數字後的 zhang→章、pian→篇、jie→節；數字前的 di/de→第。
      * 只換緊貼數字的字，一般經文不受影響。
@@ -128,17 +130,21 @@ class ReferenceParser(private val bible: Bible, private val norm: TextNorm) {
             val q = n.second
             if (i > 0 && a[i - 1] != '第' && hasReading(a[i - 1], "di", "de")) a[i - 1] = '第'
             // 「兩張桌子」「一片雲」不是章節：zhang／pian 只有在前面是「第」、或後面接著「N節」時才算
-            val chapterLike = (i > 0 && a[i - 1] == '第') || run {
+            // 強形式：「N X [第] M 節」，X 幾乎一定是章／篇，連韻母相同的誤聽（篇→天、章→當）也接受
+            val strong = run {
                 var r = q + 1
                 if (r < a.size && (a[r] == '第' || hasReading(a[r], "di"))) r++
                 val v = readNumber(String(a), r)
                 v != null && v.second < a.size && (a[v.second] == '节' || hasReading(a[v.second], "jie"))
             }
+            val chapterLike = (i > 0 && a[i - 1] == '第') || strong
             if (q < a.size) when {
                 a[q] == '章' || a[q] == '篇' || a[q] == '节' -> {}
                 chapterLike && hasReading(a[q], "zhang") -> a[q] = '章'
                 chapterLike && hasReading(a[q], "pian") -> a[q] = '篇'
                 hasReading(a[q], "jie") -> a[q] = '节'
+                strong && a[q] !in "第节" && readingFinal(a[q], "ian") -> a[q] = '篇'
+                strong && a[q] !in "第节" && readingFinal(a[q], "ang") -> a[q] = '章'
             }
             i = q
         }

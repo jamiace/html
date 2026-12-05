@@ -27,7 +27,7 @@ else:
     extra = {}
     if hot:
         extra = dict(decoding_method='modified_beam_search', hotwords_file=hot, hotwords_score=score,
-                     modeling_unit='cjkchar', max_active_paths=4)
+                     modeling_unit=os.environ.get('UNIT', 'cjkchar'), bpe_vocab=os.environ.get('BPE_VOCAB', ''), max_active_paths=4)
     rec = sherpa_onnx.OnlineRecognizer.from_transducer(
         encoder=pick('encoder*.onnx'), decoder=pick('decoder*.onnx'), joiner=pick('joiner*.onnx'), **common, **extra)
 

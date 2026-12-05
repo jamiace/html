@@ -39,6 +39,11 @@ data class GateParams(
     val minExact: Double = 0.60,
     val crossChapterMargin: Double = 0.12,
     val sameChapterMargin: Double = 0.08,
+    // 寬鬆路徑：辨識錯字多、分數中等，但比其他所有位置都明顯好很多時也可以跳
+    val looseMinChars: Int = 13,
+    val looseMinRaw: Double = 0.62,
+    val looseMinExact: Double = 0.45,
+    val looseMargin: Double = 0.22,
     val candidateLimit: Int = 80,
 )
 
@@ -267,7 +272,13 @@ class ScriptureLocator(private val bible: Bible, private val norm: TextNorm, pri
         }
         val gram = if (totalIdf > 0) hit / totalIdf else 0.0
         val raw = 0.60 * alignment + 0.20 * exactRatio + 0.10 * coverage + 0.10 * gram
-        val sIdx = posVerse[ws + startJ.coerceIn(0, n - 1)]
+        var sIdx = posVerse[ws + startJ.coerceIn(0, n - 1)]
+        // 開頭只沾到前一節最後一兩個字（多半是誤聽的字剛好對上），起點算下一節
+        run {
+            var b = startJ.coerceIn(0, n - 1)
+            while (b < endJ - 1 && posVerse[ws + b] == sIdx) b++
+            if (posVerse[ws + b] != sIdx && b - startJ <= 2) sIdx = posVerse[ws + b]
+        }
         val eIdx = posVerse[ws + (endJ - 1).coerceIn(0, n - 1)]
         return MatchCandidate(
             start = bible.verses[sIdx].ref, end = bible.verses[eIdx].ref,
@@ -282,6 +293,7 @@ class ScriptureLocator(private val bible: Bible, private val norm: TextNorm, pri
         if (queryLength < params.minChars || cands.isEmpty()) return LocateDecision.Wait
         val top = cands[0]
         if (top.rawScore < params.minRaw || top.coverage < params.minCoverage || top.exactCharRatio < params.minExact) {
+            if (looseAccept(cands, queryLength)) return LocateDecision.Navigate(top.start, top.end, top, explicit = false)
             return if (top.rawScore >= params.minRaw - 0.1) LocateDecision.Ambiguous(cands.take(3)) else LocateDecision.Wait
         }
         val topV = bible.verses[top.startIndex]
@@ -295,6 +307,20 @@ class ScriptureLocator(private val bible: Bible, private val norm: TextNorm, pri
             return LocateDecision.Ambiguous(cands.take(3))
         }
         return LocateDecision.Navigate(top.start, top.end, top, explicit = false)
+    }
+
+    private fun looseAccept(cands: List<MatchCandidate>, queryLength: Int): Boolean {
+        val top = cands[0]
+        if (queryLength < params.looseMinChars || top.rawScore < params.looseMinRaw ||
+            top.coverage < params.minCoverage || top.exactCharRatio < params.looseMinExact) return false
+        // 相鄰節也要分得出來，不然寧可不跳
+        val neighbour = cands.drop(1).firstOrNull { it.startIndex != top.startIndex }
+        if (neighbour != null && top.rawScore - neighbour.rawScore < params.sameChapterMargin) return false
+        // 與「不相鄰」的最佳候選比，差距要夠大
+        val rival = cands.drop(1).firstOrNull {
+            it.startIndex > top.endIndex + 1 || it.endIndex < top.startIndex - 1
+        } ?: return top.rawScore >= params.minRaw - 0.1
+        return top.rawScore - rival.rawScore >= params.looseMargin
     }
 
     /**

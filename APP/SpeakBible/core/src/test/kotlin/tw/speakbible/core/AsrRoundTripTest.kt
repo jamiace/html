@@ -74,7 +74,14 @@ class AsrRoundTripTest {
         for (c in cases) {
             val d = replay(c)
             when {
-                d == null -> { miss++; println("未定位 ${c.id} ${c.kind}") }
+                d == null -> {
+                    miss++
+                    val last = c.parts.lastOrNull { it.text.isNotBlank() }?.text.orEmpty()
+                    val q = TestData.norm.norm(last).takeLast(22)
+                    val top = locator.locate(q).firstOrNull()
+                    val exp = bible.verses[bible.indexOf(c.expect)!!].text
+                    println("未定位 ${c.id} 期望 ${bible.refLabel(c.expect)} 「${exp.take(24)}」｜聽到「$last」｜最佳 ${top?.let { bible.refLabel(it.start) + " raw=%.2f cov=%.2f ex=%.2f".format(it.rawScore, it.coverage, it.exactCharRatio) }}")
+                }
                 else -> {
                     val gi = bible.indexOf(d.target)!!
                     val ei = bible.indexOf(c.expect)!!

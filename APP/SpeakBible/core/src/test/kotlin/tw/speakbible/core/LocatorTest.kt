@@ -107,6 +107,34 @@ class LocatorTest {
         }
     }
 
+    /** 一般講話、打亂順序的經文字詞：不可以跳頁。 */
+    @Test fun nonScriptureDoesNotJump() {
+        val talk = listOf(
+            "今天天氣很好我們等一下去市場買菜順便看看有沒有新鮮的水果",
+            "弟兄姊妹平安我們今天要一起來讀經請大家翻開聖經準備好",
+            "孫子明天要回來吃飯我要先把房間整理乾淨再去煮一鍋湯",
+            "牧師說這個禮拜的小組聚會改到星期四晚上七點在教會二樓",
+            "我的眼睛不太好字太小了看不清楚可以幫我把字放大一點嗎",
+            "主啊求你保守我們全家平安健康讓我們每天都有喜樂的心",
+            "感謝主今天又是美好的一天我們要彼此相愛互相幫助",
+        )
+        val rnd = Random(7)
+        val shuffled = (0 until 120).map {
+            val v = bible.verses[rnd.nextInt(bible.verses.size)]
+            val t = norm.norm(v.text).toList().shuffled(rnd).joinToString("")
+            t.take(30)
+        }
+        var wrong = 0
+        for (q in talk + shuffled) {
+            for (k in 10..q.length step 3) {
+                val d = locator.evaluate(q.substring(0, k), parser)
+                if (d is LocateDecision.Navigate) { wrong++; println("[neg] 跳了：${q.substring(0, k)} -> ${d.target}"); break }
+            }
+        }
+        println("[neg] 非經文誤跳 $wrong / ${talk.size + shuffled.size}")
+        assertEquals(0, wrong, "非經文不該跳頁")
+    }
+
     @Test fun timing() {
         val t0 = System.nanoTime()
         repeat(50) { locator.evaluate("我又看见一个新天新地因为先前的天地已经过去了海也不再有了", parser) }
