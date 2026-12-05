@@ -28,12 +28,16 @@ fetch "$REL/asr-models/sherpa-onnx-streaming-zipformer-small-ctc-zh-int8-2025-04
   b3b309f7ce4a737195fcc6963ea19b0653a7d3401580af5ae0d3e284cbb71f0b
 
 cp "$CACHE/sherpa-onnx-$SHERPA_VERSION.aar" "$OUT/sherpa-onnx.aar"
-if [ ! -f "$OUT/kokoro/model.int8.onnx" ]; then
-  rm -rf "$OUT/kokoro" && mkdir -p "$OUT/kokoro"
-  tar -xjf "$CACHE/kokoro-int8-multi-lang-v1_1.tar.bz2" -C "$OUT/kokoro" --strip-components=1
-fi
-if [ ! -f "$OUT/asr/model.int8.onnx" ]; then
-  rm -rf "$OUT/asr" && mkdir -p "$OUT/asr"
-  tar -xjf "$CACHE/asr-zh-int8-2025-04-01.tar.bz2" -C "$OUT/asr" --strip-components=1
-fi
+# 解壓：壓縮檔的最上層目錄名稱（以及是否有 ./ 開頭）不一定，找到含 model.int8.onnx 的資料夾再搬過去
+extract() { # tarball dest
+  local tb=$1 dest=$2 tmp
+  [ -f "$dest/model.int8.onnx" ] && return
+  tmp=$(mktemp -d)
+  tar -xjf "$tb" -C "$tmp"
+  rm -rf "$dest"
+  mv "$(dirname "$(find "$tmp" -name model.int8.onnx | head -1)")" "$dest"
+  rm -rf "$tmp"
+}
+extract "$CACHE/kokoro-int8-multi-lang-v1_1.tar.bz2" "$OUT/kokoro"
+extract "$CACHE/asr-zh-int8-2025-04-01.tar.bz2" "$OUT/asr"
 echo "完成：$(du -sh $OUT | cut -f1)"

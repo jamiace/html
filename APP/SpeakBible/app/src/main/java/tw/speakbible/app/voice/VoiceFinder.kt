@@ -158,8 +158,9 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
                     if (cur is VoiceState.Listening) _state.value = VoiceState.Listening((rms * 8f).coerceIn(0f, 1f), hint)
                     // 靜音 5 秒：清掉尚未確認的上下文
                     if (now - quietSince > 5000) { prior = ""; gate.reset() }
-                    // 定位：有新文字、距上次 200ms 以上、上一個還沒算完就跳過（只算最新）
-                    if ((full != lastText || endpoint) && now - lastLocateAt >= 200 && locateJob?.isActive != true && full.isNotBlank()) {
+                    // 定位：有新文字（或 400ms 沒新文字時再確認一次，讓「報章節」穩定後能跳轉）、
+                    // 距上次 200ms 以上、上一個還沒算完就跳過（只算最新）。規則與 AsrRoundTripTest 相同。
+                    if ((full != lastText || endpoint || now - lastLocateAt >= 400) && now - lastLocateAt >= 200 && locateJob?.isActive != true && full.isNotBlank()) {
                         lastText = full
                         lastLocateAt = now
                         val snapshot = full

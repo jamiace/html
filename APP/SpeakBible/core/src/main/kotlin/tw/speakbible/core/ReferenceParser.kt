@@ -71,9 +71,16 @@ class ReferenceParser(private val bible: Bible, private val norm: TextNorm) {
         return null
     }
 
-    /** 語音文字中尋找出處（例如「請翻到約翰福音第三章第十六節」）。回傳最後一個合法出處。 */
+    /**
+     * 語音文字中尋找出處（例如「請翻到約翰福音第三章第十六節」）。回傳最後一個合法出處。
+     * 先找寫法完全正確的；找不到時再容許辨識的同音、近音錯字（「約翰府第三張」「比賽亞書」）。
+     */
     fun findSpoken(text: String): ReferenceResult? {
         val s = clean(text)
+        return findExact(s) ?: findFuzzy(s)
+    }
+
+    private fun findExact(s: String): ReferenceResult? {
         var best: ReferenceResult? = null
         var i = 0
         while (i < s.length) {
@@ -87,6 +94,121 @@ class ReferenceParser(private val bible: Bible, private val norm: TextNorm) {
                 break
             }
             if (!matched) i++
+        }
+        return best
+    }
+
+    // ── 容錯（近音）比對 ──
+
+    private class SpokenName(val book: Int, val syl: List<List<String>>, val single: Boolean)
+
+    private val spokenNames: List<SpokenName> by lazy {
+        val out = ArrayList<SpokenName>()
+        for (b in Books.all) {
+            val names = (listOf(b.name) + b.spokenAliases).map { clean(it) }.filter { it.length >= 2 }.distinct()
+            for (n in names) out += SpokenName(b.index, n.map { norm.readings(it) }, false)
+        }
+        // 「詩」單字只在後面是「篇」時才算（例如辨識成「師第二十三篇」）
+        out += SpokenName(Books.indexOf("PSA"), listOf(norm.readings('诗')), true)
+        out
+    }
+
+    private fun hasReading(c: Char, vararg py: String): Boolean = norm.readings(c).any { it in py }
+
+    /**
+     * 把「數字旁邊」的近音字換成標準字：數字後的 zhang→章、pian→篇、jie→節；數字前的 di/de→第。
+     * 只換緊貼數字的字，一般經文不受影響。
+     */
+    private fun canonicalizeMarkers(s: String): String {
+        val a = s.toCharArray()
+        var i = 0
+        while (i < a.size) {
+            val n = readNumber(String(a), i)
+            if (n == null || (i > 0 && readNumber(String(a), i - 1)?.second == n.second)) { i++; continue }
+            val q = n.second
+            if (i > 0 && a[i - 1] != '第' && hasReading(a[i - 1], "di", "de")) a[i - 1] = '第'
+            // 「兩張桌子」「一片雲」不是章節：zhang／pian 只有在前面是「第」、或後面接著「N節」時才算
+            val chapterLike = (i > 0 && a[i - 1] == '第') || run {
+                var r = q + 1
+                if (r < a.size && (a[r] == '第' || hasReading(a[r], "di"))) r++
+                val v = readNumber(String(a), r)
+                v != null && v.second < a.size && (a[v.second] == '节' || hasReading(a[v.second], "jie"))
+            }
+            if (q < a.size) when {
+                a[q] == '章' || a[q] == '篇' || a[q] == '节' -> {}
+                chapterLike && hasReading(a[q], "zhang") -> a[q] = '章'
+                chapterLike && hasReading(a[q], "pian") -> a[q] = '篇'
+                hasReading(a[q], "jie") -> a[q] = '节'
+            }
+            i = q
+        }
+        return String(a)
+    }
+
+    private fun sylCost(x: List<String>, y: List<String>): Double {
+        if (x.isEmpty() || y.isEmpty()) return 1.0
+        if (x.any { it in y }) return 0.0
+        val fx = x.map { ScriptureLocator.fuzzy(it) }
+        val fy = y.map { ScriptureLocator.fuzzy(it) }
+        if (fx.any { it in fy }) return 0.3
+        if (x.any { a -> y.any { b -> final(a) == final(b) && final(a).length >= 1 } }) return 0.6
+        return 1.0
+    }
+
+    private fun final(py: String): String {
+        for (ini in INITIALS) if (py.startsWith(ini) && py.length > ini.length) return py.substring(ini.length)
+        return py
+    }
+
+    /** 書名音節與 s[from, to) 的編輯距離。 */
+    private fun nameDistance(n: SpokenName, s: String, from: Int, to: Int): Double {
+        val m = n.syl.size
+        val k = to - from
+        val d = Array(m + 1) { DoubleArray(k + 1) }
+        for (i in 0..m) d[i][0] = i.toDouble()
+        for (j in 0..k) d[0][j] = j.toDouble()
+        for (i in 1..m) for (j in 1..k) {
+            val c = sylCost(n.syl[i - 1], norm.readings(s[from + j - 1]))
+            d[i][j] = minOf(d[i - 1][j - 1] + c, d[i - 1][j] + 1.0, d[i][j - 1] + 1.0)
+        }
+        return d[m][k]
+    }
+
+    private fun findFuzzy(raw: String): ReferenceResult? {
+        val s = canonicalizeMarkers(raw)
+        var best: ReferenceResult? = null
+        var i = 1
+        while (i < s.length) {
+            // 錨點：「第」或數字開頭、後面能解析出「N章／篇／:」或單章書卷的「N節」
+            val isAnchor = (s[i] == '第' && readNumber(s, i + 1) != null) ||
+                (readNumber(s, i) != null && s[i - 1] != '第' && readNumber(s, i - 1) == null)
+            if (!isAnchor) { i++; continue }
+            var found: Pair<ReferenceResult, Int>? = null
+            var bestCost = Double.MAX_VALUE
+            for (n in spokenNames) {
+                val m = n.syl.size
+                val limit = when {
+                    n.single -> 0.0
+                    m == 2 -> 0.6
+                    m == 3 -> 1.0
+                    else -> 1.3
+                }
+                for (len in maxOf(1, m - 1)..(m + 1)) {
+                    val from = i - len
+                    if (from < 0) continue
+                    val cost = nameDistance(n, s, from, i)
+                    if (cost > limit || cost >= bestCost) continue
+                    val r = parseNumbers(s, i, n.book, requireMarker = true) ?: continue
+                    // 口說不會有冒號：一定要有「章／篇／節」
+                    if (s.substring(i, r.second).none { it == '章' || it == '篇' || it == '节' }) continue
+                    if (n.single && s.getOrNull(r.second - 1) != '篇' && !s.substring(i, r.second).contains('篇')) continue
+                    val v = validate(r.first.copy(start = from, end = r.second))
+                    if (v !is ReferenceResult.Ok) continue
+                    bestCost = cost
+                    found = v to r.second
+                }
+            }
+            if (found != null) { best = found.first; i = found.second } else i++
         }
         return best
     }
@@ -172,6 +294,7 @@ class ReferenceParser(private val bible: Bible, private val norm: TextNorm) {
 
     companion object {
         private const val DIGITS = "零〇一二两三四五六七八九"
+        private val INITIALS = listOf("zh", "ch", "sh", "b", "p", "m", "f", "d", "t", "n", "l", "g", "k", "h", "j", "q", "x", "r", "z", "c", "s", "y", "w")
 
         private fun digitValue(c: Char): Int? = when (c) {
             '零', '〇' -> 0

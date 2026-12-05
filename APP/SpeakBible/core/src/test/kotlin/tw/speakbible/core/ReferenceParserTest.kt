@@ -44,4 +44,32 @@ class ReferenceParserTest {
         assertNull(spoken("約3章16節")) // 語音不接受單字縮寫
         assertNull(spoken("雅各有十二個兒子"))
     }
+
+    /** 辨識常見的近音錯字（實際由 App 的辨識模型產生）。 */
+    @Test fun spokenFuzzy() {
+        fun chk(s: String, id: String, c: Int, v: Int?) {
+            val r = spoken(s)
+            assertEquals(Books.indexOf(id), r?.book, s)
+            assertEquals(c, r?.chapter, s)
+            assertEquals(v, r?.verseStart, s)
+        }
+        chk("请翻到约翰府第三章第十六节", "JHN", 3, 16)
+        chk("请翻到师第二十三篇第一节", "PSA", 23, 1)
+        chk("请翻道罗骂书第八张第二十八节", "ROM", 8, 28)
+        chk("请翻到创世继第一章第一节", "GEN", 1, 1)
+        chk("请翻到马太府因第五章第三节", "MAT", 5, 3)
+        chk("请翻到比赛亚书第四十张第三十一节", "ISA", 40, 31)
+        chk("约翰福音三张十六届", "JHN", 3, 16)
+        chk("哥林多前书地十三章", "1CO", 13, null)
+    }
+
+    /** 容錯比對不可以在一般經文裡誤觸發（整本聖經逐節測）。 */
+    @Test fun noFalseTriggerInScripture() {
+        var hits = 0
+        for (v in TestData.bible.verses) {
+            val r = parser.findSpoken(v.text)
+            if (r is ReferenceResult.Ok) { hits++; println("誤觸發：${TestData.bible.refLabel(v.ref)} ${v.text}") }
+        }
+        assertTrue(hits <= 3, "經文中誤觸發 $hits 次")
+    }
 }

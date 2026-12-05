@@ -22,7 +22,7 @@ OUT = os.path.join(ROOT, 'app/models/kokoro-app')
 TTS = os.path.join(ROOT, 'data/tts')
 
 # App 內的順序＝新 sid：淑芬、雅婷、志明、建宏（挑選依據見 docs/voices.md）
-VOICES = ['zf_003', 'zf_018', 'zm_010', 'zm_013']
+VOICES = ['zf_039', 'zf_001', 'zm_054', 'zm_013']
 
 STYLE = 510 * 256  # 每個說話者 510×256 個 float32
 

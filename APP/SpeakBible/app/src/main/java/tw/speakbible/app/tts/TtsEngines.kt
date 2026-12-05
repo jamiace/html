@@ -29,7 +29,11 @@ data class VoiceInfo(
     val systemVoiceName: String? = null,
 )
 
-/** App 內建聲音（Kokoro v1.1-zh，離線）。名稱是 App 內的稱呼。 */
+/**
+ * App 內建聲音（Kokoro v1.1-zh，離線）。名稱是 App 內的稱呼。
+ * 從 100 個中文聲音以「合成→辨識」回測挑出最清楚的 2 女 2 男（見 docs/voices.md）：
+ * sid 0 = zf_039、1 = zf_001、2 = zm_054、3 = zm_013（scripts/prepare_tts_assets.py 依此順序裁切）。
+ */
 object BuiltInVoices {
     val all = listOf(
         VoiceInfo("kokoro:shufen", "淑芬", "女聲 · 溫柔平穩", true, recommended = true, kokoroSid = 0),
@@ -37,8 +41,12 @@ object BuiltInVoices {
         VoiceInfo("kokoro:zhiming", "志明", "男聲 · 沉穩厚實", true, kokoroSid = 2),
         VoiceInfo("kokoro:jianhong", "建宏", "男聲 · 低沉慢速", true, kokoroSid = 3),
     )
-    /** 「低沉慢速」的聲音再放慢一點。 */
-    fun speedFactor(id: String) = if (id == "kokoro:jianhong") 0.92f else 1f
+    /** 原本語速較快的聲音放慢一點，讓長輩聽得從容（1.0× 時大約每秒 3.5 字）。 */
+    fun speedFactor(id: String) = when (id) {
+        "kokoro:yating" -> 0.9f
+        "kokoro:jianhong" -> 0.86f
+        else -> 1f
+    }
 }
 
 /**

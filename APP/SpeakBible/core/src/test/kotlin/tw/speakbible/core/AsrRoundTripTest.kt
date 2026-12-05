@@ -29,7 +29,7 @@ class AsrRoundTripTest {
         return map.map { (k, v) -> Case(k, v.first, v.second, v.third) }
     }
 
-    /** 與 VoiceFinder 相同：endpoint 後保留最後 30 字當上下文；每 200ms 最多定位一次。 */
+    /** 與 VoiceFinder 相同：endpoint 後保留最後 30 字當上下文；有新文字時每 200ms 最多定位一次，沒有新文字也每 400ms 再確認一次。 */
     private fun replay(c: Case): LocateDecision.Navigate? {
         val gate = OneShotGate()
         var prior = ""
@@ -38,7 +38,7 @@ class AsrRoundTripTest {
         for (p in c.parts) {
             val full = (prior + p.text).takeLast(60)
             if (p.endpoint) prior = full.takeLast(30)
-            if ((full != last || p.endpoint) && p.t - lastAt >= 200 && full.isNotBlank()) {
+            if ((full != last || p.endpoint || p.t - lastAt >= 400) && p.t - lastAt >= 200 && full.isNotBlank()) {
                 last = full
                 lastAt = p.t
                 val d = locator.evaluate(full, parser)
