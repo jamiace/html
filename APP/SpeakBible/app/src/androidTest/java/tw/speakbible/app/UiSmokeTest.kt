@@ -33,7 +33,10 @@ class UiSmokeTest {
         .around(compose)
 
     private fun waitText(t: String, ms: Long = 30_000) =
-        compose.waitUntil(ms) { compose.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(ms) {
+            // 模擬器剛開 App 時畫面可能還沒掛上，先當作「還沒出現」繼續等
+            runCatching { compose.onAllNodesWithText(t, substring = true).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
+        }
 
     @Test fun readAloudAndVoiceFind() {
         val app = compose.activity.application as SpeakBibleApp
