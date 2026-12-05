@@ -134,4 +134,12 @@ jobs:
           disk-size: 6000M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           working-directory: APP/SpeakBible
-          script: ./gradlew -PdeviceTest :app:connectedDebugAndroidTest --console=plain; EC=$?; adb logcat -d | grep -E "SMOKE|FATAL|AndroidRuntime|sherpa" | tail -200; exit $EC
+          script: ./gradlew -PdeviceTest :app:connectedDebugAndroidTest --console=plain; EC=$?; adb logcat -d > logcat.txt; grep -E "SMOKE|FATAL|DEBUG|libc|System.out|System.err|sherpa|TestRunner|speakbible" logcat.txt | grep -v "ZygoteInit" | tail -300; exit $EC
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-test-logs
+          path: |
+            APP/SpeakBible/logcat.txt
+            APP/SpeakBible/app/build/outputs/androidTest-results
+          retention-days: 7
