@@ -1,0 +1,289 @@
+package tw.speakbible.app.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.distinctUntilChanged
+import tw.speakbible.app.R
+import tw.speakbible.app.data.UserSettings
+import tw.speakbible.core.Bible
+import tw.speakbible.core.Books
+import tw.speakbible.core.ChapterRef
+import tw.speakbible.core.Verse
+
+/** 經節的高亮狀態。 */
+enum class VerseMark { None, Located, Reading }
+
+@Composable
+fun ReaderScreen(
+    vm: MainViewModel,
+    bible: Bible,
+    settings: UserSettings,
+    readingVerse: Int?,           // 朗讀中的節（同一章時）
+    dock: @Composable () -> Unit,
+) {
+    val c = LocalPalette.current
+    val chapter = vm.chapter ?: return
+    val verses = remember(chapter) { bible.chapterVerses(chapter.book, chapter.chapter) }
+    val book = Books.all[chapter.book]
+    val listState = rememberLazyListState()
+    val density = LocalDensity.current
+    val fontSize = vm.fontSize(settings)
+    var noteVerse by remember { mutableStateOf<Verse?>(null) }
+    var menu by remember { mutableStateOf(false) }
+
+    Column(Modifier.fillMaxSize().background(c.bg)) {
+        // 頂列
+        Row(
+            Modifier.fillMaxWidth().height(56.dp).padding(start = 8.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(
+                painterResource(R.drawable.app_icon_full), contentDescription = null,
+                modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)),
+            )
+            Row(
+                Modifier
+                    .padding(start = 4.dp)
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .clickable(role = Role.Button) { vm.push(Screen.Picker) }
+                    .semantics { contentDescription = "目前${book.name}第 ${chapter.chapter} 章，開啟書卷章節導覽" }
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("${book.name} ${chapter.chapter}", style = Type.ui(19, FontWeight.Bold, c.text), maxLines = 1)
+                Icon(Ico.ChevronDown, c.sub, 20.dp)
+            }
+            Spacer(Modifier.weight(1f))
+            Box(
+                Modifier.size(48.dp).clip(RoundedCornerShape(24.dp))
+                    .background(if (vm.sheet == Sheet.Settings) c.surface2 else Color.Transparent)
+                    .clickable(role = Role.Button) { vm.sheet = Sheet.Settings }
+                    .semantics { contentDescription = "閱讀設定：字級、行距、深淺色" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(fontSize = 15.sp)) { append("A") }
+                        withStyle(SpanStyle(fontSize = 21.sp)) { append("a") }
+                    },
+                    style = Type.ui(18, FontWeight.SemiBold, c.text).copy(fontFamily = Type.serif),
+                )
+            }
+            IconButton48(Ico.Search, "搜尋經文", c.text, { vm.push(Screen.Search) })
+            Box {
+                IconButton48(Ico.More, "更多", c.text, { menu = true })
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(text = { Text("關於、經文來源與授權", style = Type.ui(16)) }, onClick = { menu = false; vm.push(Screen.About) })
+                }
+            }
+        }
+        HDivider()
+
+        // 經文（雙指縮放可調字級）
+        val onZoom by rememberUpdatedState<(Float) -> Unit> { z -> vm.setFontSize(fontSize * z) }
+        BoxWithConstraints(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        var acc = 1f
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.changes.count { it.pressed } >= 2) {
+                                val z = event.calculateZoom()
+                                acc *= z
+                                if (acc > 1.06f || acc < 0.94f) { onZoom(acc); acc = 1f }
+                                event.changes.forEach { it.consume() }
+                            }
+                        } while (event.changes.any { it.pressed })
+                    }
+                },
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            val viewportPx = with(density) { maxHeight.toPx() }
+            // 跳轉：先換章，再捲到目標節，目標節放在畫面上方約 25%
+            LaunchedEffect(vm.scroll?.token, verses) {
+                val req = vm.scroll ?: return@LaunchedEffect
+                val idx = verses.indexOfFirst { it.verseEnd >= req.verse }.coerceAtLeast(0)
+                if (req.verse <= 1) {
+                    listState.scrollToItem(0)
+                } else {
+                    listState.scrollToItem(idx + 1)
+                    val off = (viewportPx * 0.25f)
+                    if (req.animate) listState.animateScrollBy(-off) else listState.scrollBy(-off)
+                }
+            }
+            LaunchedEffect(verses) {
+                snapshotFlow { listState.firstVisibleItemIndex }
+                    .distinctUntilChanged()
+                    .collect { i -> verses.getOrNull((i - 1).coerceAtLeast(0))?.let { vm.onVisibleVerse(it.verseStart) } }
+            }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize().widthIn(max = 720.dp),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                item(key = "head") {
+                    Text(
+                        "${book.name}　第 ${chapter.chapter} ${if (book.id == "PSA") "篇" else "章"}",
+                        style = Type.ui(16, FontWeight.Medium, c.sub),
+                        modifier = Modifier.padding(start = 10.dp, top = 4.dp, bottom = 6.dp),
+                    )
+                }
+                itemsIndexed(verses, key = { _, v -> v.index }) { _, v ->
+                    val loc = vm.located
+                    val mark = when {
+                        readingVerse != null && v.contains(readingVerse) -> VerseMark.Reading
+                        loc != null && loc.ref.book == v.book && loc.ref.chapter == v.chapter && v.verseEnd >= loc.ref.verse && v.verseStart <= loc.endVerse -> VerseMark.Located
+                        else -> VerseMark.None
+                    }
+                    VerseBlock(v, mark, fontSize, settings.lineSpacing.mul, onNote = { noteVerse = v })
+                }
+                item(key = "end") { ChapterEnd(bible, chapter, vm) }
+            }
+        }
+        dock()
+    }
+
+    noteVerse?.let { v ->
+        AlertDialog(
+            onDismissRequest = { noteVerse = null },
+            confirmButton = { TextButton(onClick = { noteVerse = null }) { Text("知道了", style = Type.ui(16, FontWeight.Bold, c.accent)) } },
+            title = { Text("${book.name} ${v.chapter}:${v.label} 註", style = Type.ui(18, FontWeight.Bold, c.text)) },
+            text = { Text(v.notes.joinToString("\n"), style = Type.ui(17, color = c.text)) },
+            containerColor = c.bg,
+        )
+    }
+}
+
+@Composable
+private fun VerseBlock(v: Verse, mark: VerseMark, fontSize: Float, lineMul: Float, onNote: () -> Unit) {
+    val c = LocalPalette.current
+    Column {
+        for (h in v.headings) {
+            Text(
+                h, style = Type.ui((fontSize * 0.78f).toInt().coerceAtLeast(15), FontWeight.Bold, c.accent),
+                modifier = Modifier.padding(start = 10.dp, top = 14.dp, bottom = 4.dp),
+            )
+        }
+        val shape = RoundedCornerShape(14.dp)
+        val (bg, border) = when (mark) {
+            VerseMark.Located -> c.locate to c.locBorder
+            VerseMark.Reading -> c.ttsBg to c.accent
+            VerseMark.None -> Color.Transparent to Color.Transparent
+        }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = if (v.paragraphStart && v.headings.isEmpty() && v.verseStart > 1) 8.dp else 0.dp)
+                .clip(shape)
+                .background(bg)
+                .border(if (mark == VerseMark.None) 0.dp else 3.dp, border, shape)
+                .then(if (v.notes.isNotEmpty()) Modifier.clickable(onClickLabel = "看註腳", onClick = onNote) else Modifier)
+                .padding(horizontal = 10.dp, vertical = if (mark == VerseMark.None) 2.dp else 6.dp),
+        ) {
+            when (mark) {
+                VerseMark.Located -> MarkLabel(Ico.Mic, "朗讀定位", c.locLabel)
+                VerseMark.Reading -> MarkLabel(Ico.Speaker, "正在朗讀", c.accent)
+                VerseMark.None -> {}
+            }
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(fontFamily = Type.sans, fontSize = (fontSize * 0.6f).coerceAtLeast(12f).sp, color = c.sub, fontWeight = FontWeight.Medium, baselineShift = BaselineShift(0.25f))) {
+                        append(v.label)
+                    }
+                    append(" ")
+                    append(v.text)
+                    if (v.notes.isNotEmpty()) {
+                        withStyle(SpanStyle(fontFamily = Type.sans, fontSize = (fontSize * 0.55f).coerceAtLeast(12f).sp, color = c.accent, baselineShift = BaselineShift.Superscript)) { append(" 註") }
+                    }
+                },
+                style = Type.scripture(fontSize, lineMul, c.text),
+            )
+        }
+    }
+}
+
+@Composable
+private fun MarkLabel(ico: Ico, text: String, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 2.dp)) {
+        Icon(ico, color, 15.dp)
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = Type.ui(13, FontWeight.Medium, color))
+    }
+}
+
+@Composable
+private fun ChapterEnd(bible: Bible, chapter: ChapterRef, vm: MainViewModel) {
+    val c = LocalPalette.current
+    val next = bible.nextChapter(chapter)
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (next != null) {
+            val label = "${Books.all[next.book].name} ${next.chapter}"
+            OutlinePill("下一章：$label", { vm.openChapter(next) }, ico = Ico.ChevronRight, strong = false)
+        } else {
+            Text("聖經到此結束", style = Type.ui(15, color = c.sub))
+        }
+    }
+}
+

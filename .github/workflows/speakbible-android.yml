@@ -1,0 +1,78 @@
+# 大聲說聖經 Android App：測試核心、打包 debug APK，並發布到 Release「speakbible-latest」方便手機下載
+name: SpeakBible Android
+
+on:
+  push:
+    paths:
+      - 'APP/SpeakBible/**'
+      - '.github/workflows/speakbible-android.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: speakbible-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: APP/SpeakBible
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 快取語音模型
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/speakbible
+          key: speakbible-models-${{ hashFiles('APP/SpeakBible/scripts/fetch_models.sh') }}
+
+      - name: 下載語音模型（驗證 SHA-256）
+        run: bash scripts/fetch_models.sh
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: 核心測試（章節解析、搜尋、語音定位）
+        run: ./gradlew :core:test --console=plain
+
+      - name: 打包 debug APK
+        run: ./gradlew :app:assembleDebug --console=plain
+
+      - name: 整理 APK
+        id: apk
+        run: |
+          SHORT=$(git rev-parse --short HEAD)
+          NAME="SpeakBible-${GITHUB_RUN_NUMBER}-${SHORT}.apk"
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk "out/$NAME"
+          ls -la out
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpeakBible-debug-apk
+          path: APP/SpeakBible/out/*.apk
+          retention-days: 30
+
+      - name: 發布到 Release（speakbible-latest）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=speakbible-latest
+          NOTES="大聲說聖經 debug 版 #${GITHUB_RUN_NUMBER}（${GITHUB_REF_NAME} @ $(git rev-parse --short HEAD)）。在 Android 手機上用瀏覽器開這頁，下載 .apk 安裝。"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            for a in $(gh release view "$TAG" --json assets -q '.assets[].name'); do gh release delete-asset "$TAG" "$a" -y; done
+            gh release edit "$TAG" --title "大聲說聖經（最新 debug 版）" --notes "$NOTES" --prerelease
+          else
+            gh release create "$TAG" --title "大聲說聖經（最新 debug 版）" --notes "$NOTES" --prerelease --target "$GITHUB_SHA"
+          fi
+          gh release upload "$TAG" "out/${{ steps.apk.outputs.name }}" --clobber
