@@ -38,8 +38,8 @@ Secret 存進去之後沒有人讀得出來（包括你自己），只有打包�
 
 ## 每次要上架：按一下
 
-repo 的 **Actions › SpeechBible AAB (Google Play) › Run workflow**。約 5 分鐘後，AAB 會出現在 Release
-`speechbible-play`，檔名像 `SpeechBible-v1.3.5-play1005.aab`。到 Play Console 建立新版本、上傳這個檔案。
+repo 的 **Actions › SpeakBible Android › Run workflow**，分支選 `speakbible/phase1`，勾選「另外打包 Google Play 上架用的 AAB」，按 Run。
+約 5 分鐘後，AAB 會出現在 Release `speechbible-play`，檔名像 `SpeechBible-v1.3.45.aab`。到 Play Console 建立新版本、上傳這個檔案。
 
 版本代碼（versionCode）每次自動加一，Play 才收。
 
