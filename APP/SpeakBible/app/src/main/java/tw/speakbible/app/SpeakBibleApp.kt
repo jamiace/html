@@ -18,6 +18,7 @@ class SpeakBibleApp : Application() {
     /** 語音尋經與朗讀都跟著 App 走（不跟著畫面），旋轉或回到前景時狀態不會不見。 */
     val voice by lazy { VoiceFinder(this, appScope) }
     val readAloud by lazy { ReadAloudController(this, appScope) }
+    val donations by lazy { tw.speakbible.app.billing.Donations(this) }
 
     override fun onCreate() {
         super.onCreate()
