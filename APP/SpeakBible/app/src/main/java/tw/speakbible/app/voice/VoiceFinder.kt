@@ -26,6 +26,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tw.speakbible.core.LocateDecision
+import tw.speakbible.core.VerseRef
 import tw.speakbible.core.OneShotGate
 import tw.speakbible.core.ReferenceParser
 import tw.speakbible.core.ScriptureLocator
@@ -44,9 +45,14 @@ sealed interface VoiceState {
         val levels: List<Float> = emptyList(),
         /** 目前聽到的字（簡體，畫面上轉繁體顯示）。 */
         val text: String = "",
+        /** 拿不準時最像的幾處，讓使用者直接點。 */
+        val options: List<Option> = emptyList(),
     ) : VoiceState
     data class Found(val decision: LocateDecision.Navigate) : VoiceState
-    data class Failed(val reason: Reason) : VoiceState
+    /** heard／options：逾時沒找到時，聽到的字與最接近的幾處。 */
+    data class Failed(val reason: Reason, val heard: String = "", val options: List<Option> = emptyList()) : VoiceState
+
+    data class Option(val start: VerseRef, val end: VerseRef)
 
     enum class Hint { None, TooQuiet, Ambiguous, Slow }
     enum class Reason { MicBusy, InitFailed, TimedOut }
@@ -140,6 +146,9 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
             var quietSince = SystemClock.elapsedRealtime()
             val startedAt = SystemClock.elapsedRealtime()
             var locateJob: Job? = null
+            var lastChangeAt = startedAt  // 聽到的字上次改變的時間
+            var shownOptions = emptyList<VoiceState.Option>()
+            var heardAll = ""
             val levels = ArrayDeque<Float>()
             try {
                 audio.startRecording()
@@ -164,6 +173,7 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
                     val text = rec.getResult(stream).text
                     val endpoint = rec.isEndpoint(stream)
                     val full = (prior + text).takeLast(60)
+                    if (full.isNotBlank()) heardAll = full
                     if (endpoint) {
                         prior = full.takeLast(30)
                         rec.reset(stream)
@@ -176,15 +186,17 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
                     val lv = (sqrt(rms * 12f)).coerceIn(0f, 1f)
                     levels.addLast(lv); if (levels.size > 40) levels.removeFirst()
                     val cur = _state.value
-                    if (cur is VoiceState.Listening) _state.value = VoiceState.Listening(lv, hint, levels.toList(), full.takeLast(24))
+                    if (cur is VoiceState.Listening) _state.value = VoiceState.Listening(lv, hint, levels.toList(), full.takeLast(24), shownOptions)
                     // 靜音 5 秒：清掉尚未確認的上下文
                     if (now - quietSince > 5000) { prior = ""; gate.reset() }
+                    if (full != lastText) lastChangeAt = now
                     // 定位：有新文字（或 400ms 沒新文字時再確認一次，讓「報章節」穩定後能跳轉）、
                     // 距上次 200ms 以上、上一個還沒算完就跳過（只算最新）。規則與 AsrRoundTripTest 相同。
                     if ((full != lastText || endpoint || now - lastLocateAt >= 400) && now - lastLocateAt >= 200 && locateJob?.isActive != true && full.isNotBlank()) {
                         lastText = full
                         lastLocateAt = now
                         val snapshot = full
+                        val settled = now - lastChangeAt >= 700
                         locateJob = scope.launch(Dispatchers.Default) {
                             val d = locator.evaluate(snapshot, parser)
                             val go = gate.feed(d, snapshot, SystemClock.elapsedRealtime(), endpoint)
@@ -193,13 +205,21 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
                                 _state.value = VoiceState.Found(go)
                             } else if (running) {
                                 val h = if (d is LocateDecision.Ambiguous) VoiceState.Hint.Ambiguous else VoiceState.Hint.None
+                                // 停下來還是拿不準：把最像的幾處列出來給使用者點。
+                                // 只在字不再變動時更新，按鈕才不會一直跳。
+                                if (d is LocateDecision.Ambiguous && settled) shownOptions = toOptions(d.candidates, 0.7)
                                 val s = _state.value
                                 if (s is VoiceState.Listening && s.hint != VoiceState.Hint.TooQuiet) _state.value = s.copy(hint = h)
                                 hint = if (hint == VoiceState.Hint.TooQuiet) hint else h
                             }
                         }
                     }
-                    if (now - startedAt > 60_000) { _state.value = VoiceState.Failed(VoiceState.Reason.TimedOut); break }
+                    if (now - startedAt > 60_000) {
+                        // 沒找到也不讓使用者白唸：附上聽到的字和最接近的幾處
+                        val near = if (heardAll.length >= 6) runCatching { toOptions(locator.locate(heardAll.takeLast(32)), 0.5) }.getOrDefault(emptyList()) else emptyList()
+                        _state.value = VoiceState.Failed(VoiceState.Reason.TimedOut, heardAll.takeLast(24), near)
+                        break
+                    }
                 }
             } finally {
                 runCatching { audio.stop() }
@@ -221,7 +241,13 @@ class VoiceFinder(private val context: Context, private val scope: CoroutineScop
 
     fun clear() { if (!running) _state.value = VoiceState.Idle }
 
-    /** 只給自動測試用：模擬「找到經文」，檢查找到之後的畫面。 */
-    @androidx.annotation.VisibleForTesting
-    fun simulateFound(d: LocateDecision.Navigate) { running = false; _state.value = VoiceState.Found(d) }
+    /** 使用者從「是不是這裡？」點了一處：停止聆聽，當作找到。 */
+    fun choose(o: VoiceState.Option) {
+        running = false
+        _state.value = VoiceState.Found(LocateDecision.Navigate(o.start, o.end, null, explicit = false))
+    }
+
+    private fun toOptions(cands: List<tw.speakbible.core.MatchCandidate>, minRaw: Double): List<VoiceState.Option> =
+        cands.asSequence().filter { it.rawScore >= minRaw }.map { VoiceState.Option(it.start, it.end) }
+            .distinctBy { it.start }.take(3).toList()
 }

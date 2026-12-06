@@ -176,7 +176,7 @@ class UiSmokeTest {
         // 語音找到經文之後：提示列出現，但兩顆主按鈕還在，可以馬上再找
         val jhn = tw.speakbible.core.Books.indexOf("JHN")
         val t = tw.speakbible.core.VerseRef(jhn, 3, 16)
-        app.voice.simulateFound(tw.speakbible.core.LocateDecision.Navigate(t, t, null, explicit = true))
+        app.voice.choose(VoiceState.Option(t, t))
         waitText("約翰福音 3:16")
         waitText("撤銷")
         shot("09_found")

@@ -149,6 +149,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun stopVoice() = voice.stop()
+    fun chooseOption(o: VoiceState.Option) = voice.choose(o)
+    /** 沒找到時：帶著聽到的字去文字搜尋（可以再改字）。 */
+    fun searchHeard(heard: String) {
+        lastSearch = repo.loaded.value?.toTraditional(heard) ?: heard
+        voice.clear()
+        push(Screen.Search)
+    }
     fun dismissVoiceError() = voice.clear()
 
     private fun onFound(d: LocateDecision.Navigate) {

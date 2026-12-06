@@ -157,6 +157,7 @@ fun Dock(vm: MainViewModel, bible: Bible, s: UserSettings) {
                             modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 10.dp)
                                 .semantics { contentDescription = "聽到的字：$heard" },
                         )
+                        OptionList("是不是這裡？", l?.options.orEmpty(), bible, vm::chooseOption)
                     },
                 )
                 ChapterLinks(vm, bible)
@@ -175,12 +176,28 @@ fun Dock(vm: MainViewModel, bible: Bible, s: UserSettings) {
                         },
                         onClose = { denied = false },
                     )
-                    reason == VoiceState.Reason.TimedOut -> StatusCard(
-                        lead = { Badge(null, c.surface2, c.text, Ico.MicOff) },
-                        title = "沒有找到經文", sub = "已停止聆聽，可以再試一次",
-                        action = { SmallPill("重新開始", onMic) },
-                        onClose = vm::dismissVoiceError,
-                    )
+                    reason == VoiceState.Reason.TimedOut -> {
+                        val fv = v as VoiceState.Failed
+                        StatusCard(
+                            lead = { Badge(null, c.surface2, c.text, Ico.MicOff) },
+                            title = "沒有找到經文", sub = "已停止聆聽",
+                            action = { SmallPill("再試一次", onMic) },
+                            onClose = vm::dismissVoiceError,
+                            extra = {
+                                OptionList("最接近的經文", fv.options, bible, vm::chooseOption)
+                                if (fv.heard.length >= 2) Row(
+                                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp).height(52.dp)
+                                        .clip(RoundedCornerShape(16.dp)).border(1.dp, c.line, RoundedCornerShape(16.dp))
+                                        .clickable(role = Role.Button) { vm.searchHeard(fv.heard) }.padding(horizontal = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(Ico.Search, c.text, 22.dp)
+                                    Spacer(Modifier.width(10.dp))
+                                    Text("用聽到的字搜尋", style = Type.ui(17, FontWeight.Bold, c.text))
+                                }
+                            },
+                        )
+                    }
                     reason == VoiceState.Reason.InitFailed -> StatusCard(
                         lead = { Badge(null, c.surface2, c.text, Ico.MicOff) },
                         title = "語音辨識無法啟動", sub = "請關掉 App 再開一次",
@@ -325,6 +342,31 @@ private fun SmallPill(text: String, onClick: () -> Unit, ico: Ico? = null, stron
     ) {
         if (ico != null) { Icon(ico, if (filled) c.onAccent else c.text, 18.dp); Spacer(Modifier.width(4.dp)) }
         Text(text, style = Type.ui(16, FontWeight.Bold, if (filled) c.onAccent else c.text), maxLines = 1)
+    }
+}
+
+/** 「是不是這裡？」：最像的幾處經文，一處一顆大按鈕（章節＋開頭幾個字）。 */
+@Composable
+private fun OptionList(title: String, options: List<VoiceState.Option>, bible: Bible, onPick: (VoiceState.Option) -> Unit) {
+    if (options.isEmpty()) return
+    val c = LocalPalette.current
+    Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = Type.ui(16, FontWeight.Bold, c.text), modifier = Modifier.padding(start = 2.dp))
+        for (o in options) {
+            val text = bible.indexOf(o.start)?.let { bible.verses[it].text }.orEmpty()
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.bg).border(2.dp, c.accent, RoundedCornerShape(16.dp))
+                    .clickable(role = Role.Button, onClickLabel = "翻到這裡") { onPick(o) }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(bible.refLabel(o.start), style = Type.ui(17, FontWeight.Bold, c.text), maxLines = 1)
+                    Text(text, style = Type.ui(15, color = c.sub), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Icon(Ico.ChevronRight, c.accent, 22.dp)
+            }
+        }
     }
 }
 
