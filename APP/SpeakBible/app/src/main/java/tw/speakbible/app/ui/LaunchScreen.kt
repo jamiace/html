@@ -54,7 +54,7 @@ fun WatercolorBackground(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun AppMark(size: Int) {
+fun AppMark(size: Int) {
     Image(
         painterResource(R.drawable.app_icon_full), contentDescription = null,
         modifier = Modifier.size(size.dp).shadow(10.dp, RoundedCornerShape((size * 0.22f).dp)).clip(RoundedCornerShape((size * 0.22f).dp)),

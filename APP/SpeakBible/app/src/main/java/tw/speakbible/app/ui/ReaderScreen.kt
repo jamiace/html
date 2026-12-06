@@ -1,6 +1,5 @@
 package tw.speakbible.app.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,7 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -60,7 +58,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.distinctUntilChanged
-import tw.speakbible.app.R
 import tw.speakbible.app.data.UserSettings
 import tw.speakbible.core.Bible
 import tw.speakbible.core.Books
@@ -94,13 +91,8 @@ fun ReaderScreen(
             Modifier.fillMaxWidth().height(56.dp).padding(start = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Image(
-                painterResource(R.drawable.app_icon_full), contentDescription = null,
-                modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)),
-            )
             Row(
                 Modifier
-                    .padding(start = 4.dp)
                     .height(48.dp)
                     .clip(RoundedCornerShape(24.dp))
                     .clickable(role = Role.Button) { vm.push(Screen.Picker) }
