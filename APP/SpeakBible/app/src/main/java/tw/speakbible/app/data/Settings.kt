@@ -40,7 +40,8 @@ class SettingsStore(private val context: Context) {
         val spacing = stringPreferencesKey("spacing")
         val pos = stringPreferencesKey("pos")
         val recent = stringPreferencesKey("recent")
-        val intro = booleanPreferencesKey("intro")
+        // 換成三步教學後改用新的 key：從舊版升級的人也會看到一次新教學
+        val intro = booleanPreferencesKey("tutorial_v2")
         val voice = stringPreferencesKey("voice")
         val speed = floatPreferencesKey("speed")
         val range = stringPreferencesKey("range")

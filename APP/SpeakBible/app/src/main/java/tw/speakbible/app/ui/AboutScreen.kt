@@ -71,7 +71,6 @@ fun AboutScreen(vm: MainViewModel) {
             P("使用手機已下載的離線中文聲音（Android 文字轉語音）。聲音名稱為 App 內的稱呼。")
             H("其他")
             P("繁簡對照：OpenCC（Apache-2.0）。拼音字表：pypinyin（MIT）。介面：Jetpack Compose（Apache-2.0）。")
-            P("本 App 僅供內部使用。")
         }
     }
 }
