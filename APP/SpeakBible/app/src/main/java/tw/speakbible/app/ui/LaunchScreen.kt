@@ -80,9 +80,9 @@ fun LaunchScreen() {
 fun IntroScreen(onStart: () -> Unit) {
     val c = LocalPalette.current
     val steps = listOf(
-        Triple(Ico.Mic, "說話找經文", "按「語音尋經」，唸一段經文，\n或說「約翰福音三章十六節」，\n就會翻到那裡。"),
-        Triple(Ico.Speaker, "朗讀給你聽", "按「朗讀經文」，\n從畫面上第一節開始唸。\n可以暫停，也可以換聲音。"),
-        Triple(Ico.Share, "標記與分享", "點一下經節，\n可以標記顏色、複製，\n或分享到 LINE。"),
+        Triple(Ico.Mic, "說話找經文", "按「語音尋經」，唸一段經文，或說「約翰福音三章十六節」，就會翻到那裡。"),
+        Triple(Ico.Speaker, "朗讀給你聽", "按「朗讀經文」，從畫面上第一節開始唸。可以暫停，也可以換聲音。"),
+        Triple(Ico.Share, "標記與分享", "點一下經節，可以標記顏色、複製，或分享到 LINE。"),
     )
     var i by rememberSaveable { mutableIntStateOf(0) }
     val (ico, title, body) = steps[i]
