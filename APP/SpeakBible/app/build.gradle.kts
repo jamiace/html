@@ -13,7 +13,8 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "tw.speakbible.app"
+        // 上架用的套件名稱（第一次上傳 Play 後不能再改）。程式碼的 namespace 維持原樣，不影響使用者。
+        applicationId = "tw.speechbible.app"
         minSdk = 26
         targetSdk = 35
         // Play 上架版由 AAB 流程指定 SPEECHBIBLE_VERSION_CODE（每次上傳都要比上一次大）

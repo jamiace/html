@@ -67,7 +67,7 @@ Google 會從每筆贊助抽服務費（一般是 15%）。
 
 ## 要注意
 
-- **套件名稱 `tw.speakbible.app` 第一次上傳後就永遠不能改**。想改成別的（例如 `tw.speechbible.app`）要在第一次上傳之前決定。
+- **套件名稱是 `tw.speechbible.app`，第一次上傳後就永遠不能改**。
 - 上架版和目前測試用的 APK 簽章不同，手機上要先移除測試版才能裝 Play 的版本（標記與設定會重來）。
 - App 用到麥克風，Play Console 會要求填隱私權政策網址和資料安全表單（本 App 不上傳、不保存聲音）。
 - 自己在電腦上打包：設好四個環境變數 `UPLOAD_KEYSTORE_FILE`（金鑰檔路徑）、`UPLOAD_KEYSTORE_PASSWORD`、`UPLOAD_KEY_ALIAS`、`UPLOAD_KEY_PASSWORD`，

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import org.junit.Assert.assertTrue
@@ -171,6 +172,18 @@ class UiSmokeTest {
         waitText("創世記 1:1")
         shot("10_marks")
         compose.onNodeWithText("創世記 1:1").performClick()
+        waitText("語音尋經")
+
+        // 關於頁：開發故事下面是贊助區塊
+        compose.onNodeWithContentDescription("更多").performClick()
+        compose.onNodeWithText("關於、經文來源與授權").performClick()
+        waitText("開發故事")
+        shot("11_about")
+        compose.onNodeWithText("一份鼓勵").performScrollTo()
+        compose.waitForIdle()
+        shot("12_donate")
+        compose.onNodeWithText("願您平安喜樂。").performScrollTo()
+        compose.onNodeWithContentDescription("返回").performClick()
         waitText("語音尋經")
 
         // 語音找到經文之後：提示列出現，但兩顆主按鈕還在，可以馬上再找
