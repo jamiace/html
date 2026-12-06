@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -79,13 +80,14 @@ fun DonateSection() {
         Spacer(Modifier.height(14.dp))
         Text("支持大聲說聖經", style = Type.ui(28, FontWeight.Bold, c.text).copy(fontFamily = Type.serif), textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
-        Text("讓神的話語，離每個人更近一些。", style = Type.ui(17, color = gold), textAlign = TextAlign.Center)
+        // 窄螢幕換行時兩行長度平均，不留孤字
+        Text("讓神的話語，離每個人更近一些。", style = Type.ui(17, color = gold).copy(lineBreak = LineBreak.Heading), textAlign = TextAlign.Center)
         Rule(cardLine)
         Text("所有經文與功能皆免費開放", style = Type.ui(19, FontWeight.Bold, c.text), textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
         Text(
             "如果您喜歡這個作品，也願意支持未來的開發與維護，歡迎給予一份小小的鼓勵。",
-            style = Type.ui(17, color = c.sub).copy(lineHeight = 28.sp), textAlign = TextAlign.Center,
+            style = Type.ui(17, color = c.sub).copy(lineHeight = 28.sp, lineBreak = LineBreak.Heading), textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 300.dp),
         )
         Spacer(Modifier.height(20.dp))
