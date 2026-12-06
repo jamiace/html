@@ -1,5 +1,14 @@
 package tw.speakbible.app.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -66,41 +75,52 @@ fun LaunchScreen() {
     }
 }
 
+/** 第一次使用的三步教學：一頁一件事，字大、按鈕大。之後可從選單「使用教學」再看。 */
 @Composable
 fun IntroScreen(onStart: () -> Unit) {
     val c = LocalPalette.current
+    val steps = listOf(
+        Triple(Ico.Mic, "說話找經文", "按「語音尋經」，唸一段經文，\n或說「約翰福音三章十六節」，\n就會翻到那裡。"),
+        Triple(Ico.Speaker, "朗讀給你聽", "按「朗讀經文」，\n從畫面上第一節開始唸。\n可以暫停，也可以換聲音。"),
+        Triple(Ico.Share, "標記與分享", "點一下經節，\n可以標記顏色、複製，\n或分享到 LINE。"),
+    )
+    var i by rememberSaveable { mutableIntStateOf(0) }
+    val (ico, title, body) = steps[i]
+    androidx.activity.compose.BackHandler(enabled = i > 0) { i-- }
     WatercolorBackground {
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp, vertical = 24.dp),
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.weight(0.6f))
-            AppMark(112)
-            Spacer(Modifier.height(20.dp))
-            Text("大聲說聖經", style = Type.ui(30, FontWeight.Bold, c.text).copy(fontFamily = Type.serif))
-            Spacer(Modifier.height(28.dp))
-            Column(Modifier.widthIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Point(Ico.Mic, "大聲說", "唸出一段經文，或跟著牧師複誦，就會自動翻到那一章那一節。")
-                Point(Ico.Speaker, "大聲讀", "App 可以把經文唸給你聽，一章一章接下去。")
-                Point(Ico.Check, "不用上網", "經文、搜尋和語音都在手機裡處理，不會錄音或上傳。")
+            Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("大聲說聖經", style = Type.ui(18, FontWeight.Bold, c.text).copy(fontFamily = Type.serif))
+                Spacer(Modifier.weight(1f))
+                if (i < steps.lastIndex) Text(
+                    "略過", style = Type.ui(17, FontWeight.Medium, c.sub),
+                    modifier = Modifier.clip(RoundedCornerShape(24.dp)).clickable(role = Role.Button, onClick = onStart).padding(horizontal = 14.dp, vertical = 12.dp),
+                )
             }
+            Spacer(Modifier.weight(0.7f))
+            Box(Modifier.size(120.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) {
+                Icon(ico, c.onAccent, 56.dp)
+            }
+            Spacer(Modifier.height(28.dp))
+            Text("第 ${i + 1} 步，共 3 步", style = Type.ui(16, FontWeight.Medium, c.sub))
+            Spacer(Modifier.height(6.dp))
+            Text(title, style = Type.ui(30, FontWeight.Bold, c.text), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(16.dp))
+            Text(body, style = Type.ui(20, color = c.text).copy(lineHeight = 32.sp), textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 460.dp))
             Spacer(Modifier.weight(1f))
-            PrimaryPill("開始閱讀", onStart, modifier = Modifier.fillMaxWidth().widthIn(max = 460.dp), height = 56.dp)
-        }
-    }
-}
-
-@Composable
-private fun Point(ico: Ico, title: String, body: String) {
-    val c = LocalPalette.current
-    Row(verticalAlignment = Alignment.Top) {
-        Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).background(c.accent), contentAlignment = Alignment.Center) {
-            Icon(ico, c.onAccent, 22.dp)
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = Type.ui(19, FontWeight.Bold, c.text))
-            Text(body, style = Type.ui(16, color = c.text.copy(alpha = 0.92f)))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 20.dp)) {
+                for (k in steps.indices) Box(
+                    Modifier.height(10.dp).width(if (k == i) 28.dp else 10.dp).clip(CircleShape).background(if (k == i) c.accent else c.line.copy(alpha = 0.5f)),
+                )
+            }
+            PrimaryPill(
+                if (i < steps.lastIndex) "下一步" else "開始閱讀",
+                { if (i < steps.lastIndex) i++ else onStart() },
+                modifier = Modifier.fillMaxWidth().widthIn(max = 460.dp), height = 60.dp,
+            )
         }
     }
 }

@@ -63,7 +63,8 @@ android {
     }
     packaging {
         jniLibs {
-            useLegacyPackaging = false
+            // 壓縮原生函式庫：APK 下載小很多（安裝時解開，執行速度不變）
+            useLegacyPackaging = true
             // sherpa-onnx 的 C／C++ API 函式庫 App 用不到（Kotlin 只載入 sherpa-onnx-jni 與 onnxruntime）
             excludes += listOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so")
         }

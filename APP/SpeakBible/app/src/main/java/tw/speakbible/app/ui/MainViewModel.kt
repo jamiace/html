@@ -28,7 +28,7 @@ import tw.speakbible.app.data.UserSettings
 import tw.speakbible.core.ChapterRef
 import tw.speakbible.core.VerseRef
 
-enum class Screen { Reader, Picker, Search, Voices, About }
+enum class Screen { Reader, Picker, Search, Voices, About, Marks }
 enum class Sheet { None, Settings, ReadAloud }
 
 /** 閱讀器要捲到哪裡；token 每次跳轉都不同，畫面據此執行一次捲動。 */
@@ -51,6 +51,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         private set
     val screen get() = screenStack.last()
     var sheet by mutableStateOf(Sheet.None)
+    /** 從選單再看一次使用教學。 */
+    var showTutorial by mutableStateOf(false)
 
     var chapter by mutableStateOf<ChapterRef?>(null)
         private set

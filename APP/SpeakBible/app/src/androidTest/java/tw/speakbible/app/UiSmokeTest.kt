@@ -60,8 +60,12 @@ class UiSmokeTest {
         val app = compose.activity.application as SpeakBibleApp
         sh("mkdir -p /sdcard/Download/speakbible-shots")
         // 首次開啟：說明頁
-        waitText("開始閱讀", 60_000)
+        waitText("說話找經文", 60_000)
         shot("01_intro")
+        compose.onNodeWithText("下一步").performClick()
+        waitText("朗讀給你聽")
+        compose.onNodeWithText("下一步").performClick()
+        waitText("標記與分享")
         compose.onNodeWithText("開始閱讀").performClick()
         waitText("語音尋經")
         shot("02_reader")
@@ -160,6 +164,14 @@ class UiSmokeTest {
         compose.waitUntil(60_000) { (app.readAloud.state.value as? ReadState.Active)?.preparing == false }
         compose.onNodeWithContentDescription("停止朗讀").performClick()
         compose.waitUntil(10_000) { app.readAloud.state.value is ReadState.Idle }
+
+        // 我的標記：剛才標的創世記 1:1 在清單裡，點了回到閱讀
+        compose.onNodeWithContentDescription("更多").performClick()
+        compose.onNodeWithText("我的標記").performClick()
+        waitText("創世記 1:1")
+        shot("10_marks")
+        compose.onNodeWithText("創世記 1:1").performClick()
+        waitText("語音尋經")
 
         // 語音找到經文之後：提示列出現，但兩顆主按鈕還在，可以馬上再找
         val jhn = tw.speakbible.core.Books.indexOf("JHN")

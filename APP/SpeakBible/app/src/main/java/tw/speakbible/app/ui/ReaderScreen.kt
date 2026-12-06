@@ -131,8 +131,10 @@ fun ReaderScreen(
             Box {
                 IconButton48(Ico.More, "更多", c.text, { menu = true })
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("選擇朗讀聲音", style = Type.ui(16)) }, onClick = { menu = false; vm.push(Screen.Voices) })
-                    DropdownMenuItem(text = { Text("關於、經文來源與授權", style = Type.ui(16)) }, onClick = { menu = false; vm.push(Screen.About) })
+                    DropdownMenuItem(text = { Text("我的標記", style = Type.ui(18)) }, onClick = { menu = false; vm.push(Screen.Marks) })
+                    DropdownMenuItem(text = { Text("選擇朗讀聲音", style = Type.ui(18)) }, onClick = { menu = false; vm.push(Screen.Voices) })
+                    DropdownMenuItem(text = { Text("使用教學", style = Type.ui(18)) }, onClick = { menu = false; vm.showTutorial = true })
+                    DropdownMenuItem(text = { Text("關於、經文來源與授權", style = Type.ui(18)) }, onClick = { menu = false; vm.push(Screen.About) })
                 }
             }
         }
@@ -170,8 +172,9 @@ fun ReaderScreen(
                     listState.scrollToItem(0)
                 } else {
                     listState.scrollToItem(idx + 1)
-                    val off = (viewportPx * 0.25f)
-                    if (req.animate) listState.animateScrollBy(-off) else listState.scrollBy(-off)
+                    // 語音找到的節放在畫面上方約 1/4 處，看得到前文；
+                    // 回到上次位置、搜尋、標記清單則把那一節放在最上面（每次打開位置才不會往前飄）
+                    if (req.animate) listState.animateScrollBy(-(viewportPx * 0.25f))
                 }
             }
             // 朗讀中：目前那一節快要離開畫面時，平順地捲到上方約 20% 處

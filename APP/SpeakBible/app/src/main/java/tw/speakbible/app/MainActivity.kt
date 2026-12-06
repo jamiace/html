@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.delay
 import tw.speakbible.app.data.ThemeMode
 import tw.speakbible.app.ui.AboutScreen
 import tw.speakbible.app.ui.DarkPalette
@@ -31,6 +30,7 @@ import tw.speakbible.app.ui.IntroScreen
 import tw.speakbible.app.ui.LaunchScreen
 import tw.speakbible.app.ui.LightPalette
 import tw.speakbible.app.ui.MainViewModel
+import tw.speakbible.app.ui.MarksScreen
 import tw.speakbible.app.ui.PickerScreen
 import tw.speakbible.app.ui.ReaderScreen
 import tw.speakbible.app.ui.ReadAloudSheet
@@ -69,15 +69,12 @@ class MainActivity : ComponentActivity() {
                 val bar = if (dark) SystemBarStyle.dark(AColor.TRANSPARENT) else SystemBarStyle.light(AColor.TRANSPARENT, AColor.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = bar, navigationBarStyle = bar)
             }
-            // 啟動畫面至少停留一下，讓長輩看清楚是哪個 App
-            var minShown by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) { delay(700); minShown = true }
 
             SpeakBibleTheme(palette) {
                 val l = loaded
                 when {
-                    s == null || l == null || !minShown || vm.chapter == null -> LaunchScreen()
-                    !s.introSeen -> IntroScreen(onStart = { vm.introDone() })
+                    s == null || l == null || vm.chapter == null -> LaunchScreen()
+                    !s.introSeen || vm.showTutorial -> IntroScreen(onStart = { vm.showTutorial = false; if (!s.introSeen) vm.introDone() })
                     else -> {
                         BackHandler(enabled = vm.screen != Screen.Reader || vm.sheet != Sheet.None) { vm.back() }
                         Box(Modifier.fillMaxSize().background(palette.bg).systemBarsPadding()) {
@@ -92,6 +89,7 @@ class MainActivity : ComponentActivity() {
                                 Screen.Search -> SearchScreen(vm, l.search)
                                 Screen.About -> AboutScreen(vm)
                                 Screen.Voices -> VoicesScreen(vm, s)
+                                Screen.Marks -> MarksScreen(vm, l.bible)
                             }
                         }
                         if (vm.sheet == Sheet.Settings && vm.screen == Screen.Reader) SettingsSheet(vm, s)
