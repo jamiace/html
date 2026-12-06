@@ -1,4 +1,4 @@
-# 大聲說聖經（Android）
+# 大聲說聖經 SpeechBible（Android）
 
 離線的繁體中文聖經 App，給長輩用：大字、高對比、按一下就能「語音尋經」或「朗讀經文」。內部使用。
 
@@ -28,7 +28,7 @@ bash scripts/fetch_models.sh          # 下載 sherpa-onnx AAR 與辨識模型�
 ```
 
 GitHub Actions（`.github/workflows/speakbible-android.yml`）每次推送都會測試並打包，APK 在該次執行的 Artifacts；
-手動執行（workflow_dispatch）才會發布到 Release `speakbible-latest`，檔名帶版號（`SpeakBible-v<VERSION>.<建置編號>.apk`，主版號在 `VERSION` 檔）。
+手動執行（workflow_dispatch）才會發布到 Release `speakbible-latest`，檔名帶版號（`SpeechBible-v<VERSION>.<建置編號>.apk`，主版號在 `VERSION` 檔）。
 模擬器測試會把各畫面截圖推到 `speakbible-shots` 分支，方便檢查介面。執行摘要裡有 APK 各部分的大小。
 
 ## 結構

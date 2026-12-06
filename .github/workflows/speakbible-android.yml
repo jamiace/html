@@ -51,7 +51,7 @@ jobs:
         id: apk
         run: |
           VER="$(cat VERSION | tr -d '[:space:]').${GITHUB_RUN_NUMBER}"
-          NAME="SpeakBible-v${VER}.apk"
+          NAME="SpeechBible-v${VER}.apk"
           mkdir -p out
           cp app/build/outputs/apk/debug/app-debug.apk "out/$NAME"
           ls -la out
@@ -143,11 +143,11 @@ jobs:
         run: |
           TAG=speakbible-latest
           APK=$(ls out/*.apk | head -1)
-          NOTES="大聲說聖經 $(basename "$APK" .apk | sed 's/SpeakBible-//')（${GITHUB_REF_NAME} @ $(git rev-parse --short HEAD)），已通過核心測試與模擬器實測。在 Android 手機上用瀏覽器開這頁，下載 .apk 安裝。"
+          NOTES="大聲說聖經 $(basename "$APK" .apk | sed 's/SpeechBible-//')（${GITHUB_REF_NAME} @ $(git rev-parse --short HEAD)），已通過核心測試與模擬器實測。在 Android 手機上用瀏覽器開這頁，下載 .apk 安裝。"
           if gh release view "$TAG" >/dev/null 2>&1; then
             for a in $(gh release view "$TAG" --json assets -q '.assets[].name'); do gh release delete-asset "$TAG" "$a" -y; done
-            gh release edit "$TAG" --title "大聲說聖經（最新 debug 版）" --notes "$NOTES" --prerelease
+            gh release edit "$TAG" --title "大聲說聖經 SpeechBible（最新 debug 版）" --notes "$NOTES" --prerelease
           else
-            gh release create "$TAG" --title "大聲說聖經（最新 debug 版）" --notes "$NOTES" --prerelease --target "$GITHUB_SHA"
+            gh release create "$TAG" --title "大聲說聖經 SpeechBible（最新 debug 版）" --notes "$NOTES" --prerelease --target "$GITHUB_SHA"
           fi
           gh release upload "$TAG" "$APK" --clobber
