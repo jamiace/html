@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -58,7 +57,6 @@ fun DonateSection() {
 
     // 這一區專用的棕金色（淺色／深色各一組，文字對比足夠）
     val gold = if (c.dark) Color(0xFFE4C891) else Color(0xFF7A5A32)
-    val goldSoft = if (c.dark) Color(0xFF4A4233) else Color(0xFFE8DEC8)
     val cardBg = if (c.dark) Color(0xFF383630) else Color(0xFFFFFBF3)
     val cardLine = if (c.dark) Color(0xFF9C8A66) else Color(0xFFC9B595)
     val bg = if (c.dark) Brush.verticalGradient(listOf(Color(0xFF33332D), Color(0xFF2E2D28)))
@@ -76,9 +74,8 @@ fun DonateSection() {
             .padding(horizontal = 16.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.size(88.dp).clip(CircleShape).background(goldSoft), contentAlignment = Alignment.Center) {
-            Icon(Ico.BookCross, gold, 54.dp)
-        }
+        // 設計圖這裡是通用的書本圖示，換成 App 自己的 logo
+        AppMark(84)
         Spacer(Modifier.height(14.dp))
         Text("支持大聲說聖經", style = Type.ui(28, FontWeight.Bold, c.text).copy(fontFamily = Type.serif), textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
