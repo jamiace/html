@@ -59,8 +59,18 @@ object ShareVerses {
         }
     }
 
-    fun body(vs: List<Verse>): String =
-        if (vs.size == 1) vs[0].text else vs.joinToString(" ") { "${it.label} ${it.text}" }
+    /** 經文本身不放節號；章節只寫在最後的出處。不相連的段落之間換行。 */
+    fun body(vs: List<Verse>): String {
+        val sb = StringBuilder()
+        vs.forEachIndexed { i, v ->
+            if (i > 0) {
+                val p = vs[i - 1]
+                if (!(p.chapter == v.chapter && v.verseStart == p.verseEnd + 1)) sb.append('\n')
+            }
+            sb.append(v.text)
+        }
+        return sb.toString()
+    }
 
     fun text(vs: List<Verse>): String = "${body(vs)}\n——${label(vs)}（和合本）"
 

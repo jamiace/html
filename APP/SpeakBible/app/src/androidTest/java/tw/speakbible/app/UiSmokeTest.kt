@@ -175,6 +175,11 @@ class UiSmokeTest {
         compose.onNodeWithText("停止").performClick()
         compose.waitUntil(10_000) { app.voice.state.value is VoiceState.Idle }
 
+        // 分享多節：經文前面沒有節號，章節只在最後
+        val multi = tw.speakbible.app.ui.ShareVerses.text(app.repo.loaded.value!!.bible.verses.subList(0, 3))
+        println("SMOKE 分享文字：$multi")
+        assertTrue("經文裡不該有節號：$multi", !multi.substringBefore("——").any { it.isDigit() } && multi.endsWith("——創世記 1:1-3（和合本）"))
+
         // 經文圖卡
         val vs = listOf(compose.activity.let { (it.application as SpeakBibleApp).repo.loaded.value!!.bible.verses[0] })
         val uri = tw.speakbible.app.ui.ShareVerses.cardUri(compose.activity, vs)
