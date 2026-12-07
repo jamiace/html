@@ -91,9 +91,10 @@ fun ReaderScreen(
             Modifier.fillMaxWidth().height(56.dp).padding(start = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // 標題佔滿左邊剩下的寬度（只有這一個 weight，才不會被平分掉）
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             Row(
                 Modifier
-                    .weight(1f, fill = false)
                     .height(48.dp)
                     .clip(RoundedCornerShape(24.dp))
                     .clickable(role = Role.Button) { vm.push(Screen.Picker) }
@@ -114,7 +115,7 @@ fun ReaderScreen(
                 )
                 Icon(Ico.ChevronDown, c.sub, 20.dp)
             }
-            Spacer(Modifier.weight(1f))
+            }
             // 字大小：長輩看不懂「Aa」，直接寫字
             Box(
                 Modifier.height(48.dp)
