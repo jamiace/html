@@ -70,6 +70,12 @@ class UiSmokeTest {
         compose.onNodeWithText("開始閱讀").performClick()
         waitText("語音尋經")
         shot("02_reader")
+        // 字體大小面板（看窄螢幕排版），看完按返回關掉
+        compose.onNodeWithContentDescription("字體大小", substring = true).performClick()
+        waitText("特大")
+        shot("02b_fontsize")
+        sh("input keyevent 4")
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("特大").fetchSemanticsNodes().isEmpty() }
 
         // 朗讀：從畫面上第一節開始（捲到第 5 節在最上面）
         scrollTo(5)

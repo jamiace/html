@@ -48,6 +48,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -63,6 +64,26 @@ import tw.speakbible.core.Bible
 import tw.speakbible.core.Books
 import tw.speakbible.core.ChapterRef
 import tw.speakbible.core.Verse
+
+/** 頂列的入口：圖示在上、兩個字的說明在下。 */
+@Composable
+private fun TopAction(ico: Ico, text: String, label: String, active: Boolean = false, onClick: () -> Unit) {
+    val c = LocalPalette.current
+    Column(
+        Modifier
+            .width(52.dp).height(56.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (active) c.surface2 else Color.Transparent)
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = label },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(ico, c.text, 24.dp)
+        Spacer(Modifier.height(2.dp))
+        Text(text, style = Type.ui(13, FontWeight.Medium, c.text).copy(lineHeight = 16.sp), maxLines = 1, softWrap = false)
+    }
+}
 
 /** 經節的高亮狀態。 */
 enum class VerseMark { None, Located, Reading, Selected }
@@ -88,7 +109,7 @@ fun ReaderScreen(
     Column(Modifier.fillMaxSize().background(c.bg)) {
         // 頂列
         Row(
-            Modifier.fillMaxWidth().height(56.dp).padding(start = 8.dp, end = 4.dp),
+            Modifier.fillMaxWidth().height(60.dp).padding(start = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // 標題佔滿左邊剩下的寬度（只有這一個 weight，才不會被平分掉）
@@ -116,29 +137,13 @@ fun ReaderScreen(
                 Icon(Ico.ChevronDown, c.sub, 20.dp)
             }
             }
-            // 字大小：長輩看不懂「Aa」，直接寫字
-            Box(
-                Modifier.height(48.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .clickable(role = Role.Button) { vm.sheet = Sheet.Settings }
-                    .semantics { contentDescription = "字大小：調整字的大小、行距、深淺色" },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier.height(38.dp)
-                        .clip(RoundedCornerShape(19.dp))
-                        .background(if (vm.sheet == Sheet.Settings) c.surface2 else Color.Transparent)
-                        .border(1.5.dp, c.line, RoundedCornerShape(19.dp))
-                        .padding(horizontal = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("字大小", style = Type.ui(16, FontWeight.SemiBold, c.text), maxLines = 1, softWrap = false)
-                }
-            }
-            IconButton48(Ico.Search, "搜尋經文", c.text, { vm.push(Screen.Search) })
+            // 右上角三個入口都是「圖示＋文字」：長輩看不懂單獨的 Aa
+            TopAction(Ico.TextSize, "字體", "字體大小：調整字的大小、行距、深淺色", vm.sheet == Sheet.Settings) { vm.sheet = Sheet.Settings }
+            TopAction(Ico.Search, "搜尋", "搜尋經文") { vm.push(Screen.Search) }
             Box {
-                IconButton48(Ico.More, "更多", c.text, { menu = true })
+                TopAction(Ico.More, "更多", "更多") { menu = true }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    DropdownMenuItem(leadingIcon = { Icon(Ico.TextSize, c.accent, 24.dp) }, text = { Text("字體大小", style = Type.ui(18), maxLines = 1, softWrap = false) }, onClick = { menu = false; vm.sheet = Sheet.Settings })
                     DropdownMenuItem(leadingIcon = { Icon(Ico.Highlighter, c.accent, 24.dp) }, text = { Text("我的標記", style = Type.ui(18), maxLines = 1, softWrap = false) }, onClick = { menu = false; vm.push(Screen.Marks) })
                     DropdownMenuItem(leadingIcon = { Icon(Ico.Speaker, c.accent, 24.dp) }, text = { Text("選擇朗讀聲音", style = Type.ui(18), maxLines = 1, softWrap = false) }, onClick = { menu = false; vm.push(Screen.Voices) })
                     DropdownMenuItem(leadingIcon = { Icon(Ico.Help, c.accent, 24.dp) }, text = { Text("使用教學", style = Type.ui(18), maxLines = 1, softWrap = false) }, onClick = { menu = false; vm.showTutorial = true })

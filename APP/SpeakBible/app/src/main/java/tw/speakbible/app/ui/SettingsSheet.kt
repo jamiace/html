@@ -52,15 +52,26 @@ fun SettingsSheet(vm: MainViewModel, s: UserSettings) {
     ) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("字大小與外觀", style = Type.ui(20, FontWeight.Bold, c.text), modifier = Modifier.weight(1f))
+                Text("字體大小", style = Type.ui(20, FontWeight.Bold, c.text), modifier = Modifier.weight(1f))
                 Text("也可以雙指縮放經文", style = Type.ui(13, color = c.sub))
             }
             val size = vm.fontSize(s)
             Column {
                 Row {
-                    Text("字大小", style = Type.ui(15, FontWeight.Medium, c.text), modifier = Modifier.weight(1f))
+                    Text("目前大小", style = Type.ui(15, FontWeight.Medium, c.text), modifier = Modifier.weight(1f))
                     Text("${size.toInt()}", style = Type.ui(15, FontWeight.Bold, c.accent))
                 }
+                // 先給四個現成的大小，一按就好；下面的滑桿可以再微調
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((label, v) in listOf("小" to 18f, "中" to 22f, "大" to 26f, "特大" to 30f)) {
+                        val sel = size == v
+                        ChoiceBox(sel, { vm.setFontSize(v) }, Modifier.weight(1f), showCheck = false, contentPadding = PaddingValues(4.dp)) { fg, _ ->
+                            Text((if (sel) "✓ " else "") + label, style = Type.ui(16, if (sel) FontWeight.Bold else FontWeight.Normal, fg), textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconText("A", 16, "字縮小") { vm.setFontSize(size - 1f) }
                     Slider(
