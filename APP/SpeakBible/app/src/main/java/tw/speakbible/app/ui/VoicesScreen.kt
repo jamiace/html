@@ -80,11 +80,7 @@ private fun VoiceRow(vm: MainViewModel, v: VoiceInfo, selected: Boolean) {
             .padding(start = 12.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(48.dp).clip(CircleShape).background(if (selected) c.bg else c.surface),
-            contentAlignment = Alignment.Center,
-        ) { Text(v.name.take(1), style = Type.ui(20, FontWeight.Bold, c.text)) }
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        Column(Modifier.weight(1f).padding(start = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(v.name, style = Type.ui(18, FontWeight.Bold, fg))
             }
