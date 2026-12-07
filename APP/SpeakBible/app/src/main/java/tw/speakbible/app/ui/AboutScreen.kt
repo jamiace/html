@@ -77,7 +77,7 @@ fun AboutScreen(vm: MainViewModel) {
             Credit("經文", "新標點和合本（上帝版）", "eBible.org・公共領域")
             Credit("語音辨識", "sherpa-onnx・Zipformer", "Apache-2.0")
             Credit("朗讀", "手機內建的中文語音", null)
-            Credit("其他", "OpenCC・pypinyin・Compose", "Apache-2.0・MIT")
+            Credit("其他", "OpenCC・pypinyin", "Apache-2.0・MIT")
             Text(
                 "語音在手機上辨識，不錄音、不上傳。",
                 style = Type.ui(15, color = c.sub).copy(lineBreak = LineBreak.Heading), modifier = Modifier.padding(top = 10.dp),
