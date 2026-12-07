@@ -641,6 +641,8 @@ textarea.json { width: 100%; min-height: 260px; background: #0b131c; color: #cfe
 .rep-tip span { display: flex; justify-content: space-between; gap: 14px; color: var(--muted); }
 .rep-tip i { font-style: normal; color: var(--ink); }
 .rep-body .onote { max-width: 1600px; margin: 8px auto 0; }
+/* 提示框與十字線用 hidden 屬性控制；上面的 display:grid 會蓋掉瀏覽器預設的 [hidden]{display:none}，空的提示框會壓住底下的說明（第 4 輪實測發現） */
+.rep-tip[hidden], .rep-cross[hidden] { display: none; }
 </style>
 </head>
 <body>
