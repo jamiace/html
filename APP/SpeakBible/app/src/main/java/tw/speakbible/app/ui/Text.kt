@@ -18,13 +18,21 @@ import androidx.compose.ui.text.style.TextOverflow
  */
 private const val WJ = '⁠' // WORD JOINER：看不見，兩邊不可斷行
 
-/** 每一段（以換行分隔）的最後 keep 個字之間不可斷行。 */
-fun String.noOrphan(keep: Int = 4): String {
+/**
+ * 每一段（以換行分隔）的結尾不可斷行，長度約 4 個中文字寬。
+ * 英文字母、數字、空白只算半個字寬，所以「…這個 App。」會整組留在一起，不會只剩「App。」。
+ */
+fun String.noOrphan(minWidth: Float = 4f): String {
     if (length < 12) return this
     return split('\n').joinToString("\n") { line ->
         if (line.length < 12) line else {
-            val head = line.length - keep
-            buildString(line.length + keep) {
+            var head = line.length
+            var w = 0f
+            while (head > 0 && w < minWidth) {
+                head--
+                w += if (line[head].code < 0x2E80) 0.5f else 1f
+            }
+            buildString(line.length + 8) {
                 append(line, 0, head)
                 for (i in head until line.length) {
                     append(line[i])
