@@ -1,5 +1,8 @@
 package tw.speakbible.app.ui
 
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -80,7 +83,14 @@ private fun VoiceRow(vm: MainViewModel, v: VoiceInfo, selected: Boolean) {
             .padding(start = 12.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(start = 6.dp)) {
+        // 頭像：只有確認過男女的聲音才有，沒有就不佔位置
+        v.avatar?.let { res ->
+            Image(
+                painterResource(res), contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.size(52.dp).clip(CircleShape).border(1.5.dp, if (selected) c.bg else c.line, CircleShape),
+            )
+        }
+        Column(Modifier.weight(1f).padding(start = if (v.avatar != null) 12.dp else 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(v.name, style = Type.ui(18, FontWeight.Bold, fg))
             }

@@ -15,6 +15,8 @@ data class VoiceInfo(
     val name: String,
     val desc: String,
     val systemVoiceName: String?,
+    /** 頭像圖（只有確認過男女的聲音才有）。 */
+    val avatar: Int? = null,
 )
 
 /** 朗讀進度事件（由系統 TTS 的回呼送出）。 */
@@ -112,14 +114,26 @@ object SystemVoiceNames {
         return out
     }
 
-    fun info(v: Voice, e: Entry): VoiceInfo {
+    /** 使用者手機上確認過的六個聲音，各有一張頭像。 */
+    private val avatars = mapOf(
+        "美玲" to tw.speakbible.app.R.drawable.voice_f1, "淑惠" to tw.speakbible.app.R.drawable.voice_f2, "淑芬" to tw.speakbible.app.R.drawable.voice_f3,
+        "俊傑" to tw.speakbible.app.R.drawable.voice_m1, "志明" to tw.speakbible.app.R.drawable.voice_m2, "冠宇" to tw.speakbible.app.R.drawable.voice_m3,
+    )
+
+    /**
+     * 這份配名是不是來自使用者確認過男女的那組（只有那組會有隱藏的聲音）。
+     * 其他手機的男女是照名字順序配的，不一定對，所以不放頭像。
+     */
+    fun genderConfirmed(m: Map<String, Entry>): Boolean = m.values.any { it.hidden }
+
+    fun info(v: Voice, e: Entry, withAvatar: Boolean = false): VoiceInfo {
         val accent = when (v.locale.country) {
             "TW" -> "台灣口音"
             "HK" -> "香港口音"
             else -> "普通話"
         }
         val g = when (e.female) { true -> "女聲 · "; false -> "男聲 · "; null -> "" }
-        return VoiceInfo(id = "system:${v.name}", name = e.name, desc = "$g$accent", systemVoiceName = v.name)
+        return VoiceInfo(id = "system:${v.name}", name = e.name, desc = "$g$accent", systemVoiceName = v.name, avatar = if (withAvatar) avatars[e.name] else null)
     }
 
     fun encode(m: Map<String, Entry>): String =
