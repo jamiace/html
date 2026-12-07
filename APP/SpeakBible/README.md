@@ -29,7 +29,9 @@ bash scripts/fetch_models.sh          # 下載 sherpa-onnx AAR 與辨識模型�
 ```
 
 GitHub Actions（`.github/workflows/speakbible-android.yml`）每次推送都會測試並打包，APK 在該次執行的 Artifacts；
-手動執行（workflow_dispatch）才會發布到 Release `speakbible-latest`，檔名帶版號（`SpeechBible-v<VERSION>.<建置編號>.apk`，主版號在 `VERSION` 檔）。
+手動執行（workflow_dispatch）才會發布到 Release `speakbible-latest`，檔名帶版號（`SpeechBible-v<VERSION>.apk`）。
+
+**版號規則**：版號就是 `VERSION` 檔的內容（例如 `1.3.58`），代表「下一個要發給使用者的版本」。只有真正把 APK 交給使用者之後，才把 `VERSION` 的最後一碼加一；中間自己測試、重打包多少次都沿用同一個版號，不佔正式版號。建置編號只用在 `versionCode`。
 模擬器測試會把各畫面截圖推到 `speakbible-shots` 分支，方便檢查介面。執行摘要裡有 APK 各部分的大小。
 
 ## 結構

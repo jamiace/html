@@ -19,8 +19,9 @@ android {
         targetSdk = 35
         // Play 上架版由 AAB 流程指定 SPEECHBIBLE_VERSION_CODE（每次上傳都要比上一次大）
         versionCode = (System.getenv("SPEECHBIBLE_VERSION_CODE") ?: System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        // 版號：VERSION 檔（主版號）＋建置編號，例如 1.2.20
-        versionName = rootProject.file("VERSION").readText().trim() + "." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        // 版號：直接用 VERSION 檔（例如 1.3.58）。只有發給使用者之後才把 VERSION 加一，
+        // 測試打包沿用同一個版號；建置編號只放在 versionCode（讓新包能蓋過舊包）。
+        versionName = rootProject.file("VERSION").readText().trim()
         // 手機只需要 arm64；模擬器測試（-PdeviceTest）另外放 x86_64，讓模擬器直接執行、不經 ARM 轉譯
         ndk { abiFilters += if (project.hasProperty("deviceTest")) listOf("arm64-v8a", "x86_64") else listOf("arm64-v8a") }
         resourceConfigurations += listOf("zh-rTW", "zh")

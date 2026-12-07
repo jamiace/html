@@ -55,7 +55,8 @@ jobs:
       - name: 整理 APK
         id: apk
         run: |
-          VER="$(cat VERSION | tr -d '[:space:]').${GITHUB_RUN_NUMBER}"
+          # 版號只看 VERSION 檔；測試打包不佔版號（規則見 README）
+          VER="$(cat VERSION | tr -d '[:space:]')"
           NAME="SpeechBible-v${VER}.apk"
           mkdir -p out
           cp app/build/outputs/apk/debug/app-debug.apk "out/$NAME"
@@ -202,7 +203,8 @@ jobs:
           # Play 的版本代碼每次都要變大：直接用這個流程的執行編號
           export SPEECHBIBLE_VERSION_CODE=${GITHUB_RUN_NUMBER}
           ./gradlew :app:bundleRelease --console=plain
-          VER="$(cat VERSION | tr -d '[:space:]').${GITHUB_RUN_NUMBER}"
+          # 版號只看 VERSION 檔；測試打包不佔版號（規則見 README）
+          VER="$(cat VERSION | tr -d '[:space:]')"
           mkdir -p out
           cp app/build/outputs/bundle/release/app-release.aab "out/SpeechBible-v${VER}.aab"
           ls -la out
