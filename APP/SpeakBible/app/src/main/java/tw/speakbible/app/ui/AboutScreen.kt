@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.LineBreak
 import tw.speakbible.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,7 +78,7 @@ fun AboutScreen(vm: MainViewModel) {
             Credit("其他", "OpenCC・pypinyin", "Apache-2.0・MIT")
             Text(
                 "語音在手機上辨識，不錄音、不上傳。",
-                style = Type.ui(15, color = c.sub).copy(lineBreak = LineBreak.Heading), modifier = Modifier.padding(top = 10.dp),
+                style = Type.ui(15, color = c.sub), modifier = Modifier.padding(top = 10.dp),
             )
 
             // 開發公司
