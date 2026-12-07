@@ -125,6 +125,8 @@ class UiSmokeTest {
 
         // 選聲音畫面
         compose.onNodeWithContentDescription("更多").performClick()
+        waitText("我的標記")
+        shot("04b_menu")
         compose.onNodeWithText("選擇朗讀聲音").performClick()
         waitText("不用上網")
         compose.waitUntil(10_000) { compose.onAllNodesWithText("試聽").fetchSemanticsNodes().isNotEmpty() }

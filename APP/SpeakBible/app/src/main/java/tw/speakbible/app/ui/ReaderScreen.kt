@@ -53,6 +53,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,6 +93,7 @@ fun ReaderScreen(
         ) {
             Row(
                 Modifier
+                    .weight(1f, fill = false)
                     .height(48.dp)
                     .clip(RoundedCornerShape(24.dp))
                     .clickable(role = Role.Button) { vm.push(Screen.Picker) }
@@ -99,33 +101,47 @@ fun ReaderScreen(
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("${book.name} ${chapter.chapter}", style = Type.ui(19, FontWeight.Bold, c.text), maxLines = 1)
+                // 書卷名很長、螢幕又窄時，縮小字而不是截斷
+                val title = "${book.name} ${chapter.chapter}"
+                var titleSize by remember(title) { mutableStateOf(19) }
+                androidx.compose.material3.Text(
+                    title,
+                    style = Type.ui(titleSize, FontWeight.Bold, c.text),
+                    maxLines = 1, softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                    onTextLayout = { if (it.hasVisualOverflow && titleSize > 13) titleSize -= 1 },
+                )
                 Icon(Ico.ChevronDown, c.sub, 20.dp)
             }
             Spacer(Modifier.weight(1f))
+            // 字大小：長輩看不懂「Aa」，直接寫字
             Box(
-                Modifier.size(48.dp).clip(RoundedCornerShape(24.dp))
-                    .background(if (vm.sheet == Sheet.Settings) c.surface2 else Color.Transparent)
+                Modifier.height(48.dp)
+                    .clip(RoundedCornerShape(24.dp))
                     .clickable(role = Role.Button) { vm.sheet = Sheet.Settings }
-                    .semantics { contentDescription = "閱讀設定：字級、行距、深淺色" },
+                    .semantics { contentDescription = "字大小：調整字的大小、行距、深淺色" },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(fontSize = 15.sp)) { append("A") }
-                        withStyle(SpanStyle(fontSize = 21.sp)) { append("a") }
-                    },
-                    style = Type.ui(18, FontWeight.SemiBold, c.text).copy(fontFamily = Type.serif),
-                )
+                Box(
+                    Modifier.height(38.dp)
+                        .clip(RoundedCornerShape(19.dp))
+                        .background(if (vm.sheet == Sheet.Settings) c.surface2 else Color.Transparent)
+                        .border(1.5.dp, c.line, RoundedCornerShape(19.dp))
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("字大小", style = Type.ui(16, FontWeight.SemiBold, c.text), maxLines = 1, softWrap = false)
+                }
             }
             IconButton48(Ico.Search, "搜尋經文", c.text, { vm.push(Screen.Search) })
             Box {
                 IconButton48(Ico.More, "更多", c.text, { menu = true })
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("我的標記", style = Type.ui(18)) }, onClick = { menu = false; vm.push(Screen.Marks) })
-                    DropdownMenuItem(text = { Text("選擇朗讀聲音", style = Type.ui(18)) }, onClick = { menu = false; vm.push(Screen.Voices) })
-                    DropdownMenuItem(text = { Text("使用教學", style = Type.ui(18)) }, onClick = { menu = false; vm.showTutorial = true })
-                    DropdownMenuItem(text = { Text("關於、經文來源與授權", style = Type.ui(18)) }, onClick = { menu = false; vm.push(Screen.About) })
+                    DropdownMenuItem(leadingIcon = { Icon(Ico.Highlighter, c.accent, 24.dp) }, text = { Text("我的標記", style = Type.ui(18), maxLines = 1, softWrap = false) }, onClick = { menu = false; vm.push(Screen.Marks) })
+                    DropdownMenuItem(leadingIcon = { Icon(Ico.Speaker, c.accent, 24.dp) }, text = { Text("選擇朗讀聲音", style = Type.ui(18), maxLines = 1, softWrap = false) }, onClick = { menu = false; vm.push(Screen.Voices) })
+                    DropdownMenuItem(leadingIcon = { Icon(Ico.Help, c.accent, 24.dp) }, text = { Text("使用教學", style = Type.ui(18), maxLines = 1, softWrap = false) }, onClick = { menu = false; vm.showTutorial = true })
+                    DropdownMenuItem(leadingIcon = { Icon(Ico.Info, c.accent, 24.dp) }, text = { Text("關於、經文來源與授權", style = Type.ui(18), maxLines = 1, softWrap = false) }, onClick = { menu = false; vm.push(Screen.About) })
                 }
             }
         }

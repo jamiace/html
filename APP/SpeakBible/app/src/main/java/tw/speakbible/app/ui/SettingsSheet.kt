@@ -52,23 +52,23 @@ fun SettingsSheet(vm: MainViewModel, s: UserSettings) {
     ) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("閱讀設定", style = Type.ui(20, FontWeight.Bold, c.text), modifier = Modifier.weight(1f))
+                Text("字大小與外觀", style = Type.ui(20, FontWeight.Bold, c.text), modifier = Modifier.weight(1f))
                 Text("也可以雙指縮放經文", style = Type.ui(13, color = c.sub))
             }
             val size = vm.fontSize(s)
             Column {
                 Row {
-                    Text("字級", style = Type.ui(15, FontWeight.Medium, c.text), modifier = Modifier.weight(1f))
+                    Text("字大小", style = Type.ui(15, FontWeight.Medium, c.text), modifier = Modifier.weight(1f))
                     Text("${size.toInt()}", style = Type.ui(15, FontWeight.Bold, c.accent))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconText("A", 16, "縮小字級") { vm.setFontSize(size - 1f) }
+                    IconText("A", 16, "字縮小") { vm.setFontSize(size - 1f) }
                     Slider(
                         value = size, onValueChange = { vm.setFontSize(it) }, valueRange = 16f..32f,
-                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { contentDescription = "字級" },
+                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { contentDescription = "字大小" },
                         colors = SliderDefaults.colors(thumbColor = c.accent, activeTrackColor = c.accent, inactiveTrackColor = c.line.copy(alpha = 0.5f)),
                     )
-                    IconText("A", 26, "放大字級") { vm.setFontSize(size + 1f) }
+                    IconText("A", 26, "字放大") { vm.setFontSize(size + 1f) }
                 }
             }
             Column {
