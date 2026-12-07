@@ -1,5 +1,14 @@
 package tw.speakbible.app.ui
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.LineBreak
+import tw.speakbible.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -63,15 +72,33 @@ fun AboutScreen(vm: MainViewModel) {
                 )
             }
             DonateSection()
-            P("離線的繁體中文聖經。閱讀、搜尋、語音尋經與朗讀都在手機上處理，不需要網路，也不錄音或上傳。")
-            H("經文")
-            P("新標點和合本（繁體，上帝版），來源 eBible.org cmn-cu89t，來源頁標示為 Public Domain（公共領域）。經文逐字取自來源檔，不經 AI 生成或改寫。")
-            H("語音辨識")
-            P("sherpa-onnx（Apache-2.0）與 streaming Zipformer 中文模型（Apache-2.0），全部在手機上執行。")
-            H("朗讀聲音")
-            P("使用手機已下載的離線中文聲音（Android 文字轉語音）。聲音名稱為 App 內的稱呼。")
-            H("其他")
-            P("繁簡對照：OpenCC（Apache-2.0）。拼音字表：pypinyin（MIT）。介面：Jetpack Compose（Apache-2.0）。")
+            // 來源與授權：一列一項，左邊項目、右邊內容，每行都短，不會斷出孤字
+            Text("經文來源與授權", style = Type.ui(18, FontWeight.Bold, c.text), modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+            Credit("經文", "新標點和合本（上帝版）", "eBible.org・公共領域")
+            Credit("語音辨識", "sherpa-onnx・Zipformer", "Apache-2.0")
+            Credit("朗讀", "手機內建的中文語音", null)
+            Credit("其他", "OpenCC・pypinyin・Compose", "Apache-2.0・MIT")
+            Text(
+                "語音在手機上辨識，不錄音、不上傳。",
+                style = Type.ui(15, color = c.sub).copy(lineBreak = LineBreak.Heading), modifier = Modifier.padding(top = 10.dp),
+            )
+
+            // 開發公司
+            Column(
+                Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                // logo 是銀色與紅色，放在深色底上才清楚（淺色、深色主題都一樣）
+                Box(
+                    Modifier.clip(RoundedCornerShape(20.dp)).background(Color(0xFF121316)).padding(horizontal = 28.dp, vertical = 20.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(
+                        painterResource(R.drawable.ace_highlander), contentDescription = "ACE Highlander",
+                        modifier = Modifier.width(200.dp), contentScale = ContentScale.FillWidth,
+                    )
+                }
+                Text("© 2026 ACE Highlander", style = Type.ui(15, color = c.sub), modifier = Modifier.padding(top = 12.dp))
+            }
         }
     }
 }
@@ -86,4 +113,16 @@ private fun H(t: String) {
 private fun P(t: String) {
     val c = LocalPalette.current
     Text(t, style = Type.ui(16, color = c.text))
+}
+
+@Composable
+private fun Credit(label: String, main: String, sub: String?) {
+    val c = LocalPalette.current
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Text(label, style = Type.ui(15, FontWeight.Medium, c.sub), modifier = Modifier.width(76.dp).padding(top = 1.dp))
+        Column(Modifier.weight(1f)) {
+            Text(main, style = Type.ui(16, color = c.text))
+            if (sub != null) Text(sub, style = Type.ui(14, color = c.sub))
+        }
+    }
 }

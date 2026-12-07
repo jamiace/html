@@ -182,7 +182,9 @@ class UiSmokeTest {
         compose.onNodeWithText("一份鼓勵").performScrollTo()
         compose.waitForIdle()
         shot("12_donate")
-        compose.onNodeWithText("願您平安喜樂。").performScrollTo()
+        compose.onNodeWithText("© 2026 ACE Highlander").performScrollTo()
+        compose.waitForIdle()
+        shot("13_about_bottom")
         compose.onNodeWithContentDescription("返回").performClick()
         waitText("語音尋經")
 
