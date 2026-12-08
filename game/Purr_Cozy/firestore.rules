@@ -366,7 +366,10 @@ service cloud.firestore {
       return d.keys().hasOnly(['adminUrl', 'cooldownMin', 'loadPeople', 'loadWinMin', 'authSelfN', 'authSelfWinMin', 'authPeople', 'jserrPeople',
           'jserrWinMin', 'netPeople', 'samePeople', 'enterMedianSec', 'enterMinSamples', 'sessZeroBaseline', 'sessSpikeX', 'sessSpikeMin',
           'floodPer15', 'maxSessQ', 'maxSessCoins', 'maxSessXp', 'reportsPerHour', 'learnDropPts', 'learnMinQ', 'onlineMax', 'readsDay',
-          'writesDay', 'dayWarnPct', 'dayUrgentPct', 'burstX', 'burstMin', 'updatedBy', 'updatedAt'])
+          'writesDay', 'dayWarnPct', 'dayUrgentPct', 'burstX', 'burstMin',
+          // 0.5.21 新門檻（上面的舊欄位留著，舊版後台存的設定還能讀）
+          'fallbackPeople', 'cloudPeople', 'quizRepPeople', 'nolearnPeople', 'quizLowPct', 'quizLowMin', 'monFailMin',
+          'updatedBy', 'updatedAt'])
         && shortText(d.get('adminUrl', ''), 300)
         && d.updatedBy == myEmail() && d.updatedAt == request.time;
     }

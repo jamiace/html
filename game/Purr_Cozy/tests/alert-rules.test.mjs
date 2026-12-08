@@ -83,6 +83,8 @@ test('門檻設定：只有最高管理者能改', async () => {
   await assertSucceeds(setDoc(doc(as('boss@gmail.com'), 'alertcfg/main'), { ...c, updatedBy: 'boss@gmail.com' }));
   await assertFails(setDoc(doc(as('mgr@gmail.com'), 'alertcfg/main'), { ...c, updatedBy: 'mgr@gmail.com' }));
   await assertFails(setDoc(doc(as('boss@gmail.com'), 'alertcfg/main'), { ...c, junk: 1, updatedBy: 'boss@gmail.com' }));
+  // 0.5.21 新門檻
+  await assertSucceeds(setDoc(doc(as('boss@gmail.com'), 'alertcfg/main'), { ...c, fallbackPeople: 3, cloudPeople: 3, quizRepPeople: 2, nolearnPeople: 5, quizLowPct: 25, quizLowMin: 40, monFailMin: 10, updatedBy: 'boss@gmail.com' }));
   await assertFails(setDoc(doc(as('mgr@gmail.com'), 'alertcfg/health'), { mode: 'browser', lastRun: 1 }));
   await assertFails(setDoc(doc(as('boss@gmail.com'), 'alertcfg/other'), { mode: 'browser' }));
   await assertSucceeds(getDoc(doc(as('ana@gmail.com'), 'alertcfg/main')));
