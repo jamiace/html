@@ -21,6 +21,9 @@ main{max-width:1200px;margin:0 auto;padding:16px}
 section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 16px}
 section h2{font-size:17px;margin:0 0 4px}
 .why{color:var(--ink2);font-size:13px;margin:0 0 12px}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-left:6px;border:1px solid var(--line);border-radius:50%;color:var(--ink2);font:italic 600 11px/1 Georgia,serif;cursor:help;position:relative;vertical-align:middle;user-select:none}
+.tip:hover,.tip:focus{color:var(--acc);border-color:var(--acc);outline:none}
+.tip:hover::after,.tip:focus::after{content:attr(data-tip);position:absolute;left:-8px;top:calc(100% + 6px);z-index:40;width:max-content;max-width:min(320px,78vw);padding:6px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font:400 12px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;white-space:normal;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 button,select,input{font:inherit;color:inherit}
 button{background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
 button.primary{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
@@ -136,10 +139,10 @@ i.cd-p{background:var(--card);border:3px solid var(--ink)}i.cd-a{background:var(
   <div id="login-email" class="hidden" style="text-align:left;margin-top:8px">
    <div class="form"><label>Email<input type="email" id="le-mail" autocomplete="username" placeholder="name@example.com"></label><label>密碼<input type="password" id="le-pw" autocomplete="current-password" placeholder="至少 6 碼"></label></div>
    <div class="row" style="margin-top:8px"><button id="le-in" class="primary">登入</button><button id="le-up">第一次使用：註冊</button><button id="le-reset">忘記密碼</button></div>
-   <p class="muted" style="font-size:12px">Email 帳號要先驗證信箱才有權限（註冊後會寄驗證信）。如果這個 Email 已經用 Google 登入過，請改用 Google 登入。</p>
+   <p class="muted" style="font-size:12px">需先驗證信箱；用 Google 登入過的請改用 Google。</p>
   </div>
   <div id="login-verify" class="note hidden" style="text-align:left"></div>
-  <p class="muted" style="font-size:12px;margin-top:16px">最高管理者在 Firebase 主控台的 <code>admins</code> 集合設定；其他帳號由管理者在後台「帳號與權限」新增。離線模式可以開啟 JSON 檔或示範資料，不讀取 Firestore。</p>
+  
  </div>
 </div>
 <div id="app" class="layout hidden">
@@ -148,7 +151,7 @@ i.cd-p{background:var(--card);border:3px solid var(--ink)}i.cd-a{background:var(
   <div class="topbar"><button id="btn-menu" aria-label="選單">☰</button><h1 id="crumb">儀表板</h1><span id="status">尚未載入資料</span><span id="me-badge"></span><button class="btn-theme" type="button" aria-label="切換淺色／深色"></button><button id="btn-logout">登出</button></div>
   <div id="subtabs" class="hidden"></div>
   <main id="dash">
-   <section id="filterbar" class="hidden"><details id="filter-d" open><summary><b>篩選</b> <span class="muted" style="font-size:13px">（日期、入口、程度、年級帶、版本、玩家）</span></summary><div style="margin-top:10px">  <div class="row">
+   <section id="filterbar" class="hidden"><details id="filter-d" open><summary><b>篩選</b></summary><div style="margin-top:10px">  <div class="row">
    <label>期間 <select id="f-span"></select></label><button id="f-prev" title="往前一段">◀</button><label>從 <input type="date" id="f-from"></label><label>到 <input type="date" id="f-to"></label><button id="f-next" title="往後一段">▶</button><span class="muted" id="f-range-note"></span>
    <label>入口 <select id="f-kind"><option value="">全部</option></select></label>
    <label>程度 <select id="f-level"><option value="">全部</option></select></label>
@@ -162,135 +165,127 @@ i.cd-p{background:var(--card);border:3px solid var(--ink)}i.cd-a{background:var(
   </div>
 </div></details></section>
    <div class="page" data-page="dashboard">
-    <section id="empty-dash"><h2>還沒有資料</h2><p class="why">登入後會自動讀取 Firestore 的學習紀錄；離線模式請到「資料與匯出」開啟 JSON 檔或示範資料。</p><button class="primary" onclick="Admin.go('data')">前往資料與匯出</button></section>
-    <section id="s-overview"><h2>總覽</h2><p class="why">有多少人在學、學了多少、答對率和作答時間。</p><div class="kpis" id="kpis"></div><div class="chart" style="margin-top:12px"><canvas id="c-daily"></canvas></div></section>
+    <section id="empty-dash"><h2>還沒有資料</h2><button class="primary" onclick="Admin.go('data')">前往資料與匯出</button></section>
+    <section id="s-overview"><h2>總覽</h2><div class="kpis" id="kpis"></div><div class="chart" style="margin-top:12px"><canvas id="c-daily"></canvas></div></section>
     <section><h2>快速前往</h2><div class="cards"><div class="card" onclick="Admin.go('analysis','s-calib')"><b>模型校正</b><span class="muted">預測準不準、偏在哪、建議怎麼調</span></div><div class="card" onclick="Admin.go('analysis','s-words')"><b>單字難度</b><span class="muted">每個字的實測答對率與程度是否標錯</span></div><div class="card" onclick="Admin.go('analysis','s-forget')"><b>遺忘曲線</b><span class="muted">複習間隔是否合適</span></div><div class="card" onclick="Admin.go('analysis','s-retain')"><b>留存</b><span class="muted">新玩家有沒有回來</span></div><div class="card" onclick="Admin.go('analysis','s-confuse')"><b>易混淆與拼錯</b><span class="muted">最常選錯、拼錯的字</span></div></div></section>
    </div>
    <div class="page hidden" data-page="oprep">
-    <section><h2>營運報告</h2><p class="why">每天或每週一份：先看這一天／這一週整體發生了什麼、哪裡要處理、接下來要觀察或調整什麼，細節再到各分頁看。報告用這個後台已經讀到的資料即時算出來（學習紀錄、使用行為、問題回報，每週報告另外讀該週的挑戰賽），不會另外存檔。</p>
+    <section><h2>營運報告</h2>
      <div class="row"><label>報告 <select id="op-mode"><option value="day">每日</option><option value="week">每週（週一起）</option></select></label><button id="op-prev" aria-label="上一期">◀</button><input type="date" id="op-day" aria-label="日期"><button id="op-next" aria-label="下一期">▶</button><label>對象 <select id="op-who"><option value="all">全部（真人與測試帳號）</option><option value="real" selected>真實玩家</option><option value="test">測試帳號</option></select></label><button id="op-copy">複製成文字</button><button id="op-dl">下載文字檔</button><span class="muted" id="op-msg"></span></div>
      <div id="op-src" class="row" style="margin-top:8px"></div></section>
     <div id="op-out"></div>
    </div>
-   <div class="page hidden" data-page="analysis"><div class="sub" data-sub="s-words"><section id="s-words"><h2>單字實測難度</h2><p class="why">每個字真正的答對率和作答時間。「程度可能標錯」= 答對率和「同程度、同題型」的平均差很多（標 L2 但難得像 L5，或反過來）。拼字題本來就比選擇題難，所以比較時會照每個字實際被考的題型組合算期望值，不會因為某個字剛好常被考拼字就被誤判。點表頭可以排序。</p>
+   <div class="page hidden" data-page="analysis"><div class="sub" data-sub="s-words"><section id="s-words"><h2>單字實測難度<span class="tip" tabindex="0" data-tip="可能標錯＝答對率和同程度、同題型的平均差很多（已依題型組合算期望）。點表頭排序。">i</span></h2>
   <div class="row" style="margin-bottom:8px"><input type="text" id="w-search" placeholder="搜尋單字"><label><input type="checkbox" id="w-flag"> 只看可能標錯的</label><button id="w-csv">下載 CSV</button></div>
   <div class="tbl"><table id="t-words"></table></div></section></div>
-<div class="sub" data-sub="s-matrix"><section id="s-matrix"><h2>程度 × 題型</h2><p class="why">每個程度在不同題型的答對率。拼字、聽寫通常比選擇題難，差太多代表某種題型的難度設計需要調整。</p><p class="note hidden" id="matrix-need"></p><div class="grid2"><div class="tbl"><table id="t-matrix"></table></div><div class="chart"><canvas id="c-level"></canvas></div></div><h3>年級帶 × 題型</h3><p class="why">0.92.45 起每題會記錄單字的建議年級（gr）。舊資料沒有這個欄位，不會出現在這張表。</p><div class="tbl"><table id="t-grade"></table></div></section></div>
-<div class="sub" data-sub="s-confuse"><section id="s-confuse"><h2>易混淆字與拼錯</h2><p class="why">選擇題最常被選成哪個錯誤答案，以及拼字最常見的錯法。可以拿來改干擾選項、做「易混淆字」專題。</p><div class="grid2"><div><h3>選擇題：答案 → 被誤選的字</h3><p class="why" id="pairs-note"></p><div class="tbl"><table id="t-pairs"></table></div><h3 style="margin-top:12px">最常被誤選的字（不論題目）</h3><div class="tbl"><table id="t-lure"></table></div></div><div><h3>拼字：常見錯誤類型</h3><div class="chart"><canvas id="c-spell"></canvas></div><div class="tbl" style="margin-top:8px"><table id="t-spell"></table></div></div></div></section></div>
-<div class="sub" data-sub="s-forget"><section id="s-forget"><h2>遺忘曲線（複習間隔對不對）</h2><p class="why">同一個字隔了幾天再出現時的答對率，依當時的熟練盒分開畫。0.92.45 以前的紀錄只能用「到期日」反推上次作答日，答錯過的字會被算成間隔太長；有精確間隔的資料時，這張圖只用精確資料（作答紀錄 ge=0）。遊戲現在的間隔是 盒1→1天、盒2→2天、盒3→4天、盒4→7天、盒5→15天。理想狀況是到期時答對率約 80–90%：太高代表間隔可以拉長，太低代表要縮短。</p><p class="note hidden" id="forget-need"></p><div class="chart" style="height:300px"><canvas id="c-forget"></canvas></div><div class="tbl" style="margin-top:8px"><table id="t-forget"></table></div></section></div>
-<div class="sub" data-sub="s-calib"><section id="s-calib"><h2>模型校正：遊戲猜得準不準？</h2>
-  <p class="why">遊戲每出一題，都會先猜「這位玩家有幾 % 會答對」，再依這個猜測決定出哪一題。這一頁把猜測和實際作答結果放在一起比：猜得準，出的題才會不難也不易。</p>
+<div class="sub" data-sub="s-matrix"><section id="s-matrix"><h2>程度 × 題型</h2><p class="note hidden" id="matrix-need"></p><div class="grid2"><div class="tbl"><table id="t-matrix"></table></div><div class="chart"><canvas id="c-level"></canvas></div></div><h3>年級帶 × 題型<span class="tip" tabindex="0" data-tip="只含 0.92.45 以後的紀錄">i</span></h3><div class="tbl"><table id="t-grade"></table></div></section></div>
+<div class="sub" data-sub="s-confuse"><section id="s-confuse"><h2>易混淆字與拼錯</h2><div class="grid2"><div><h3>選擇題：答案 → 被誤選的字</h3><p class="why" id="pairs-note"></p><div class="tbl"><table id="t-pairs"></table></div><h3 style="margin-top:12px">最常被誤選的字（不論題目）</h3><div class="tbl"><table id="t-lure"></table></div></div><div><h3>拼字：常見錯誤類型</h3><div class="chart"><canvas id="c-spell"></canvas></div><div class="tbl" style="margin-top:8px"><table id="t-spell"></table></div></div></div></section></div>
+<div class="sub" data-sub="s-forget"><section id="s-forget"><h2>遺忘曲線<span class="tip" tabindex="0" data-tip="到期時答對率理想 80–90%：太高可拉長間隔，太低要縮短。目前間隔：盒1→1天、2→2、3→4、4→7、5→15。">i</span></h2><p class="note hidden" id="forget-need"></p><div class="chart" style="height:300px"><canvas id="c-forget"></canvas></div><div class="tbl" style="margin-top:8px"><table id="t-forget"></table></div></section></div>
+<div class="sub" data-sub="s-calib"><section id="s-calib"><h2>模型校正<span class="tip" tabindex="0" data-tip="比較遊戲出題前猜的答對率和實際結果">i</span></h2>
   <div class="row calib-ctl"><label>資料 <select id="cal-scope"><option value="all">全部作答</option><option value="adaptive">只看平常練習（不含升級考、故事、重練）</option></select></label>
    <label>分組 <select id="cal-bins"><option value="10">10 組</option><option value="15" selected>15 組</option><option value="20">20 組</option></select></label></div>
   <div id="cal-verdict" class="cal-verdict"></div>
   <div class="kpis" id="calib-kpis" style="margin-top:10px"></div>
   <h3 style="margin-top:18px">各題型：遊戲猜的 vs 實際</h3>
-  <p class="why"><span class="cd-key"><i class="cd-p"></i>遊戲猜的答對率</span><span class="cd-key"><i class="cd-a"></i>實際答對率</span>　● 在 ○ 左邊＝實際答得比較差，遊戲<b class="cd-o">太樂觀</b>；在右邊＝遊戲<b class="cd-u">太悲觀</b>。</p>
+  <p class="why"><span class="cd-key"><i class="cd-p"></i>遊戲猜的答對率</span><span class="cd-key"><i class="cd-a"></i>實際答對率</span>　● 在左＝<b class="cd-o">太樂觀</b>、在右＝<b class="cd-u">太悲觀</b></p>
   <div id="cal-dumb" class="cal-dumb"></div>
-  <h3 style="margin-top:18px">依「遊戲猜的答對率」分組</h3>
-  <p class="why">把題目照遊戲猜的答對率由低到高分成幾組。柱子＝這組的實際答對率，<b>◆</b>＝遊戲對這組猜的答對率。柱子頂端碰到 ◆＝猜得準；柱子比 ◆ 矮＝這組比遊戲以為的難。每組下方是題數，題數少的組參考就好。</p>
+  <h3 style="margin-top:18px">依猜的答對率分組<span class="tip" tabindex="0" data-tip="柱＝實際答對率，◆＝遊戲猜的；柱比 ◆ 矮＝比預期難。題數少的組僅供參考。">i</span></h3>
   <div class="row" id="cal-tabs" style="margin-bottom:6px"></div>
   <div class="chart chart-lg"><canvas id="c-calib"></canvas></div>
-  <h3 style="margin-top:18px">每週變化</h3>
-  <p class="why">兩條線越靠近越好。改版（例如調整單字難度）之後兩條線靠近了，就代表修正有效。</p>
+  <h3 style="margin-top:18px">每週變化<span class="tip" tabindex="0" data-tip="兩條線越近越好">i</span></h3>
   <div class="chart chart-lg"><canvas id="c-calib-trend"></canvas></div>
   <h3 style="margin-top:18px">建議怎麼調</h3>
   <div id="cal-actions" class="note"></div>
-  <h3>各程度的字</h3>
-  <p class="why">每個程度（L1–L6）的字，遊戲猜的和實際差多少。只有題數夠多（150 題以上）而且差距確定不是運氣，才會給調整建議。</p>
+  <h3>各程度的字<span class="tip" tabindex="0" data-tip="題數 ≥ 150 且差距顯著才給建議">i</span></h3>
   <div class="tbl"><table id="t-calib-level-s"></table></div>
-  <details class="cal-adv"><summary>進階數據：統計指標、偏差細節、各年級帶、各入口、修正公式（調整模型時才需要）</summary>
+  <details class="cal-adv"><summary>進階數據</summary>
    <div class="kpis" id="calib-kpis-adv" style="margin-top:10px"></div>
    <div id="calib-text" class="note" style="margin-top:12px"></div>
    <p class="why"><b>名詞</b>：偏差＝實際 − 預測（百分點，負＝高估）；95% 區間沒碰到 0 才算「確定」；Brier 越小越好，要和「只猜平均」的基準比；BSS＞0 才比只猜平均準；校正斜率理想是 1（&lt;1 預測太極端、&gt;1 太保守）；ECE＝各組實際與預測差距的加權平均；HL χ² 的 p&lt;0.05 代表各組有系統性偏差。</p>
-   <h4>偏差圖：實際 − 預測（各技能、各組）</h4><p class="why">0 線＝完全準確，直線段是 95% 信賴區間，灰色帶是 ±5 個百分點。</p>
+   <h4>偏差圖：實際 − 預測<span class="tip" tabindex="0" data-tip="直線段＝95% 信賴區間，灰帶＝±5 點">i</span></h4>
    <div class="chart chart-xl"><canvas id="c-calib-gap"></canvas></div>
-   <h4>預測值分布</h4><p class="why">每個預測區間有多少題。自適應出題會讓預測集中在目標附近。</p>
+   <h4>預測值分布</h4>
    <div class="chart chart-lg"><canvas id="c-calib-hist"></canvas></div>
    <h4>依技能</h4><div class="tbl"><table id="t-calib-skill"></table></div>
-   <h4>依單字程度（含各技能偏差）</h4><p class="why">建議 Δd 換算到遊戲的難度刻度（每個字的 d；模型的難度項是 0.75 × d），<b>正值＝這個程度的字比模型以為的難，d 應該加大</b>。已扣除選擇題的猜中下限。</p>
+   <h4>依單字程度<span class="tip" tabindex="0" data-tip="建議 Δd 正值＝比模型以為的難，d 應加大（d 刻度，難度項 0.75 × d）">i</span></h4>
    <div class="tbl"><table id="t-calib-level"></table></div>
    <h4>依年級帶</h4><div class="tbl"><table id="t-calib-grade"></table></div>
-   <h4>依入口</h4><p class="why">升級考、故事用的是刻意加難的干擾選項或無提示拼字，模型沒有把這點算進去，所以預測通常偏高；它們也不參與 85% 目標的檢查。</p><div class="tbl"><table id="t-calib-kind"></table></div>
+   <h4>依入口<span class="tip" tabindex="0" data-tip="升級考、故事刻意加難，預測通常偏高，不列入 85% 目標">i</span></h4><div class="tbl"><table id="t-calib-kind"></table></div>
    <h4>整體修正公式</h4><div id="calib-fix" class="note"></div>
   </details>
  </section></div>
-<div class="sub" data-sub="s-grade"><section id="s-grade"><h2>英文程度測驗（搬家日・每日小測）</h2>
-  <p class="why">0.92.46 起，每位玩家第一次進遊戲會做「搬家日」程度測驗，之後每天一次 8 題的小測。每次回合記錄估計的年級 θ（1＝小一 … 12＝高三）與標準誤 se。這裡看：玩家分布、自填年級和實測是否一致、每日完成率、成長，以及題目難度（單字的年級 g）是否標得準。</p>
+<div class="sub" data-sub="s-grade"><section id="s-grade"><h2>英文程度測驗<span class="tip" tabindex="0" data-tip="θ＝估計年級（1＝小一 … 12＝高三），se＝標準誤">i</span></h2>
   <div class="kpis" id="grade-kpis"></div>
   <div class="grid2" style="margin-top:12px">
    <div><h3>玩家程度分布（每人最新一次）</h3><div class="chart chart-lg"><canvas id="c-grade-dist"></canvas></div></div>
-   <div><h3>自填年級 vs 實測</h3><p class="why">「±1」＝實測和自填差距在一個年級以內。差很多的不一定是錯，可能是程度真的超前或落後。</p><div class="tbl"><table id="t-grade-decl"></table></div></div>
+   <div><h3>自填年級 vs 實測<span class="tip" tabindex="0" data-tip="±1＝差距在一個年級內">i</span></h3><div class="tbl"><table id="t-grade-decl"></table></div></div>
   </div>
-  <h3 style="margin-top:16px">每週趨勢與成長</h3>
-  <p class="why">左：每週所有玩家「截至該週最新估計」的平均。右：第一次和最近一次相隔 7 天以上的玩家，程度變化的分布（正＝進步）。</p>
+  <h3 style="margin-top:16px">每週趨勢與成長<span class="tip" tabindex="0" data-tip="左：每週平均；右：相隔 7 天以上玩家的變化（正＝進步）">i</span></h3>
   <div class="grid2"><div class="chart chart-lg"><canvas id="c-grade-trend"></canvas></div><div class="chart chart-lg"><canvas id="c-grade-growth"></canvas></div></div>
-  <h3 style="margin-top:16px">每日完成率</h3><p class="why">當天有來玩（任何學習回合）的玩家中，完成當天小測的比例。</p><div class="chart"><canvas id="c-grade-daily"></canvas></div>
-  <h3 style="margin-top:16px">題目難度是否標得準（item fit）</h3>
-  <p class="why">橫軸＝題目難度減玩家程度（b − θ，單位：年級；題型差距已加進 b）。實線＝實際答對率，虛線＝模型預測。兩條線貼近代表單字的年級 g 標得合理；實線整體在虛線下方代表單字其實比標的年級難。</p>
+  <h3 style="margin-top:16px">每日完成率<span class="tip" tabindex="0" data-tip="當天有學習的玩家中完成小測的比例">i</span></h3><div class="chart"><canvas id="c-grade-daily"></canvas></div>
+  <h3 style="margin-top:16px">題目難度是否標得準<span class="tip" tabindex="0" data-tip="橫軸＝b − θ（年級）。實線＝實際、虛線＝預測；實線偏低＝單字比標的難">i</span></h3>
   <p class="note hidden" id="fit-need"></p><div class="chart chart-lg"><canvas id="c-grade-fit"></canvas></div>
-  <h3 style="margin-top:16px">單字年級修正建議</h3>
-  <p class="why">只用程度測驗的作答。每個字的「實際答對率」和「模型預測」相差太多時，給出建議的年級調整 Δg（正＝這個字比標的年級難，應調高）。至少 12 次作答才計算；點「下載 CSV」可以直接套回 tools/vocab.json 的 grade_num。</p>
+  <h3 style="margin-top:16px">單字年級修正建議<span class="tip" tabindex="0" data-tip="Δg 正＝應調高；至少 12 次作答。CSV 可套回 vocab.json 的 grade_num">i</span></h3>
   <div class="row" style="margin-bottom:8px"><label><input type="checkbox" id="gw-flag"> 只看 |Δg| ≥ 1 的字</label><button id="gw-csv">下載 CSV</button><span class="muted" id="gw-note"></span></div>
   <div class="tbl"><table id="t-grade-words"></table></div>
  </section></div>
-<div class="sub" data-sub="s-kinds"><section id="s-kinds"><h2>哪個入口學得最好</h2><p class="why">每個學習入口的答題量、答對率、完成率，以及「下次再遇到同一個字時答對率」（記得住的程度）。</p><div class="tbl"><table id="t-kinds"></table></div></section></div>
-<div class="sub" data-sub="s-drop"><section id="s-drop"><h2>在哪裡放棄</h2><p class="why">沒有完成的回合停在哪一步（複習第幾張、測驗第幾題、什麼題型），以及怎麼離開的（改做別的學習、直接關掉遊戲、放著太久）。集中在某一步或某種題型，就代表那裡太難、太長或卡住。舊紀錄沒有記位置，改顯示「答完幾題後」。</p><div class="grid2"><div class="chart"><canvas id="c-drop"></canvas></div><div class="tbl"><table id="t-drop"></table></div></div><h3 style="margin-top:16px">放棄時正在作答的題型</h3><p class="why">離開率＝未作答就離開的題次 ÷（已作答題次＋未作答就離開的題次），只採用可追蹤的紀錄。</p><p class="note hidden" id="dropq-need"></p><div class="tbl"><table id="t-dropq"></table></div></section></div>
-<div class="sub" data-sub="s-retain"><section id="s-retain"><h2>留存與習慣</h2><p class="why">選取期間內第一次學習的玩家，再用完整紀錄查隔天、第 2 週（第 7–13 天）及第 5 週（第 28–34 天）的回訪。入口與版本套在首次學習，回訪可來自任何入口與版本。最新紀錄日暫不當作完整觀察日。</p><div class="grid2"><div class="tbl"><table id="t-retain"></table></div><div class="chart"><canvas id="c-hour"></canvas></div></div>
-<h3 style="margin-top:14px">依批次與年級：第 1／7／14 天回來率</h3><p class="why">第 N 天＝第一次學習那天之後的第 N 天有任何學習紀錄。批次來自玩家帳號的「群組」，年級來自玩家自填年級（玩家帳號頁要先讀取）。目標：第 1 天 ≥ 40%、第 7 天 ≥ 20%。</p><div class="tbl"><table id="t-retain-co"></table></div></section></div>
-<div class="sub" data-sub="s-typo"><section id="s-typo"><h2>貓咪打字（Meow Typo）</h2><p class="why">一次就拼對的比例、平均嘗試次數、直接看答案的比例，以及小貓搗蛋對結果的影響。</p><div class="kpis" id="typo-kpis"></div><p class="why" id="typo-note" style="margin-top:8px"></p><div class="tbl" style="margin-top:8px"><table id="t-typo"></table></div></section></div>
-<div class="sub" data-sub="s-help"><section id="s-help"><h2>提示與重聽</h2><p class="why">拼字題的提示分三種：無提示、首字母提示（一般拼字題）、遮字提示（故事的模糊標籤）。0.92.45 以前的紀錄把「首字母提示」和「無提示」都記成 0，無法區分，會單獨列一行。聽力題的重聽次數不含自動播放的第一次。</p><div class="tbl"><table id="t-help"></table></div></section></div></div>
+<div class="sub" data-sub="s-kinds"><section id="s-kinds"><h2>哪個入口學得最好</h2><div class="tbl"><table id="t-kinds"></table></div></section></div>
+<div class="sub" data-sub="s-drop"><section id="s-drop"><h2>在哪裡放棄</h2><div class="grid2"><div class="chart"><canvas id="c-drop"></canvas></div><div class="tbl"><table id="t-drop"></table></div></div><h3 style="margin-top:16px">放棄時正在作答的題型<span class="tip" tabindex="0" data-tip="離開率＝未作答就離開 ÷（已作答＋未作答就離開）">i</span></h3><p class="note hidden" id="dropq-need"></p><div class="tbl"><table id="t-dropq"></table></div></section></div>
+<div class="sub" data-sub="s-retain"><section id="s-retain"><h2>留存與習慣<span class="tip" tabindex="0" data-tip="期間內首次學習的玩家，看隔天、第 7–13 天、第 28–34 天有沒有回來">i</span></h2><div class="grid2"><div class="tbl"><table id="t-retain"></table></div><div class="chart"><canvas id="c-hour"></canvas></div></div>
+<h3 style="margin-top:14px">依批次與年級：第 1／7／14 天回來率<span class="tip" tabindex="0" data-tip="目標：第 1 天 ≥ 40%、第 7 天 ≥ 20%。需先讀取玩家">i</span></h3><div class="tbl"><table id="t-retain-co"></table></div></section></div>
+<div class="sub" data-sub="s-typo"><section id="s-typo"><h2>貓咪打字（Meow Typo）</h2><div class="kpis" id="typo-kpis"></div><p class="why" id="typo-note" style="margin-top:8px"></p><div class="tbl" style="margin-top:8px"><table id="t-typo"></table></div></section></div>
+<div class="sub" data-sub="s-help"><section id="s-help"><h2>提示與重聽<span class="tip" tabindex="0" data-tip="0.92.45 前無法區分首字母提示和無提示，單獨列一行；重聽不含自動播放">i</span></h2><div class="tbl"><table id="t-help"></table></div></section></div></div>
    <div class="page hidden" data-page="behavior">
-    <section><h2>使用行為</h2><p class="why">每位玩家每天一份摘要（遊戲在背景累計，一天只上傳幾次）。人數一律分成「不重複玩家」（同一個人只算一次）和「人次」（一個人來一天算一次）。可以看全體，也可以單獨看一位玩家（會同時顯示全體做比較）。</p>
+    <section><h2>使用行為<span class="tip" tabindex="0" data-tip="人次＝一人一天算一次">i</span></h2>
      <div class="row" style="margin-bottom:8px"><label>期間 <select id="bh-span"></select></label><button id="bh-prev" title="往前一段">◀</button><label>從 <input type="date" id="bh-from"></label><label>到 <input type="date" id="bh-to"></label><button id="bh-next" title="往後一段">▶</button><span class="muted" id="bh-range-note"></span></div>
      <div class="row" style="margin-bottom:8px"><label>對象 <select id="bh-who"><option value="all">全部（真人與測試帳號）</option><option value="real" selected>真實玩家</option><option value="test">測試帳號</option></select></label>
       <label>玩家 <select id="bh-user"><option value="">全部玩家（綜合）</option></select></label>
       <button id="bh-reload" class="primary">從 Firestore 讀取</button><button id="bh-demo">示範資料</button><button id="bh-csv">下載玩家表（CSV）</button></div>
      <p class="muted" id="bh-note">尚未載入</p><p class="note" id="bh-sel-note"></p><div class="kpis" id="bh-kpis"></div></section>
-    <section><h2>每天有多少人、玩多久</h2><p class="why">期間超過 92 天時改成每週一根（週日起算），一年就是 52 根。「在線」＝遊戲畫面開著的時間。</p><div class="chart" style="height:260px"><canvas id="c-bh-daily"></canvas></div></section>
-    <section><h2>玩的時候在做什麼</h2><p class="why">只算玩家正在操作的時間，而且每一分鐘只算一件事：正在用的那個視窗（最後點的或剛打開的），沒有視窗就是在房間裡。開著放在旁邊沒在用的視窗不算。括號內是做過這件事的人數。選了單一玩家時，灰色是全體。</p><p class="muted" id="bh-share-note"></p><div class="chart" style="height:320px"><canvas id="c-bh-share"></canvas></div></section>
-    <section><h2>背景陪伴：音樂與番茄鐘</h2><p class="why">音樂算的是<b>真的在播放</b>的分鐘（遊戲放在背景也算），不是音樂視窗開著的時間；番茄鐘算的是計時中的分鐘。所以音樂可以比在線時間還長（例如把遊戲縮到背景聽歌）。</p><div class="chart" style="height:240px"><canvas id="c-bh-bg"></canvas></div></section>
-    <section><h2>上線時段（星期 × 小時）</h2><div class="row" style="margin-bottom:8px"><label>格子顯示 <select id="bh-heat-mode"><option value="people">不重複人數</option><option value="min">在線分鐘</option></select></label><span class="muted">滑鼠移到格子上可以看到人數和分鐘</span></div><div class="tbl" style="max-height:none"><table id="bh-heat" class="heat"></table></div></section>
-    <section><h2>玩法細節</h2><p class="why">名稱和遊戲裡一樣；長條是次數，括號內是人數。小遊戲每開一局算一次。</p><div class="grid2">
+    <section><h2>每天有多少人、玩多久<span class="tip" tabindex="0" data-tip="超過 92 天改成每週一根；在線＝畫面開著的時間">i</span></h2><div class="chart" style="height:260px"><canvas id="c-bh-daily"></canvas></div></section>
+    <section><h2>玩的時候在做什麼<span class="tip" tabindex="0" data-tip="只算主動操作時間，每分鐘算正在用的視窗；括號＝人數，灰色＝全體">i</span></h2><p class="muted" id="bh-share-note"></p><div class="chart" style="height:320px"><canvas id="c-bh-share"></canvas></div></section>
+    <section><h2>背景陪伴：音樂與番茄鐘<span class="tip" tabindex="0" data-tip="音樂＝實際播放分鐘（背景也算），可能比在線長">i</span></h2><div class="chart" style="height:240px"><canvas id="c-bh-bg"></canvas></div></section>
+    <section><h2>上線時段（星期 × 小時）</h2><div class="row" style="margin-bottom:8px"><label>格子顯示 <select id="bh-heat-mode"><option value="people">不重複人數</option><option value="min">在線分鐘</option></select></label></div><div class="tbl" style="max-height:none"><table id="bh-heat" class="heat"></table></div></section>
+    <section><h2>玩法細節<span class="tip" tabindex="0" data-tip="長條＝次數，括號＝人數">i</span></h2><div class="grid2">
      <div><h3>小遊戲（開局次數）</h3><div class="chart" style="height:260px"><canvas id="c-bh-mini"></canvas></div></div>
      <div><h3>家具小時光（次數）</h3><div class="chart" style="height:260px"><canvas id="c-bh-fp"></canvas></div></div>
      <div><h3>照顧寵物（真的有做到的次數）</h3><div class="chart" style="height:260px"><canvas id="c-bh-pet"></canvas></div></div>
      <div><h3>點家具（依商店分類）</h3><div class="chart" style="height:260px"><canvas id="c-bh-furn"></canvas></div></div>
      <div><h3>打開的視窗（次數）</h3><div class="chart" style="height:260px"><canvas id="c-bh-win"></canvas></div></div>
      <div><h3>好友互動（次數）</h3><div class="chart" style="height:260px"><canvas id="c-bh-soc"></canvas></div></div></div></section>
-    <section><h2>每位玩家</h2><p class="why">「主要在做」看主動操作時間（不含發呆看房間的時間，除非大部分都在看房間）；「來的節奏」看期間內上線天數和每次待多久；「陪伴」是音樂播放占在線一半以上、或番茄鐘占三成以上。按「單獨看」切換到那位玩家，再按一次回到全體。</p><div class="tbl" style="max-height:640px"><table id="t-bh-users"></table></div></section>
+    <section><h2>每位玩家<span class="tip" tabindex="0" data-tip="陪伴＝音樂占在線一半以上或番茄鐘占三成以上">i</span></h2><div class="tbl" style="max-height:640px"><table id="t-bh-users"></table></div></section>
    </div>
    <div class="page hidden" data-page="contest">
-    <section><h2>程度挑戰賽</h2><p class="why">遊戲 0.92.49 起的每週活動：玩家自由報名，從 L1 一路突破到 L6，每階 15 題、答對 11 題突破。每人每週一列成績（最好的一次），真實玩家和測試帳號分開存。這裡讀的是整週全部的成績（玩家在遊戲裡只看得到前 50 名和自己）。每讀一次＝這週的參加人數次讀取。</p>
+    <section><h2>程度挑戰賽<span class="tip" tabindex="0" data-tip="每階 15 題答對 11 題突破。每讀一次＝參加人數次讀取">i</span></h2>
      <div class="row" style="margin-bottom:8px"><label>週 <select id="ct-wk"></select></label><label>對象 <select id="ct-board"><option value="all">全部（真人與測試帳號）</option><option value="rows">真實玩家</option><option value="test">測試帳號</option></select></label>
       <button id="ct-load" class="primary">從 Firestore 讀取</button><button id="ct-demo">示範資料</button><button id="ct-csv">下載 CSV</button></div>
      <p class="muted" id="ct-note">尚未載入</p><div class="kpis" id="ct-kpis"></div></section>
-    <section><h2>突破到哪一階</h2><p class="why">左：每位玩家本週最好成績的分布。右：突破到某一階以上的人占參加者的比例；哪一階掉最多，代表那一階對大家最難（或 15 題裡的難字太多）。題目逐題的答對率在「學習分析」，入口選「程度挑戰賽」。</p><div class="grid2"><div class="chart"><canvas id="c-ct-dist"></canvas></div><div class="chart"><canvas id="c-ct-reach"></canvas></div></div></section>
-    <section><h2>排行</h2><p class="why">排序和遊戲一樣：突破的階數 → 答對率（只算突破的那幾階）→ 先到的人在前面。</p><p class="note" id="ct-rank-note"></p><div class="tbl" style="max-height:640px"><table id="t-ct"></table></div></section>
+    <section><h2>突破到哪一階<span class="tip" tabindex="0" data-tip="左：最好成績分布；右：突破到該階以上的比例">i</span></h2><div class="grid2"><div class="chart"><canvas id="c-ct-dist"></canvas></div><div class="chart"><canvas id="c-ct-reach"></canvas></div></div></section>
+    <section><h2>排行<span class="tip" tabindex="0" data-tip="階數 → 答對率 → 先到">i</span></h2><p class="note" id="ct-rank-note"></p><div class="tbl" style="max-height:640px"><table id="t-ct"></table></div></section>
    </div>
    <div class="page hidden" data-page="reports">
-    <section><h2>問題回報</h2><p class="why">遊戲 0.93.7 起，玩家在「設定」或手機的「更多」按「回報問題」送出。每份回報包含玩家選的類型和答案、自己寫的話，以及遊戲自動附上的版本、裝置、語言、當時打開的視窗和題目、最近的程式錯誤、房間畫面（玩家可以取消），還可以加一張自己的截圖。改狀態後，玩家在遊戲裡的「送出的報告」會看到。</p>
+    <section><h2>問題回報<span class="tip" tabindex="0" data-tip="改狀態後玩家在遊戲裡看得到">i</span></h2>
      <div class="row" style="margin-bottom:8px"><label>狀態 <select id="rp-status"><option value="">全部</option><option value="new" selected>新收到</option><option value="doing">處理中</option><option value="done">已處理</option><option value="wontfix">先不處理</option></select></label>
       <label>類型 <select id="rp-cat"><option value="">全部</option></select></label><label>對象 <select id="rp-who"><option value="all">全部（真人與測試帳號）</option><option value="real">真實玩家</option><option value="test">測試帳號</option></select></label>
       <label>搜尋 <input type="text" id="rp-q" style="width:160px" placeholder="字、單字、編號"></label>
       <button id="rp-load" class="primary">從 Firestore 讀取</button><button id="rp-demo">示範資料</button><button id="rp-csv">下載 CSV</button><button id="rp-copy">複製成文字（給 AI 整理）</button></div>
      <p class="muted" id="rp-note">尚未載入</p><div class="kpis" id="rp-kpis"></div></section>
-    <section><h2>清單</h2><p class="why">新的在上面。點一列看完整內容、改狀態。</p><div class="tbl" style="max-height:520px"><table id="t-rp"></table></div></section>
+    <section><h2>清單</h2><div class="tbl" style="max-height:520px"><table id="t-rp"></table></div></section>
     <section id="rp-detail" class="hidden"><h2 id="rp-d-title">回報內容</h2><div id="rp-d-body"></div>
      <div class="row" style="margin-top:10px;align-items:flex-start"><label>狀態 <select id="rp-d-status"><option value="new">新收到</option><option value="doing">處理中</option><option value="done">已處理</option><option value="wontfix">先不處理</option></select></label>
       <label style="flex:1">備註（只有後台看得到） <textarea id="rp-d-note" rows="2" style="width:100%" maxlength="1000"></textarea></label><button id="rp-d-save" class="primary">儲存</button></div><p class="muted" id="rp-d-msg"></p></section>
    </div>
    <div class="page hidden" data-page="alerts">
-    <section><h2>自動警報</h2><p class="why">最高管理者在一台不關機的電腦上開著這個數據後台，就會自動檢查並用 Telegram 通知後台帳號。只留內測和 300 人測試期間真的會發生的狀況：①玩家進不了或卡住（多人卡在載入、拿不到新版本、進遊戲變慢、連不上雲端存檔、登入失敗、同一個程式錯誤、操作中斷線、存檔失敗／權限被拒／衝突／太大）；②問題回報（回報卡住、進度或東西不見、同一題多人回報有錯、回報暴增）；③資料（有人在玩卻沒有學習紀錄、某種題型答對率異常低、單一帳號大量寫入）；④系統（Firestore 額度用完、監控讀不到 Firestore、監控中斷過、後台帳號權限異動）。同一種警報 30 分鐘內只通知一次，期間累計次數。</p>
+    <section><h2>自動警報<span class="tip" tabindex="0" data-tip="監控電腦開著後台時自動檢查，用 Telegram 通知；同種警報 30 分鐘內只通知一次">i</span></h2>
      <div class="row" style="margin-bottom:8px"><label>狀態 <select id="al-status"><option value="">全部</option><option value="new" selected>未處理</option><option value="ack">處理中</option><option value="done">已處理</option></select></label>
       <label>等級 <select id="al-level"><option value="">全部</option><option value="urgent">緊急</option><option value="warn">警告</option><option value="info">資訊</option></select></label>
       <button id="al-load" class="primary">重新讀取</button></div>
      <p class="muted" id="al-note">尚未載入</p><div class="kpis" id="al-kpis"></div></section>
-    <section><h2>警報紀錄</h2><p class="why">新的在上面（最近 300 則）。點一列看內容、改狀態。「次數」是 30 分鐘冷卻期間又發生的次數。</p><div class="tbl" style="max-height:460px"><table id="t-al"></table></div></section>
+    <section><h2>警報紀錄<span class="tip" tabindex="0" data-tip="最近 300 則；次數＝冷卻期間又發生的次數">i</span></h2><div class="tbl" style="max-height:460px"><table id="t-al"></table></div></section>
     <section id="al-detail" class="hidden"><h2 id="al-d-title">警報內容</h2><pre id="al-d-body" style="white-space:pre-wrap;margin:0"></pre><p class="muted" id="al-d-meta"></p>
      <div class="row" style="margin-top:10px;align-items:flex-start"><label>狀態 <select id="al-d-status"><option value="new">未處理</option><option value="ack">處理中</option><option value="done">已處理</option></select></label>
       <label style="flex:1">備註 <textarea id="al-d-note" rows="2" style="width:100%" maxlength="1000"></textarea></label><button id="al-d-save" class="primary">儲存</button></div><p class="muted" id="al-d-msg"></p></section>
-    <section><h2>我的接收設定</h2><p class="why">每位後台帳號自己設定。先按「綁定 Telegram」把警報機器人和你的 Telegram 連起來，再按「發送測試給我」確認收得到。勿擾時段（台灣時間）只發緊急，其他的會出現在隔天 09:00 的每日摘要信。</p>
+    <section><h2>我的接收設定<span class="tip" tabindex="0" data-tip="先綁定 Telegram 再發送測試。勿擾時段只發緊急">i</span></h2>
      <div class="row"><label><input type="checkbox" id="al-s-on"> 接收警報</label>
       <label>最低等級 <select id="al-s-min"><option value="urgent">只收緊急</option><option value="warn">警告以上</option><option value="info">全部（資訊只在每日摘要）</option></select></label>
       <label>勿擾 <input type="time" id="al-s-qf" style="width:110px"> 到 <input type="time" id="al-s-qt" style="width:110px"></label></div>
@@ -299,22 +294,21 @@ i.cd-p{background:var(--card);border:3px solid var(--ink)}i.cd-a{background:var(
      <div class="row hidden"><label><input type="checkbox" id="al-s-lineon"> LINE</label><label><input type="checkbox" id="al-s-linewarn"> 警告也用 LINE</label><span class="muted" id="al-s-linest"></span><button id="al-s-linebind">綁定 LINE</button><button id="al-s-lineun">解除</button></div>
      <div id="al-s-code" class="hidden" style="border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:8px 0"></div>
      <div class="row"><button id="al-s-save" class="primary">儲存設定</button><button id="al-s-test">發送測試給我</button></div><p class="muted" id="al-s-msg"></p></section>
-    <section><h2>系統狀態</h2><p class="why">監控在一台不關機的電腦上、由最高管理者把這個數據後台開著執行，每 5 分鐘回報一次狀態。超過 10 分鐘沒回報，代表那台電腦關機、睡著、斷網，或後台分頁被關掉了。每天固定時間它也會用 Telegram 傳一則「監控正常運作」的心跳。</p>
+    <section><h2>系統狀態<span class="tip" tabindex="0" data-tip="每 5 分鐘回報；超過 10 分鐘沒回報＝監控電腦或分頁沒在跑">i</span></h2>
      <div class="row"><button id="al-st-load">重新整理</button></div>
      <div class="kpis" id="al-st-kpis"></div><p class="muted" id="al-st-msg"></p>
      <div id="am-box" class="hidden" style="border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin-top:10px"><b>用這台電腦當監控主機</b>（只有最高管理者看得到）
-      <p class="why" style="margin:4px 0 8px">勾選後，這台電腦的瀏覽器只要開著數據後台並登入，就會每分鐘檢查新的玩家卡住事件與問題回報、每 15 分鐘檢查學習紀錄，有狀況用 Telegram 通知。只讀「上次之後」新增的資料。設定只存在這台電腦的瀏覽器。電腦不要睡眠；Chrome 的「記憶體節省模式」要把後台網址加到「一律保持這些網站的運作狀態」，不然分頁會被休眠。同一台電腦開好幾個後台分頁時只有一個會監控。Firestore 讀不到時（例如額度用完），會用上次記下的收件人直接發 Telegram。</p>
+      <p class="why" style="margin:4px 0 8px">電腦勿睡眠；Chrome 記憶體節省模式要把後台設為一律保持運作。</p>
       <div class="row"><label><input type="checkbox" id="am-on"> 啟用監控</label><label>Telegram 機器人 token <input type="password" id="am-tg" autocomplete="off" style="width:280px"></label><label>每日心跳 <input type="time" id="am-hb" style="width:110px"></label><button id="am-save" class="primary">儲存</button></div>
       <p class="muted" id="am-state"></p><p class="muted" id="am-msg"></p><pre id="am-log" class="muted" style="white-space:pre-wrap;max-height:160px;overflow:auto;margin:4px 0 0;font-size:12px"></pre></div></section>
-    <section><h2>玩家卡住事件（最近 24 小時）</h2><p class="why">遊戲送來的原始事件。「進房間」是每次成功進入的耗時，用來算中位數；其他是玩家正在操作卻失敗的紀錄。單一玩家載入慢、偶爾斷線不會立刻通知，但會在這裡和每日摘要看到。</p>
+    <section><h2>玩家卡住事件（最近 24 小時）</h2>
      <div class="row"><button id="al-tr-load">讀取</button><label>種類 <select id="al-tr-kind"><option value="">全部（不含進房間）</option><option value="enter">進房間</option></select></label></div>
      <div class="kpis" id="al-tr-kpis"></div><div class="tbl" style="max-height:420px"><table id="t-al-tr"></table></div></section>
-    <section><h2>門檻設定</h2><p class="why">留空＝使用預設值（括號內）。只有最高管理者可以修改；改完約 5 分鐘內生效。</p>
+    <section><h2>門檻設定<span class="tip" tabindex="0" data-tip="留空＝預設值（括號內）；最高管理者可改，約 5 分鐘生效">i</span></h2>
      <div id="al-cfg" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 14px"></div>
      <div class="row" style="margin-top:8px"><button id="al-cfg-save" class="primary">儲存門檻</button></div><p class="muted" id="al-cfg-msg"></p></section>
    </div>
-   <div class="page hidden" data-page="ai"><section id="s-ai"><h2>AI 分析報告</h2>
-  <p class="why">把上面算好的「統計摘要」（不含任何玩家 ID）送給 Claude 或 ChatGPT，請它寫成給團隊看的報告。API 金鑰只存在你這台電腦的瀏覽器。</p>
+   <div class="page hidden" data-page="ai"><section id="s-ai"><h2>AI 分析報告<span class="tip" tabindex="0" data-tip="只送統計摘要（不含玩家 ID）；金鑰只存在這台電腦">i</span></h2>
   <div class="row">
    <label>服務 <select id="ai-provider"><option value="anthropic">Claude（Anthropic）</option><option value="openai">ChatGPT（OpenAI）</option></select></label>
    <label>模型 <input type="text" id="ai-model" list="ai-models" style="width:220px"></label><datalist id="ai-models"></datalist>
@@ -332,22 +326,22 @@ i.cd-p{background:var(--card);border:3px solid var(--ink)}i.cd-a{background:var(
    <div class="page hidden" data-page="data">
     <section><h2>資料來源</h2><p class="why" id="data-status">尚未載入資料</p>
      <div class="row"><button id="btn-fs" class="primary">讀取新資料</button><button id="btn-fs-full" title="清除這台電腦的快取，再從 Firestore 全部重新讀取">清除快取、全部重新讀取</button><input id="file" type="file" accept=".json" hidden><button id="btn-file">開啟 JSON 檔</button><button id="btn-demo">用示範資料看看</button><button id="btn-save" disabled>下載目前資料（JSON）</button></div>
-     <p class="why" style="margin-top:12px">學習紀錄、使用行為和玩家存檔讀過一次後會存在這台電腦的瀏覽器（只有登入的這個帳號用得到，登出時清除），之後只向 Firebase 要上次之後的新資料。如果有人在 Firebase 刪除了紀錄，按「清除快取、全部重新讀取」才會同步。<span id="cache-note"></span><br>下載的 JSON 含所有匿名學習紀錄，可以用「開啟 JSON 檔」離線分析。下載與讀取都會記在「操作紀錄」。</p></section>
+     <p class="why" style="margin-top:12px"><span id="cache-note"></span></p></section>
    </div>
    <div class="page hidden" data-page="players">
-    <section><h2>玩家列表</h2><p class="why">列出所有有雲端存檔的帳號，以及在後台建立、還沒登入過的帳號。第一次讀取時每位玩家算 1 次讀取；之後只讀有更新存檔的玩家。</p>
+    <section><h2>玩家列表</h2>
      <div class="row" style="margin-bottom:8px"><button id="pl-reload" class="primary">讀取玩家</button><button id="pl-full" title="清除玩家存檔的快取，全部重新讀取">全部重新讀取</button><input type="text" id="pl-q" placeholder="搜尋名稱、Email、UID、群組">
       <select id="pl-kind"><option value="">全部（真人與測試帳號）</option><option value="real">真實玩家</option><option value="test">測試帳號</option><option value="none">尚未登入遊戲</option><option value="admin">後台改過的</option><option value="dev">用過開發者模式</option></select>
       <span class="muted" id="pl-count"></span><span class="muted" id="pl-note"></span></div>
      <div class="tbl" style="max-height:520px"><table id="t-players"></table></div></section>
     <section id="pl-detail" class="hidden"></section>
-    <section id="su-sec"><h2>報名資料與批次</h2><p class="why">貼上或選擇報名表匯出的 CSV。第一列是欄位名稱，至少要有 <code>email</code>；可用欄位：<code>email, 批次, 年級, 成績年級, 學校, 裝置, 家長同意</code>（年級、成績年級填 1–12，國一＝7）。報名資料只存在這台電腦的瀏覽器，不會上傳到 Firebase；「套用批次」只把批次寫進玩家帳號的「群組」欄位。批次建議用：內測、小量、150、300、模擬。</p>
+    <section id="su-sec"><h2>報名資料與批次<span class="tip" tabindex="0" data-tip="CSV 至少要有 email 欄；年級填 1–12（國一＝7）。只存在這台電腦，套用批次只寫入群組欄位">i</span></h2>
      <div class="row"><input type="file" id="su-file" accept=".csv,text/csv"><button id="su-clear">清除這台電腦的報名資料</button><span class="muted" id="su-note"></span></div>
      <textarea id="su-text" rows="4" style="width:100%;margin-top:8px" placeholder="email,批次,年級,成績年級,學校,裝置,家長同意"></textarea>
      <div class="row" style="margin-top:8px"><button id="su-parse">讀入貼上的內容</button><button id="su-apply" class="primary pl-edit-only">套用批次到玩家帳號</button><span class="muted" id="su-msg"></span></div>
-     <h3 style="margin-top:12px">程度測驗 vs 學校成績</h3><p class="why">遊戲測出的年級（程度測驗）和報名填的成績換算年級，差 1 個年級以內算準（成功標準）。要先「讀取玩家」。</p><div class="kpis" id="su-kpis"></div>
+     <h3 style="margin-top:12px">程度測驗 vs 學校成績<span class="tip" tabindex="0" data-tip="差 1 個年級內算準；需先讀取玩家">i</span></h3><div class="kpis" id="su-kpis"></div>
      <div class="tbl" style="max-height:420px"><table id="t-signup"></table></div></section>
-    <section class="pl-edit-only"><h2>建立玩家帳號</h2><p class="why">建立 Email／密碼登入的遊戲帳號（Firebase 要先開啟「電子郵件/密碼」登入）。可以先設定第一次登入時的名稱、金幣、等級、自填年級與出題程度。密碼不會存到資料庫，只會在這裡顯示一次。</p>
+    <section class="pl-edit-only"><h2>建立玩家帳號<span class="tip" tabindex="0" data-tip="密碼只顯示一次，不存資料庫">i</span></h2>
      <div class="form"><label>Email<input type="email" id="pc-email" autocomplete="off" placeholder="student01@example.com"></label><label>密碼<input type="text" id="pc-pw" autocomplete="off" placeholder="留空自動產生"></label><div class="row"><button id="pc-gen">產生密碼</button></div>
       <label>名稱<input type="text" id="pc-name" maxlength="20"></label><label>群組<input type="text" id="pc-group" maxlength="40" placeholder="例如：三年二班"></label><label>備註<input type="text" id="pc-note" maxlength="200"></label>
       <label>初始金幣<input type="number" id="pc-coins" min="0" placeholder="不設定"></label><label>初始等級<input type="number" id="pc-lvl" min="1" max="99" placeholder="不設定"></label>
@@ -355,7 +349,7 @@ i.cd-p{background:var(--card);border:3px solid var(--ink)}i.cd-a{background:var(
       <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="pc-test"> 測試帳號</label></div>
      <p style="margin:10px 0 4px">出題程度（不勾＝遊戲預設）</p><div class="row"><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="pc-lv" value="1"> L1</label><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="pc-lv" value="2"> L2</label><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="pc-lv" value="3"> L3</label><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="pc-lv" value="4"> L4</label><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="pc-lv" value="5"> L5</label><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="pc-lv" value="6"> L6</label></div>
      <div class="row" style="margin-top:10px"><button id="pc-go" class="primary">建立帳號</button></div><p id="pc-msg" class="muted"></p></section>
-    <section class="pl-edit-only"><h2>批次建立測試帳號</h2><p class="why">一次建立多個測試帳號（預設 30 個：<code>claude-test01</code>～<code>claude-test30</code>，對應 <code>tools/sim/people.json</code> 的 sim01～sim30）。勾選「模擬控制帳號」時會另外建立 <code>claude-test00</code>：它不進遊戲，只給雲端排程（<code>tools/sim/cloud.cjs</code>）存放模擬狀態與紀錄。建立完會自動下載 <code>accounts.json</code>（含控制帳號）：放到專案的 <code>.sim/accounts.json</code>（不要 commit），<code>life.cjs --login</code> 與 <code>cloud.cjs setup --accounts</code> 都讀這個檔。測試帳號的學習紀錄與行為紀錄，分析頁預設排除。</p>
+    <section class="pl-edit-only"><h2>批次建立測試帳號<span class="tip" tabindex="0" data-tip="完成後自動下載 accounts.json，放到 .sim/accounts.json（不要 commit）。00＝雲端模擬控制帳號">i</span></h2>
      <div class="form"><label>數量<input type="number" id="pt-n" min="1" max="50" value="30"></label><label>起始編號<input type="number" id="pt-start" min="1" value="1"></label>
       <label>Email 前綴<input type="text" id="pt-prefix" value="claude-test"></label><label>Email 網域<input type="text" id="pt-domain" value="purrcozy.test"></label>
       <label>群組<input type="text" id="pt-group" value="claude"></label><label>名稱前綴<input type="text" id="pt-name" value="測試"></label>
@@ -364,37 +358,37 @@ i.cd-p{background:var(--card);border:3px solid var(--ink)}i.cd-a{background:var(
       <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="pt-ctl" checked> 同時建立模擬控制帳號（編號 00）</label></div>
      <p style="margin:10px 0 4px">出題程度（不勾＝遊戲預設）</p><div class="row"><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="pt-lv" value="1"> L1</label><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="pt-lv" value="2"> L2</label><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="pt-lv" value="3"> L3</label><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="pt-lv" value="4"> L4</label><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="pt-lv" value="5"> L5</label><label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="pt-lv" value="6"> L6</label></div>
      <div class="row" style="margin-top:10px"><button id="pt-go" class="primary">開始建立</button><button id="pt-ctl-only">只建立模擬控制帳號（00）</button><button id="pt-names">套用模擬人物暱稱</button><button id="pt-dl" class="hidden">再次下載 accounts.json</button><button id="pt-csv" class="hidden">下載 CSV</button></div><p id="pt-msg" class="muted"></p></section>
-    <section class="pl-edit-only pl-super-only"><h2>和測試帳號互加好友</h2><p class="why">選一個帳號，直接和所有測試帳號成為好友（兩邊都寫成「已是好友」，不用等對方確認）。已經是好友的會略過。遊戲裡每人最多 100 位好友（0.93.9 起），超過時這裡會先提醒。只有最高管理者能用，要先發布 0.5.10 的 <code>firestore.rules</code>。</p>
+    <section class="pl-edit-only pl-super-only"><h2>和測試帳號互加好友<span class="tip" tabindex="0" data-tip="直接成為好友，不用確認；每人最多 100 位">i</span></h2>
      <div class="form"><label>帳號<select id="pf-me"><option value="">（先讀取玩家名單）</option></select></label>
       <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="pf-mesh"> 測試帳號之間也彼此互加</label></div>
      <div class="row" style="margin-top:10px"><button id="pf-go" class="primary">互加好友</button></div><p id="pf-msg" class="muted"></p></section>
    </div>
    <div class="page hidden" data-page="accounts">
     <section id="acct-sec"><h2>後台帳號</h2><p class="why" id="acct-count"></p><div class="row" style="margin-bottom:8px"><button id="btn-acct-reload">重新整理</button><span class="muted" id="acct-note"></span></div><div class="tbl" style="max-height:none"><table id="t-staff"></table></div></section>
-    <section id="acct-form"><h2>新增或編輯後台帳號</h2><p class="why">對方用這個 Gmail 以 Google 登入後台，就會套用這裡指定的角色。停用的帳號保留紀錄但無法登入；刪除後可以再新增回來。不是最高管理者的人，只能指派權限不超過自己的角色。</p>
+    <section id="acct-form"><h2>新增或編輯後台帳號<span class="tip" tabindex="0" data-tip="對方用這個 Gmail 以 Google 登入後套用角色">i</span></h2>
      <div class="form"><label>Gmail<input type="email" id="f-email" placeholder="someone@gmail.com" autocomplete="off"></label><label>名稱<input type="text" id="f-name" maxlength="40" placeholder="顯示用，可留空"></label>
       <label>角色<select id="f-role"></select></label><label>備註<input type="text" id="f-note" maxlength="200" placeholder="例如：教學團隊"></label>
       <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="f-active" checked> 啟用</label>
       <div class="row"><button id="f-submit" class="primary">新增帳號</button><button id="f-cancel" class="hidden">取消</button></div></div>
      <p id="f-msg" class="muted"></p></section>
-    <section id="roles-sec"><h2>角色與權限</h2><p class="why">每個後台帳號指定一個角色；角色決定每一頁可以「查詢」還是也能「修改」。內建的「管理者」「分析者」可以直接用，也可以新增自己的角色（例如「客服」只能看問題回報、封停玩家）。這些權限同時寫在 <code>firestore.rules</code>，由 Firebase 伺服器把關，就算有人改了網頁程式也無法越權。最高管理者只能在 Firebase 主控台的 <code>admins</code> 集合新增，擁有全部權限。</p>
+    <section id="roles-sec"><h2>角色與權限<span class="tip" tabindex="0" data-tip="權限同時由 firestore.rules 把關；最高管理者在 Firebase 的 admins 集合設定">i</span></h2>
      <div class="row" style="margin-bottom:8px"><button id="role-new" class="primary">新增角色</button><span class="muted" id="role-note"></span></div>
      <div class="tbl" style="max-height:none"><table id="t-roles"></table></div>
      <div id="role-edit" class="hidden" style="margin-top:14px"><h3 id="role-edit-title" style="margin:0 0 8px">編輯角色</h3>
-      <div class="form"><label>代號（英文小寫、數字、- 或 _，建立後不能改）<input type="text" id="re-id" maxlength="32" placeholder="例如 support"></label><label>名稱<input type="text" id="re-name" maxlength="40" placeholder="例如 客服"></label><label style="flex:1 1 100%">說明<input type="text" id="re-desc" maxlength="200" placeholder="這個角色負責什麼"></label></div>
+      <div class="form"><label>代號（建立後不能改）<input type="text" id="re-id" maxlength="32" placeholder="例如 support"></label><label>名稱<input type="text" id="re-name" maxlength="40" placeholder="例如 客服"></label><label style="flex:1 1 100%">說明<input type="text" id="re-desc" maxlength="200" placeholder="這個角色負責什麼"></label></div>
       <div class="tbl" style="max-height:none;margin-top:10px"><table id="t-role-perms"></table></div>
       <div class="row" style="margin-top:10px"><button id="re-save" class="primary">儲存角色</button><button id="re-cancel">取消</button><button id="re-reset" class="hidden">還原成內建預設</button><span class="muted" id="re-msg"></span></div></div>
      <h3 style="margin:16px 0 6px">各角色權限一覽</h3><div class="tbl" style="max-height:none"><table id="t-role-matrix"></table></div></section>
    </div>
    <div class="page hidden" data-page="audit">
-    <section><h2>操作紀錄</h2><p class="why">登入、讀取資料、下載、產生 AI 報告、帳號異動都會記錄，紀錄只能新增，任何人都不能修改或刪除。</p>
+    <section><h2>操作紀錄<span class="tip" tabindex="0" data-tip="只能新增，不能修改或刪除">i</span></h2>
      <div class="row" style="margin-bottom:8px"><input type="text" id="audit-q" placeholder="搜尋帳號、對象、說明"><select id="audit-act"><option value="">全部動作</option></select><button id="btn-audit-reload">重新整理</button><span class="muted" id="audit-note"></span></div>
      <div class="tbl" style="max-height:640px"><table id="t-audit"></table></div></section>
    </div>
    <div class="page hidden" data-page="me">
     <section><h2>我的帳號</h2><p id="me-info"></p></section>
     <section><h2>版本</h2><p class="why">後台 <span id="ver-me"></span></p><div class="tbl" style="max-height:none"><table id="t-changelog"></table></div></section>
-    <section><h2>設定說明</h2><p class="why">最高管理者：Firebase 主控台 → Firestore Database → 資料 → <code>admins</code> 集合，新增文件，文件 ID 填 Gmail（全部小寫），加一個任意欄位。其他帳號請在「帳號與權限」新增。詳細步驟見 <code>docs/學習紀錄與分析-設定教學.md</code>。</p></section>
+    <section><h2>設定說明</h2><p class="why">新增最高管理者：Firestore → <code>admins</code> 集合新增文件，ID＝Gmail（小寫）。</p></section>
    </div>
   </main>
  </div>
@@ -700,7 +694,7 @@ function analyse(){
  const M={};for(const a of ans){const k=a.l+'|'+a.q;const m=M[k]||(M[k]={n:0,ok:0});m.n++;m.ok+=a.ok}
  const qts=Object.keys(QT),lvls=[1,2,3,4,5,6].filter(l=>qts.some(q=>M[l+'|'+q]));
  const nLS=ans.filter(a=>a.q==='listenspell').length;
- need('matrix-need',nLS?'':'「聽寫」欄是空的，不是資料遺失：聽寫題只出現在學習的「聽力挑戰」選<b>困難</b>時（一般難度只出聽音選義），這段期間沒有人玩過困難的聽力挑戰。要看到這欄，需要有玩家去玩它，或把期間拉長。');
+ need('matrix-need',nLS?'':'「聽寫」欄是空的：這段期間沒人玩<b>困難</b>的聽力挑戰。');
  table('t-matrix',['程度',...qts.map(q=>QT[q])],lvls.map(l=>['L'+l,...qts.map(q=>{const m=M[l+'|'+q];return m?{v:m.ok/m.n,h:pct(m.ok/m.n)+` <span class="muted">(${m.n})</span>`}:{v:-1,h:'–'}})]));
  chart('c-level',{type:'line',data:{labels:lvls.map(l=>'L'+l),datasets:qts.map((q,k)=>({label:QT[q],data:lvls.map(l=>{const m=M[l+'|'+q];return m?+(m.ok/m.n*100).toFixed(1):null}),borderColor:['#8c5aa8','#d9566f','#3f8a4f','#b86a12','#3a7bd5'][k]}))},options:{scales:{y:{min:0,max:100,title:{display:true,text:'答對率 %'}}}}});
  const GM={};for(const a of ans){const b=bandOf(a.gr||0);if(!b)continue;const k=b+'|'+a.q,m=GM[k]||(GM[k]={n:0,ok:0});m.n++;m.ok+=a.ok}
@@ -740,8 +734,8 @@ function analyse(){
  const exactOnly=ans.some(a=>a.ge===0&&a.gap>=1);const F={};for(const a of ans){if(a.gap==null||a.gap<1||a.b0<1)continue;if(exactOnly&&a.ge!==0)continue;const bi=B.findIndex(b=>a.gap>=b[0]&&a.gap<=b[1]);const k=a.b0+'|'+bi;const f=F[k]||(F[k]={n:0,ok:0});f.n++;f.ok+=a.ok}
  const boxes=[1,2,3,4,5];
  {const re=ans.filter(a=>a.gap!=null&&a.gap>=1&&a.b0>=1),cells=Object.values(F),ok=cells.filter(f=>f.n>=10).length,people=new Set(re.map(a=>a.lid)).size;
-  need('forget-need',ok===0?`目前畫不出來，原因是資料還不夠，不是程式壞掉：這張圖要「同一個字隔天以後再遇到」的作答，而且每一格（熟練盒 × 間隔）至少要 10 題才畫，免得 2、3 題就畫出 0% 或 100% 誤導判斷。這段期間有 <b>${fmt(re.length)}</b> 題是隔天以後再遇到的字（${fmt(people)} 個裝置），分散在 ${fmt(cells.length)} 格，沒有一格到 10 題。玩家要連續學 1～2 週才會累積；把期間拉長到 90 天或一年會比較快看到。`
-   :cells.length>ok?`有 ${fmt(cells.length-ok)} 格還不到 10 題，圖上先不畫（表格裡仍列出題數，括號內是題數）。`:'')}
+  need('forget-need',ok===0?`資料還不夠：每格需 10 題，目前 <b>${fmt(re.length)}</b> 題（${fmt(people)} 個裝置）分散在 ${fmt(cells.length)} 格。可把期間拉長。`
+   :cells.length>ok?`${fmt(cells.length-ok)} 格不到 10 題，圖上未畫。`:'')}
  chart('c-forget',{type:'line',data:{labels:B.map(bl),datasets:boxes.map((b,k)=>({label:'盒'+b+'（間隔 '+SRS[b]+' 天）',data:B.map((_,bi)=>{const f=F[b+'|'+bi];return f&&f.n>=10?+(f.ok/f.n*100).toFixed(1):null}),borderColor:['#d9566f','#b86a12','#3f8a4f','#3a7bd5','#8c5aa8'][k],spanGaps:true}))},options:{scales:{y:{min:0,max:100,title:{display:true,text:'答對率 %'}},x:{title:{display:true,text:'距離上次作答'}}}}});
  table('t-forget',['熟練盒','目前間隔',...B.map(bl)],boxes.map(b=>['盒'+b,SRS[b]+' 天',...B.map((_,bi)=>{const f=F[b+'|'+bi];return f?{v:f.ok/f.n,h:pct(f.ok/f.n)+` <span class="muted">(${f.n})</span>`}:{v:-1,h:'–'}})]));
  summary.forgettingCurve={gapSource:exactOnly?'exact (0.92.45+)':'estimated from due day (older logs; inflated after wrong answers)',currentIntervalsDays:{box1:1,box2:2,box3:4,box4:7,box5:15},accuracyByBoxAndGap:Object.fromEntries(boxes.map(b=>['box'+b,Object.fromEntries(B.map((x,bi)=>[bl(x),F[b+'|'+bi]?{n:F[b+'|'+bi].n,accuracy:+(F[b+'|'+bi].ok/F[b+'|'+bi].n).toFixed(3)}:null]).filter(x=>x[1]))]))};
@@ -953,7 +947,7 @@ function analyse(){
  const TW=new Map();for(const t of typo){const x=TW.get(t.w)||{w:t.w,l:t.l,gr:t.gr||0,n:0,ok:0,rv:0,att:0,g:[]};x.n++;x.ok+=t.ok&&!t.rv?1:0;x.rv+=t.rv;x.att+=t.att;for(const g of t.g||[])if(g&&!x.g.includes(g)&&x.g.length<6)x.g.push(g);TW.set(t.w,x)}
  // the word list used to need 3 attempts per word, which left it empty on small real data sets; the cut-off now follows the data size
  const typoSess=sess.filter(r=>r.kind==='typo').length,minT=tn>=3000?3:tn>=600?2:1;
- $('typo-note').textContent=tn?`${fmt(typoSess)} 個 Meow Typo 回合、${fmt(tn)} 次拼字，列出拼過 ${minT} 次以上的字（依拼對率由低到高）。`:'還沒有 Meow Typo 的紀錄：玩家要在每日任務選「Meow Typo」或在家具上開啟自由練習，資料才會進來。';
+ $('typo-note').textContent=tn?`${fmt(typoSess)} 個 Meow Typo 回合、${fmt(tn)} 次拼字，列出拼過 ${minT} 次以上的字（依拼對率由低到高）。`:'還沒有 Meow Typo 的紀錄。';
  table('t-typo',['單字','程度','年級','次數','拼對率','看答案率','平均嘗試','常見錯拼'],[...TW.values()].filter(x=>x.n>=minT).sort((a,b)=>a.ok/a.n-b.ok/b.n).map(x=>[x.w,'L'+x.l,{v:x.gr||0,h:x.gr?GRADE_NAME(x.gr):'–'},x.n,P(x.ok/x.n),P(x.rv/x.n),+(x.att/x.n).toFixed(2),{v:0,h:esc(x.g.slice(0,3).join('、')),n:false}]));
  summary.meowTypo={words:tn,firstTryCorrect:tn?+(first1/tn).toFixed(3):null,revealRate:tn?+(rv/tn).toFixed(3):null,withCatInterference:catN.length?+(catOk/catN.length).toFixed(3):null,withoutCat:noCat.length?+(noCatOk/noCat.length).toFixed(3):null};
 
@@ -1008,8 +1002,8 @@ function analyse(){
  const FIT={},WD={};for(const r of GS){for(const a of r.ans||[]){if(!a.gr||typeof a.p!=='number'||a.p<0)continue;const type=a.q in PL_OFF?a.q:'en2zh',b=a.gr+PL_OFF[type],x=Math.max(-5,Math.min(5,Math.round(b-r.pl.t))),k=type+'|'+x,f=FIT[k]||(FIT[k]={n:0,ok:0,p:0});f.n++;f.ok+=a.ok;f.p+=a.p;
   const w=WD[a.w]||(WD[a.w]={w:a.w,g:a.gr,l:a.l,n:0,ok:0,p:0,th:0,gs:0});w.n++;w.ok+=a.ok;w.p+=a.p;w.th+=r.pl.t;w.gs+=PL_G[type]}}
  {const cells=Object.values(FIT),ok=cells.filter(f=>f.n>=8).length,nA=cells.reduce((a,f)=>a+f.n,0);
-  need('fit-need',ok===0?`目前畫不出來，原因是資料還不夠：這張圖只用「搬家日」和「每日小測」的作答，每一個點（題型 × 難度差）至少要 8 題才畫。這段期間有 <b>${fmt(nA)}</b> 題程度測驗作答（${fmt(pls.length)} 位玩家），分散在 ${fmt(cells.length)} 個點。每位玩家每天只有 8 題小測，通常要 20 位以上玩家玩一週，或把期間拉長，才看得出來。`
-   :cells.length>ok?`有 ${fmt(cells.length-ok)} 個點還不到 8 題，先不畫。`:'')}
+  need('fit-need',ok===0?`資料還不夠：每點需 8 題，目前 <b>${fmt(nA)}</b> 題（${fmt(pls.length)} 位玩家）分散在 ${fmt(cells.length)} 個點。可把期間拉長。`
+   :cells.length>ok?`${fmt(cells.length-ok)} 個點不到 8 題，未畫。`:'')}
  const XS=Array.from({length:11},(_,i)=>i-5),FC={en2zh:'#8c5aa8',zh2en:'#3f8a4f',spell:'#d9566f'},FN={en2zh:'看英選中',zh2en:'看中選英',spell:'拼字'};
  chart('c-grade-fit',{type:'line',data:{labels:XS.map(x=>(x>0?'+':'')+x),datasets:Object.keys(FN).flatMap(t=>[{label:FN[t]+'：實際',data:XS.map(x=>{const f=FIT[t+'|'+x];return f&&f.n>=8?+(f.ok/f.n*100).toFixed(1):null}),borderColor:FC[t],backgroundColor:FC[t],spanGaps:true},{label:FN[t]+'：模型',data:XS.map(x=>{const f=FIT[t+'|'+x];return f&&f.n>=8?+(f.p/f.n*100).toFixed(1):null}),borderColor:FC[t],borderDash:[5,4],pointRadius:0,spanGaps:true}])},options:{scales:{x:{title:{display:true,text:'題目難度 − 玩家程度（年級）'}},y:{min:0,max:100,title:{display:true,text:'答對率 %'}}}}});
  const lgt=x=>Math.log(x/(1-x)),cl=x=>Math.min(.98,Math.max(.02,x));
@@ -1075,8 +1069,8 @@ function md(src){const lines=esc(src).split('\n'),out=[];let list=null,tbl=null;
 
 
 /* ================= 後台：登入、角色、頁面切換、帳號管理、操作紀錄 ================= */
-const ADMIN_VERSION='0.5.21';
-const CHANGELOG=[['0.5.21','2026/12/07','自動警報重新設計：拿掉內測和 300 人測試期間不會發生的警報（同一人 5 分鐘登入失敗 3 次、單回合超過 300 題或 5000 金幣、需要 7 天歷史的學習歸零／暴增／答對率下降、同時在線人數、Firestore 用量）。新增：Firestore 額度用完、新版下載不到、多人連不上雲端存檔、有人在玩卻沒有學習紀錄、某種題型答對率異常低、多人回報同一題有錯、玩家回報進度或東西不見、監控讀不到 Firestore、監控中斷過多久。卡在載入不再要求「正在操作」；存檔權限被拒改成緊急；第一次啟動會補看最近 2 小時的問題回報；Firestore 寫不進去時直接用 Telegram 通知。單一帳號大量寫入門檻 500 → 60。需要部署新的 firestore.rules 才能儲存新門檻。'],['0.5.20','2026/12/04','自動警報改成在數據後台裡監控：最高管理者在一台不關機的電腦上，到「自動警報 → 系統狀態」勾選「啟用監控」、貼上 Telegram 機器人 token，之後只要那台電腦開著後台，就會自動判斷並用 Telegram（@PurrCozyAlertBot）通知，不需要伺服器、服務帳戶金鑰或另外執行程式。只讀「上次之後」新增的資料；同一台電腦開多個分頁只有一個在監控。Email 通知暫停（瀏覽器不能寄信）。'],['0.5.19','2026/12/04','新增「自動警報」頁：在一台不關機的電腦上執行遊戲資料夾的 monitor（本機監控程式，不需要伺服器）自動偵測玩家正在操作卻卡住（載入、存檔、登入、權限、程式錯誤、斷線）、數據異常（學習紀錄歸零或暴增、單一帳號大量寫入、數值不合理、回報暴增、答對率下降）與流量費用壓力（在線人數、Firestore 讀寫量、暴衝、預算），用 Telegram 機器人和 Email 通知，每天固定時間傳心跳確認監控還在跑。每位後台帳號自己設定管道、等級與勿擾時段，可綁定 Telegram、發送測試；警報可標處理中／已處理；最高管理者可改門檻。新權限「自動警報」：管理者可查看與修改、分析者可查看。設定方式見 docs/警報設定說明.md。'],['0.5.18','2026/12/04','內測與外測準備：玩家的「群組」當作報名批次（內測、小量、150、300、模擬），分析頁可依批次篩選；分析、營運報告、使用行為預設只看真實玩家；留存加上依批次與年級的第 1／7／14 天回來率；玩家帳號頁可匯入報名 CSV（只存在這台電腦）、一次設定批次，並比對程度測驗和學校成績。'],['0.5.17','2026/11/23','支援遊戲 0.93.10 的題型離開紀錄。區分未作答離開、作答後離開及等待出題，並支援可追蹤但沒有離開樣本時顯示 0%。'],['0.5.16','2026/11/23','修正題型離開率的資料覆蓋與分母、留存的首學分組、小測完成判定、使用行為人天統計，以及跨裝置的單字複習配對。'],['0.5.15','2026/11/20','三個小修正：程度挑戰賽選「全部」時，真實玩家和測試帳號各自排名（和遊戲一樣），名次和「榜外」不再被測試帳號擠掉；「訪客 N」改成依第一次出現在資料裡的時間編號，每一頁都是同一個號碼；複製網址失敗時的備用視窗恢復正常。'],['0.5.14','2026/11/20','放棄點看得出「停在哪種題型」：遊戲（learn-log.js 更新後）中途離開或改做別的學習時，會記下停在第幾題、是什麼題型，例如「測驗第 4 題（拼字）・改做別的學習」。「在哪裡放棄」新增「放棄時正在作答的題型」表（每種題型出現時有多少比例在這一題離開）；營運報告新增「在某種題型前放棄」判讀。舊紀錄沒有位置時，改顯示「答完幾題後」。'],['0.5.13','2026/11/20','讀取量大幅減少：學習紀錄、使用行為、玩家存檔第一次讀完後存在這台電腦的瀏覽器，之後只向 Firebase 要「上次之後」新上傳或有更新的資料（「資料與匯出」可以清除快取、全部重新讀取；登出時會清除快取）。玩家名單不再保留完整存檔，打開單一玩家時才讀。操作紀錄只在進入頁面或按「重新整理」時讀取，搜尋不再每打一個字就讀一次。「平均每天學習人數」只算有資料、而且已經過完的日子（原本連資料開始前和今天都算進去，數字被低估）。營運報告的每日基準改成「前 7 天平均」，題型答對率的基準加起來不到 300 題就不判斷，避免假警報。'],['0.5.12','2026/11/20','新增淺色／深色切換：右上角（登入畫面也有）的按鈕可以切換，選擇會記在這台電腦的瀏覽器；沒選過就跟著系統設定。切換時圖表會用新的顏色重畫。深色模式下問題回報選中的那一列、營運報告的燈號標籤也改成看得清楚的顏色。'],['0.5.11','2026/11/13','營運報告改用 0:00 換日（原本用遊戲任務刷新的早上 6 點），每日報告的 0–23 時圖表就是當天的 0 點到 23 點；每週報告從週一 0:00 起算。'],['0.5.10','2026/11/12','玩家帳號頁新增「和測試帳號互加好友」：選一個帳號，直接和所有測試帳號成為好友（可選測試帳號之間也互加）。只有最高管理者能用。'],['0.5.09','2026/11/12','模擬學生的裝置代號其實是 test-simNN 開頭，後台原本認不出來；現在不用等玩家名單也會顯示「測試-暱稱」。'],['0.5.08','2026/11/12','玩家名稱：還沒讀過名字的帳號，後台會自動從玩家名片讀取（每人一次）；模擬學生一律顯示「測試-暱稱」。「帳號」選單照名稱排序，真實玩家在前、測試帳號在後。不再出現一整排「名字還沒讀取」。'],['0.5.07','2026/11/12','所有「對象」選單統一成「全部（真人與測試帳號）／真實玩家／測試帳號」，預設是全部：儀表板與學習分析的篩選、營運報告、使用行為、程度挑戰賽（全部會同時讀兩個榜）、問題回報、玩家帳號。30 位模擬學生算在測試帳號裡。'],['0.5.06','2026/11/12','角色與權限：可以新增自己的角色，在每一頁勾選「查詢」或「修改」（伺服器規則同步把關，只能指派不超過自己權限的角色）。玩家帳號新增「封停與踢下線」：封停（可設期限、原因，玩家看得到）、解除、所有裝置立刻登出。報告與名單裡，30 位模擬學生顯示成「測試-暱稱」，沒登入的玩家顯示成「訪客 1、訪客 2」；放棄點改成「測驗第 4 題」這種說法。'],['0.5.05','2026/11/12','新增「營運報告」頁：每日／每週報告。用 21 條判讀規則自動整理這一天／這一週的參與、學習量、學習品質、體驗、留存，列出要處理和要注意的重點、判讀方式、下一步要觀察或調整什麼，以及要關心的個別玩家；可以複製成文字或下載。'],['0.5.04','2026/11/11','新增「問題回報」頁：看玩家在遊戲裡送出的回報（類型、玩家的答案和留言、版本、裝置、當時的畫面和題目、截圖），可以篩選、改處理狀態、寫備註、下載 CSV、複製成文字給 AI 整理。'],['0.5.03','2026/11/10','學習分析「模型校正」改成先講結論：一句話判讀、各題型「遊戲猜的 vs 實際」對照、依預測分組（一次看一種題型）、每週變化、條列的調整建議與各程度表；原本的統計指標、偏差圖、預測分布、各技能／年級帶／入口表與修正公式收在「進階數據」。玩家帳號：批次建立時可一起建立模擬控制帳號、套用模擬人物暱稱。圖表：長條＋折線時折線一律畫在上層，雙軸圖刻度帶單位。深色／淺色模式：主要按鈕、目前所在的選單、頁籤的文字改成和底色相反的顏色；太淡的背景長條、熱度表數字、圖上的預測點與線都改成兩種模式都看得清楚的顏色（所有頁面文字對比 ≥ 3:1）。'],['0.5.02','2026/11/07','儀表板、學習分析、使用行為都可以選期間：過去 7 天、一週（週日起）、過去 30 天、一個月、過去 90 天、過去一年或自訂（最短 7 天、最長 1 年，◀ ▶ 前後切換），超過 92 天改成每週一根。人數一律分成「不重複人數」和「人次」，人數的座標軸只有整數。學習分析：同一個人以登入帳號計算；聽寫、遺忘曲線、題目難度標準在資料不夠時說明原因和目前的量。使用行為重寫（需要遊戲 0.92.49）：音樂以真的在播放的分鐘計算、時間分配每分鐘只算正在用的那件事、名稱和遊戲一致、上線時段可看人數或分鐘、每位玩家用「主要在做／來的節奏／陪伴」描述。新增「程度挑戰賽」頁：每週成績分布、各階突破比例、完整排行與 CSV。'],['0.5.01','2026/11/07','玩家帳號：列出所有玩家、查看與修改存檔（先備份、玩家端自動採用）、備份還原、原始 JSON；建立玩家帳號與批次建立測試帳號（下載 accounts.json 給模擬程式）。使用行為：每人每天的遊玩摘要（時段、功能時間、小遊戲、寵物、音樂、佈置），全體與單一玩家並存檢視。學習分析可以只看單一帳號；測試帳號預設排除。'],['0.5.0','2026/11/06','後台改版：左側功能選單、帳號與權限（最高管理者／管理者／分析者）、操作紀錄、Email 登入與應用程式內瀏覽器相容、程度測驗分析頁、Meow Typo 單字清單修正、自適應模型校正圖表重做。']];
+const ADMIN_VERSION='0.5.22';
+const CHANGELOG=[['0.5.22','2026/12/08','精簡說明文字：各頁的長段說明刪除或改成標題旁的 ⓘ 提示，功能不變。'],['0.5.21','2026/12/07','自動警報重新設計：拿掉內測和 300 人測試期間不會發生的警報（同一人 5 分鐘登入失敗 3 次、單回合超過 300 題或 5000 金幣、需要 7 天歷史的學習歸零／暴增／答對率下降、同時在線人數、Firestore 用量）。新增：Firestore 額度用完、新版下載不到、多人連不上雲端存檔、有人在玩卻沒有學習紀錄、某種題型答對率異常低、多人回報同一題有錯、玩家回報進度或東西不見、監控讀不到 Firestore、監控中斷過多久。卡在載入不再要求「正在操作」；存檔權限被拒改成緊急；第一次啟動會補看最近 2 小時的問題回報；Firestore 寫不進去時直接用 Telegram 通知。單一帳號大量寫入門檻 500 → 60。需要部署新的 firestore.rules 才能儲存新門檻。'],['0.5.20','2026/12/04','自動警報改成在數據後台裡監控：最高管理者在一台不關機的電腦上，到「自動警報 → 系統狀態」勾選「啟用監控」、貼上 Telegram 機器人 token，之後只要那台電腦開著後台，就會自動判斷並用 Telegram（@PurrCozyAlertBot）通知，不需要伺服器、服務帳戶金鑰或另外執行程式。只讀「上次之後」新增的資料；同一台電腦開多個分頁只有一個在監控。Email 通知暫停（瀏覽器不能寄信）。'],['0.5.19','2026/12/04','新增「自動警報」頁：在一台不關機的電腦上執行遊戲資料夾的 monitor（本機監控程式，不需要伺服器）自動偵測玩家正在操作卻卡住（載入、存檔、登入、權限、程式錯誤、斷線）、數據異常（學習紀錄歸零或暴增、單一帳號大量寫入、數值不合理、回報暴增、答對率下降）與流量費用壓力（在線人數、Firestore 讀寫量、暴衝、預算），用 Telegram 機器人和 Email 通知，每天固定時間傳心跳確認監控還在跑。每位後台帳號自己設定管道、等級與勿擾時段，可綁定 Telegram、發送測試；警報可標處理中／已處理；最高管理者可改門檻。新權限「自動警報」：管理者可查看與修改、分析者可查看。設定方式見 docs/警報設定說明.md。'],['0.5.18','2026/12/04','內測與外測準備：玩家的「群組」當作報名批次（內測、小量、150、300、模擬），分析頁可依批次篩選；分析、營運報告、使用行為預設只看真實玩家；留存加上依批次與年級的第 1／7／14 天回來率；玩家帳號頁可匯入報名 CSV（只存在這台電腦）、一次設定批次，並比對程度測驗和學校成績。'],['0.5.17','2026/11/23','支援遊戲 0.93.10 的題型離開紀錄。區分未作答離開、作答後離開及等待出題，並支援可追蹤但沒有離開樣本時顯示 0%。'],['0.5.16','2026/11/23','修正題型離開率的資料覆蓋與分母、留存的首學分組、小測完成判定、使用行為人天統計，以及跨裝置的單字複習配對。'],['0.5.15','2026/11/20','三個小修正：程度挑戰賽選「全部」時，真實玩家和測試帳號各自排名（和遊戲一樣），名次和「榜外」不再被測試帳號擠掉；「訪客 N」改成依第一次出現在資料裡的時間編號，每一頁都是同一個號碼；複製網址失敗時的備用視窗恢復正常。'],['0.5.14','2026/11/20','放棄點看得出「停在哪種題型」：遊戲（learn-log.js 更新後）中途離開或改做別的學習時，會記下停在第幾題、是什麼題型，例如「測驗第 4 題（拼字）・改做別的學習」。「在哪裡放棄」新增「放棄時正在作答的題型」表（每種題型出現時有多少比例在這一題離開）；營運報告新增「在某種題型前放棄」判讀。舊紀錄沒有位置時，改顯示「答完幾題後」。'],['0.5.13','2026/11/20','讀取量大幅減少：學習紀錄、使用行為、玩家存檔第一次讀完後存在這台電腦的瀏覽器，之後只向 Firebase 要「上次之後」新上傳或有更新的資料（「資料與匯出」可以清除快取、全部重新讀取；登出時會清除快取）。玩家名單不再保留完整存檔，打開單一玩家時才讀。操作紀錄只在進入頁面或按「重新整理」時讀取，搜尋不再每打一個字就讀一次。「平均每天學習人數」只算有資料、而且已經過完的日子（原本連資料開始前和今天都算進去，數字被低估）。營運報告的每日基準改成「前 7 天平均」，題型答對率的基準加起來不到 300 題就不判斷，避免假警報。'],['0.5.12','2026/11/20','新增淺色／深色切換：右上角（登入畫面也有）的按鈕可以切換，選擇會記在這台電腦的瀏覽器；沒選過就跟著系統設定。切換時圖表會用新的顏色重畫。深色模式下問題回報選中的那一列、營運報告的燈號標籤也改成看得清楚的顏色。'],['0.5.11','2026/11/13','營運報告改用 0:00 換日（原本用遊戲任務刷新的早上 6 點），每日報告的 0–23 時圖表就是當天的 0 點到 23 點；每週報告從週一 0:00 起算。'],['0.5.10','2026/11/12','玩家帳號頁新增「和測試帳號互加好友」：選一個帳號，直接和所有測試帳號成為好友（可選測試帳號之間也互加）。只有最高管理者能用。'],['0.5.09','2026/11/12','模擬學生的裝置代號其實是 test-simNN 開頭，後台原本認不出來；現在不用等玩家名單也會顯示「測試-暱稱」。'],['0.5.08','2026/11/12','玩家名稱：還沒讀過名字的帳號，後台會自動從玩家名片讀取（每人一次）；模擬學生一律顯示「測試-暱稱」。「帳號」選單照名稱排序，真實玩家在前、測試帳號在後。不再出現一整排「名字還沒讀取」。'],['0.5.07','2026/11/12','所有「對象」選單統一成「全部（真人與測試帳號）／真實玩家／測試帳號」，預設是全部：儀表板與學習分析的篩選、營運報告、使用行為、程度挑戰賽（全部會同時讀兩個榜）、問題回報、玩家帳號。30 位模擬學生算在測試帳號裡。'],['0.5.06','2026/11/12','角色與權限：可以新增自己的角色，在每一頁勾選「查詢」或「修改」（伺服器規則同步把關，只能指派不超過自己權限的角色）。玩家帳號新增「封停與踢下線」：封停（可設期限、原因，玩家看得到）、解除、所有裝置立刻登出。報告與名單裡，30 位模擬學生顯示成「測試-暱稱」，沒登入的玩家顯示成「訪客 1、訪客 2」；放棄點改成「測驗第 4 題」這種說法。'],['0.5.05','2026/11/12','新增「營運報告」頁：每日／每週報告。用 21 條判讀規則自動整理這一天／這一週的參與、學習量、學習品質、體驗、留存，列出要處理和要注意的重點、判讀方式、下一步要觀察或調整什麼，以及要關心的個別玩家；可以複製成文字或下載。'],['0.5.04','2026/11/11','新增「問題回報」頁：看玩家在遊戲裡送出的回報（類型、玩家的答案和留言、版本、裝置、當時的畫面和題目、截圖），可以篩選、改處理狀態、寫備註、下載 CSV、複製成文字給 AI 整理。'],['0.5.03','2026/11/10','學習分析「模型校正」改成先講結論：一句話判讀、各題型「遊戲猜的 vs 實際」對照、依預測分組（一次看一種題型）、每週變化、條列的調整建議與各程度表；原本的統計指標、偏差圖、預測分布、各技能／年級帶／入口表與修正公式收在「進階數據」。玩家帳號：批次建立時可一起建立模擬控制帳號、套用模擬人物暱稱。圖表：長條＋折線時折線一律畫在上層，雙軸圖刻度帶單位。深色／淺色模式：主要按鈕、目前所在的選單、頁籤的文字改成和底色相反的顏色；太淡的背景長條、熱度表數字、圖上的預測點與線都改成兩種模式都看得清楚的顏色（所有頁面文字對比 ≥ 3:1）。'],['0.5.02','2026/11/07','儀表板、學習分析、使用行為都可以選期間：過去 7 天、一週（週日起）、過去 30 天、一個月、過去 90 天、過去一年或自訂（最短 7 天、最長 1 年，◀ ▶ 前後切換），超過 92 天改成每週一根。人數一律分成「不重複人數」和「人次」，人數的座標軸只有整數。學習分析：同一個人以登入帳號計算；聽寫、遺忘曲線、題目難度標準在資料不夠時說明原因和目前的量。使用行為重寫（需要遊戲 0.92.49）：音樂以真的在播放的分鐘計算、時間分配每分鐘只算正在用的那件事、名稱和遊戲一致、上線時段可看人數或分鐘、每位玩家用「主要在做／來的節奏／陪伴」描述。新增「程度挑戰賽」頁：每週成績分布、各階突破比例、完整排行與 CSV。'],['0.5.01','2026/11/07','玩家帳號：列出所有玩家、查看與修改存檔（先備份、玩家端自動採用）、備份還原、原始 JSON；建立玩家帳號與批次建立測試帳號（下載 accounts.json 給模擬程式）。使用行為：每人每天的遊玩摘要（時段、功能時間、小遊戲、寵物、音樂、佈置），全體與單一玩家並存檢視。學習分析可以只看單一帳號；測試帳號預設排除。'],['0.5.0','2026/11/06','後台改版：左側功能選單、帳號與權限（最高管理者／管理者／分析者）、操作紀錄、Email 登入與應用程式內瀏覽器相容、程度測驗分析頁、Meow Typo 單字清單修正、自適應模型校正圖表重做。']];
 // 0.5.06 permissions: every role is a list of tokens「頁面.v」(查詢) /「頁面.e」(修改). firestore.rules checks the same tokens.
 const PERM_PAGES=[['dashboard','儀表板','查看',''],['oprep','營運報告','查看',''],['analysis','學習分析','查看',''],['behavior','使用行為','查看',''],
  ['contest','程度挑戰賽','查看','刪除成績'],['reports','問題回報','查看','改處理狀態、寫備註'],['alerts','自動警報','查看警報與玩家卡住事件','改警報處理狀態、寫備註'],['ai','AI 報告','產生報告',''],['data','資料與匯出','查看、下載','刪除學習紀錄（刪除問題回報也需要）'],
@@ -1272,7 +1266,7 @@ const Admin={
   catch(e){msg.textContent=(e.code==='permission-denied'?'沒有權限：':'失敗：')+(e.code==='permission-denied'?'只能管理權限不超過自己的帳號；或 firestore.rules 還沒發布最新版。':(e.message||e))}},
  async delStaff(x){if(!confirm(`確定要刪除 ${x.email} 的後台權限？\n（之後可以再新增回來）`))return;const {F,db}=await firebase();
   try{await F.deleteDoc(F.doc(db,'staff',x.email));await this.log('staff.del',x.email,this.roleName(x.role));await this.loadStaff()}catch(e){$('f-msg').textContent='刪除失敗：'+(e.code||e.message)}},
- renderMe(){const r=this.me.role;if(this.me.offline){$('me-info').innerHTML='目前是離線模式（沒有登入）。可以開啟 JSON 檔或示範資料；帳號管理和讀取 Firestore 需要登入。';return}
+ renderMe(){const r=this.me.role;if(this.me.offline){$('me-info').innerHTML='離線模式（未登入）。';return}
   const def=r==='super'?{desc:ROLES.super.d}:this.roleDef(r)||{};
   $('me-info').innerHTML=`登入帳號：<b class="mono">${esc(this.me.email)}</b><br>角色：<span class="role r${this.me.lv}">${esc(this.roleName(r))}</span>　${esc(def.desc||'')}<br><span class="muted">可以使用：</span>${PERM_PAGES.filter(([k])=>this.canV(k)).map(([k,n])=>`${n}（${this.canE(k)?'查詢＋修改':'查詢'}）`).join('、')||'沒有'}`}
 };
@@ -1376,7 +1370,7 @@ Object.assign(Admin,{
    if(mine.length){const ans=mine.flatMap(x=>x.ans||[]),ok=ans.filter(a=>a.ok).length;html+=`<p class="why">已載入的學習紀錄中：${mine.length} 個回合、${fmt(ans.length)} 題、答對率 ${ans.length?Math.round(ok/ans.length*100)+'%':'–'}、最後一次 ${ts(Math.max(...mine.map(x=>x.t0||0)))}</p>`}
    else html+=`<p class="why">${raw.length?'已載入的學習紀錄裡沒有這位玩家（玩家沒登入時的紀錄不會連到帳號）。':'先到「資料與匯出」讀取學習紀錄，這裡會顯示這位玩家的回合數與答對率。'}</p>`}
   if(tab==='edit'){const opt=(v,l,sel)=>`<option value="${v}"${sel?' selected':''}>${l}</option>`;
-   html+=`<p class="why">修改會先把目前的雲端存檔備份一份，再寫入新版本。玩家下次開遊戲（或正在玩、下一次自動存檔時）會直接採用後台的版本，並看到「管理者更新了你的存檔」。</p>
+   html+=`<p class="why">修改前會自動備份。</p>
     <div class="form">
      <label>名稱<input type="text" id="pe-name" maxlength="20" value="${esc(s.name)}"></label>
      <label>等級<input type="number" id="pe-lvl" min="1" max="99" value="${s.lvl}"></label>
@@ -1391,8 +1385,8 @@ Object.assign(Admin,{
     <p style="margin:12px 0 4px">出題程度</p><div class="row">${[1,2,3,4,5,6].map(x=>`<label style="display:flex;align-items:center;gap:4px"><input type="checkbox" class="pe-lv" value="${x}"${s.levels.includes(x)?' checked':''}> L${x}</label>`).join('')}</div>
     <div class="form" style="margin-top:12px"><label>修改原因（會給玩家看，也記在操作紀錄）<input type="text" id="pe-note" maxlength="120" placeholder="例如：補發活動獎勵"></label><div class="row"><button class="primary" data-save>儲存修改</button></div></div>
     <p class="muted" id="pe-msg"></p>`}
-  if(tab==='backups')html+=`<p class="why">玩家自己的雲端備份，以及每次後台修改前留下的備份（最新 20 份）。還原會先備份目前版本。</p><div class="row" style="margin-bottom:8px"><button data-bk>讀取備份</button><span class="muted" id="pb-msg"></span></div><div class="tbl" style="max-height:none"><table id="t-pbk"></table></div>`;
-  if(tab==='json'){const sup=this.me.role==='super';html+=`<p class="why">${sup?'最高管理者可以直接修改 JSON（請小心，會先備份）。':'只有最高管理者可以直接修改 JSON。'}存檔大小 ${fmt(Math.round(doc.data.length/1024))} KB。</p>
+  if(tab==='backups')html+=`<p class="why">最新 20 份；還原前會先備份。</p><div class="row" style="margin-bottom:8px"><button data-bk>讀取備份</button><span class="muted" id="pb-msg"></span></div><div class="tbl" style="max-height:none"><table id="t-pbk"></table></div>`;
+  if(tab==='json'){const sup=this.me.role==='super';html+=`<p class="why">${sup?'可直接修改（會先備份）。':'只有最高管理者可以修改。'}存檔大小 ${fmt(Math.round(doc.data.length/1024))} KB。</p>
     <textarea id="pj-text" spellcheck="false" style="width:100%;min-height:380px;font:12px/1.4 ui-monospace,monospace" ${sup?'':'readonly'}>${esc(JSON.stringify(S,null,1))}</textarea>
     ${sup?'<div class="form" style="margin-top:8px"><label>修改原因<input type="text" id="pj-note" maxlength="120"></label><div class="row"><button class="primary" data-json>儲存 JSON</button><button data-dl>下載 JSON</button></div></div>':'<div class="row" style="margin-top:8px"><button data-dl>下載 JSON</button></div>'}<p class="muted" id="pj-msg"></p>`}
   box.innerHTML=html;this.bindPlayer()},
@@ -1527,7 +1521,7 @@ Object.assign(Admin,{
  banTag(uid){const c=(this.ctrl||{})[uid];if(!this.banned(c))return '';return `<span class="tag hard">${c.until?'封停到 '+new Date(c.until).toLocaleDateString('zh-TW'):'封停中'}</span>`},
  ctrlHtml(uid){const c=(this.ctrl||{})[uid]||null,b=this.banned(c),ed=this.canE('pctl'),ts=n=>n?new Date(n).toLocaleString('zh-TW',{hour12:false}):'–';
   const act={ban:'封停',unban:'解除封停',kick:'踢下線'};
-  let h=`<p class="why">封停：玩家會立刻被登出（正在玩的人一秒內），之後不能用這個帳號登入，雲端存檔也寫不進去；到期自動解除，也可以提早解除。踢下線：所有裝置立刻登出一次（會先把還沒上傳的進度存好），玩家可以再登入。玩家的存檔不會被刪除。</p>
+  let h=`<p class="why">封停：立刻登出且不能登入，到期自動解除。踢下線：登出一次，可再登入。存檔都不會刪除。</p>
    <div class="kpis"><div class="kpi ${b?'bad':'good'}"><b>${b?'封停中':'正常'}</b><span>${b?(c.until?'到 '+ts(c.until):'沒有期限'):'可以登入'}</span>${b&&c.reason?`<small>原因：${esc(c.reason)}</small>`:''}</div><div class="kpi"><b>${c&&c.kick?ts(c.kick):'–'}</b><span>最後一次踢下線</span></div></div>`;
   if(ed){h+=`<div class="form" style="margin-top:12px"><label style="flex:1 1 100%">原因（玩家會看到，最多 200 字）<input type="text" id="pk-reason" maxlength="200" placeholder="例如：使用不雅暱稱，請改名後再申請解除" value="${b?esc(c.reason||''):''}"></label>
     <label>封停多久<select id="pk-dur"><option value="1">1 天</option><option value="3">3 天</option><option value="7" selected>7 天</option><option value="30">30 天</option><option value="0">沒有期限</option><option value="date">到指定日期</option></select></label><label id="pk-date" class="hidden">到哪一天（含）<input type="date" id="pk-until"></label></div>
@@ -1738,7 +1732,7 @@ Object.assign(Admin,{
   // 0.5.15: the game ranks real players and test accounts on separate boards, so 「全部」 ranks each board on its own (real players first)
   const rk=[],cnt={};for(const r of R){const b=r._test?1:0;cnt[b]=(cnt[b]||0)+1;rk.push(cnt[b])}
   table('t-ct',['名次','玩家','成績','答對率','突破各階的題數','報名次數','最後更新',''],R.map((r,i)=>[rk[i]<=50?rk[i]:{v:rk[i],h:`<span class="muted">${rk[i]}（榜外）</span>`},{v:r.name||'',h:esc(r.name||'(未命名)')+((window.TEST_UIDS&&TEST_UIDS.has(r.id))||r._test?' <span class="tag easy">測試</span>':''),n:false},{v:r.s,h:`<span class="tag" style="background:${CT_COL[r.l]};color:#fff">${r.l>=6?'L6 登頂':r.l?'通過 L'+r.l:'沒有突破'}</span>`,n:false},{v:r.a,h:(r.a/10).toFixed(1)+'%'},r.n|0,r.tries|0,ago(r.at),{v:0,h:`<button data-ctp="${esc(r.id)}">玩家帳號</button>`,n:false}]));
-  $('ct-rank-note').textContent=(CTA.board==='all'?'真實玩家和測試帳號在遊戲裡是兩個分開的排行榜，這裡也各排各的：先列真實玩家，再列測試帳號。':'')+(Math.max(cnt[0]||0,cnt[1]||0)>50?`玩家在遊戲裡只看得到前 50 名和自己；第 51 名以後沒有名次也沒有排行獎勵。`:'');},
+  $('ct-rank-note').textContent=(CTA.board==='all'?'真實玩家和測試帳號分開排名。':'')+(Math.max(cnt[0]||0,cnt[1]||0)>50?`遊戲只顯示前 50 名。`:'');},
  ctCsv(){const cnt={};const csv='﻿名次,排行榜,玩家,UID,突破階數,答對率,題數,報名次數\n'+CTA.rows.map(r=>{const b=r._test?1:0;cnt[b]=(cnt[b]||0)+1;return [cnt[b],r._test?'測試':'真實',r.name,r.id,r.l,(r.a/10).toFixed(1),r.n,r.tries].map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(',')}).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`contest-${CTA.wk}-${CTA.board}.csv`;a.click();this.log('export','contest',CTA.wk)},
  ctDemo(){let seed=5;const r=()=>(seed=(seed*16807)%2147483647)/2147483647,rows=[];for(let i=0;i<64;i++){let l=0;while(l<6&&r()<.78-l*.07)l++;const a=l?Math.round(720+r()*280):Math.round(r()*700),n=l?l*15:5+Math.floor(r()*9);rows.push({id:'demo'+i,name:'示範玩家'+(i+1),l,a,n,s:l*1000+a,tries:1+Math.floor(r()*r()*4),at:Date.now()-Math.floor(r()*5*864e5)})}
@@ -2359,11 +2353,11 @@ Object.assign(Admin,{
   const whoN={real:'真實玩家',test:'測試帳號（30 位模擬學生和其他測試帳號）',all:'全部（真人與測試帳號）'}[OP.who];
   const warn=[partial?`這${day?'一天':'週'}還沒過完，數字會繼續增加；「和平常比」的判讀等過完再做。`:'',!baseOK?'基準資料不足（需要前幾期也有資料），「和平常比」的判讀先不做。':'',OP.who==='real'&&I.sess.length===0&&S.raw.some(isTestRec)?'目前還沒有真實玩家的紀錄；上面「對象」可以改成「全部」或「測試帳號」。':''].filter(Boolean).map(x=>`<p class="note">${x}</p>`).join('');
   const html=`${warn}
-<section><h2>${day?'每日':'每週'}營運報告：${PR.label}</h2><p class="why">對象：${whoN}。統計以 0:00 換日，一週從週一 0:00 開始（早上 6 點只是遊戲任務刷新的時間）。</p><p class="op-head">${head}</p><div class="op-lights">${areas}</div></section>
-<section><h2>重點與下一步</h2><p class="why">依嚴重程度排序。每一點都寫了數據、怎麼判讀、下一步要觀察或調整什麼。</p>${fHtml}</section>
-<section><h2>關鍵數字</h2><p class="why">「和基準比」：人數、題數看增減百分比，比例看差幾個百分點；綠色是變好、紅色是變差（差 10% 或 3 點以內不上色）。答對率、偏差沒有「越高越好」，所以不上色，請看上面的判讀。</p>${kt}<div class="chart" style="margin-top:12px"><canvas id="c-op"></canvas></div></section>
+<section><h2>${day?'每日':'每週'}營運報告：${PR.label}</h2><p class="why">對象：${whoN}</p><p class="op-head">${head}</p><div class="op-lights">${areas}</div></section>
+<section><h2>重點與下一步</h2>${fHtml}</section>
+<section><h2>關鍵數字<span class="tip" tabindex="0" data-tip="綠＝變好、紅＝變差；答對率、偏差不上色">i</span></h2>${kt}<div class="chart" style="margin-top:12px"><canvas id="c-op"></canvas></div></section>
 <section><h2>學習入口與題型</h2><div class="grid2"><div class="tbl" style="max-height:none"><table><thead><tr><th>入口</th><th class="n">人數</th><th class="n">回合</th><th class="n">完成率</th><th class="n">題數</th><th class="n">答對率</th></tr></thead><tbody>${kRows||'<tr><td colspan="6" class="muted">沒有資料</td></tr>'}</tbody></table></div><div class="tbl" style="max-height:none"><table><thead><tr><th>題型（練習）</th><th class="n">題數</th><th class="n">答對率</th><th class="n">${PR.baseLabel}</th></tr></thead><tbody>${qT||'<tr><td colspan="4" class="muted">沒有資料</td></tr>'}</tbody></table></div></div></section>
-<section><h2>個別玩家</h2><p class="why">名字只在後台看得到。這些名單用來安排關心、訪談或調整程度，不是排名。</p><div class="tbl" style="max-height:none"><table><thead><tr><th>名單</th><th>玩家</th><th>可以做什麼</th></tr></thead><tbody>${pT||'<tr><td colspan="3" class="muted">沒有符合的玩家</td></tr>'}</tbody></table></div></section>
+<section><h2>個別玩家</h2><div class="tbl" style="max-height:none"><table><thead><tr><th>名單</th><th>玩家</th><th>可以做什麼</th></tr></thead><tbody>${pT||'<tr><td colspan="3" class="muted">沒有符合的玩家</td></tr>'}</tbody></table></div></section>
 <section><h2>放棄點與版本</h2><p class="why">${questionExitNote(exits)}</p><div class="grid2"><div class="tbl" style="max-height:none"><table><thead><tr><th>入口</th><th>停在</th><th class="n">次數</th></tr></thead><tbody>${dropT||'<tr><td colspan="3" class="muted">所有回合都做完了</td></tr>'}</tbody></table></div><div class="tbl" style="max-height:none"><table><thead><tr><th>版本</th><th class="n">人數</th><th class="n">題數</th><th class="n">答對率</th><th class="n">完成率</th><th class="n">每題時間</th></tr></thead><tbody>${verT||''}</tbody></table></div></div></section>
 <section><h2>使用行為</h2>${bhHtml}</section>
 <section><h2>問題回報</h2>${rpHtml}</section>
