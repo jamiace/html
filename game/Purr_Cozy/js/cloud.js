@@ -302,9 +302,14 @@ const Cloud = {
     if (window.NOOK_ENV === 'artifact') return this.initClaude();
     this.mode = 'firebase';
     if (!this.configured()) return this.set('unconfigured');
-    this.set('loading');
+    this.set('loading'); this.watchNet();
     try { this.fb = await loadFirebase(window.NOOK_FIREBASE); }
-    catch (e) { console.warn('[cloud]', e); return this.set('error', e && e.code ? cloudErr(e) : I18n.s("u_c90b464209b9")); }
+    catch (e) {
+      console.warn('[cloud]', e); this.fb = null;
+      // 0.93.13: cannot reach sign-in (offline): only a save this device already signed in to keeps going, as an offline copy
+      if (this.offlineOwner()) { UI.toast(I18n.t('cloud.offlinePlay'), 'i_cloud', 6); return this.set('offline', ''); }
+      return this.set('error', navigator.onLine === false ? I18n.t('cloud.needNet') : e && e.code ? cloudErr(e) : I18n.s("u_c90b464209b9"));
+    }
     this.fb.onAuth(u => { this.onUser(u).catch(e => { this.authBusy = false; this.set('error', cloudErr(e)); }); });
     // Consume an old redirect result too, without making normal popup login wait for it.
     if (this.fb.redirectResult) this.fb.redirectResult().then(result => {
@@ -319,12 +324,21 @@ const Cloud = {
       if (this.paused) return;
       this.checkSession(SESSION_FOCUS_MS).then(ok => { if (ok) this.pull(); });
     });
-    this.watchNet();
   },
-
+  // 0.93.13: the save on this device belongs to an account that signed in here before (and never signed out): the only copy allowed to play offline
+  offlineOwner() {
+    const o = Game.S && Game.S.owner; if (!o || /^claude:/.test(o)) return '';
+    try { return localStorage.getItem(this.sessKey(o)) ? o : ''; } catch (e) { return ''; }
+  },
   watchNet() {
+    if (this.netWatched) return; this.netWatched = true;
     window.addEventListener('offline', () => { if (this.uid()) this.set('offline', ''); });
-    window.addEventListener('online', () => { if (this.uid() && this.status === 'offline') { this.set('synced', ''); this.lastPull = 0; this.pull().then(() => this.flush()); } });
+    window.addEventListener('online', () => {
+      // sign-in could not load: try again; an account that came back while offline is loaded from the cloud now
+      if (this.mode === 'firebase' && !this.fb && this.configured()) return this.init();
+      if (this.waitOnline) { const u = this.waitOnline; this.waitOnline = null; this.user = null; return this.onUser(u).catch(e => this.set('error', cloudErr(e))); }
+      if (this.uid() && this.status === 'offline') { this.set('synced', ''); this.lastPull = 0; this.pull().then(() => this.flush()); }
+    });
   },
   // ---------- Claude artifact storage ----------
   async initClaude() {
@@ -350,16 +364,23 @@ const Cloud = {
     const prov = ((u.providerData || [])[0] || {}).providerId || 'password';
     this.user = { uid: u.uid, email: u.email || '', name: u.displayName || '', provider: prov };
     const explicit = this.explicitAuth; this.set('loading', ''); this.explicitAuth = false;
+    // 0.93.13: the cloud is the save; offline, only this account's own copy on this device is played until the connection is back
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return this.offlineStart(u);
     // 0.93.8: the back office can ban an account or sign it out everywhere (ctrl/{uid})
     if (await this.ctrlCheck(u.uid, explicit)) return;
     // the device opened last takes over: the other one is paused and first uploads what it has not saved yet
     await this.claimSession(true);
     let remote;
-    try { remote = await this.fb.get(u.uid); } catch (e) { return this.set('error', cloudErr(e)); }
+    try { remote = await this.fb.get(u.uid); } catch (e) { if (e && e.code === 'unavailable') return this.offlineStart(u); return this.set('error', cloudErr(e)); }
     this.rev = remote ? (remote.rev || 0) : 0;
     if (remote && (remote.schema || 1) > SAVE_SCHEMA) return this.tooNew();
     await this.reconcile(this.parse(remote));
     this.watchSession(); this.watchCtrl();
+  },
+  offlineStart(u) {
+    this.waitOnline = u;
+    if (Game.S.owner === u.uid) { UI.toast(I18n.t('cloud.offlinePlay'), 'i_cloud', 6); return this.set('offline', ''); }
+    this.user = null; return this.set('signedout', I18n.t('cloud.needNet'));
   },
   // ---------- one device per account: the device opened last takes over, the others are paused ----------
   sessKey(uid) { return 'pocketnook.sess.' + uid; },
@@ -541,8 +562,14 @@ const Cloud = {
     // 5. guest / older-version progress on this device: ask once
     const mark = importMarks()[uid];
     if (mark && mark.fp === Game.loadedFp && rs) return this.apply(rs, I18n.s("u_d3a1cd77c06a"));
-    this.choice = { mode: rs ? 'conflict' : 'import', remote: rs, local: L, localSum: saveSummary(L, true), remoteSum: rs ? saveSummary(rs) : null, localSavedAt: Game.loadedSavedAt || L.savedAt, sel: rs ? 'cloud' : 'import' };
-    this.set('choose'); UI.openWin('cloudpick');
+    // 0.93.13: no guest play any more; progress made here before signing in goes into the account automatically
+    // (no cloud progress yet → uploaded as is; the account already has progress → merged, nothing earned is lost; both kept as backups)
+    const auto = !rs || isFreshSave(rs) ? 'import' : 'merge';
+    this.choice = { mode: rs ? 'conflict' : 'import', remote: rs, local: L, localSum: saveSummary(L, true), remoteSum: rs ? saveSummary(rs) : null, localSavedAt: Game.loadedSavedAt || L.savedAt, sel: auto };
+    this.set('choose');
+    if (auto === 'import' && rs) await this.backupRemote(rs, I18n.s("u_a05d72c79ea4")).catch(() => { });
+    await this.pick(auto);
+    if (this.choice) UI.openWin('cloudpick');   // could not save: let the player choose and retry
   },
   devBlocked() { return false; },   // developer-mode saves are never blocked
   // 0.92.48: an account created in the back office (players/{uid}) can carry a starting name, coins, level and grade
@@ -791,8 +818,17 @@ UI.w_account = function () {
     if (c.ctrlMsg) out.push(h('p', { class: 'cl-msg cl-ctrl', text: c.ctrlMsg }));
     out.push(h('p', { class: 'hint', text: I18n.s("u_d792bbca3cce") }));
     out.push(h('button', { class: 'chip big primary cl-google', disabled: c.authBusy, onclick: () => c.auth('google') }, ico('i_key', 22), I18n.s("u_f2a23af75b5a")));
+    // 0.93.13: players sign in with Google; Email is only for accounts the teacher / back office made (and test accounts). No Email sign-up.
+    const testPage = /[?&]test=1/.test(location.search);
+    if (!f.more && !testPage) {
+      if (f.msg) out.push(h('p', { class: 'cl-msg', role: 'status', text: f.msg }));
+      if (c.err) out.push(h('p', { class: 'cl-msg', role: 'status', text: c.err }));
+      out.push(h('button', { class: 'chip sm cl-more', onclick: () => { f.more = true; f.msg = ''; if (f.tab === 'up') f.tab = 'in'; UI.refresh('account'); } }, I18n.t('gate.teacher')));
+      return out;
+    }
     out.push(h('div', { class: 'cl-or' }, h('span', { text: I18n.s("u_6bb07915b6aa") })));
-    out.push(h('div', { class: 'tabs' }, ...[['in', I18n.s("u_92fc480bee59")], ['up', I18n.s("u_932431bff183")], ['reset', I18n.s("u_cdef206d6e89")]].map(([k, l]) => h('button', { class: 'tab' + (f.tab === k ? ' on' : ''), onclick: () => { f.email = (document.getElementById('cl-email') || {}).value || f.email; f.tab = k; f.msg = ''; UI.refresh('account'); } }, l))));
+    if (f.tab === 'up' && !testPage) f.tab = 'in';
+    out.push(h('div', { class: 'tabs' }, ...[['in', I18n.s("u_92fc480bee59")], testPage ? ['up', I18n.s("u_932431bff183")] : null, ['reset', I18n.s("u_cdef206d6e89")]].filter(Boolean).map(([k, l]) => h('button', { class: 'tab' + (f.tab === k ? ' on' : ''), onclick: () => { f.email = (document.getElementById('cl-email') || {}).value || f.email; f.tab = k; f.msg = ''; UI.refresh('account'); } }, l))));
     const submit = () => c.auth(f.tab);
     const em = h('input', { id: 'cl-email', type: 'email', autocomplete: 'email', placeholder: 'you@example.com', value: f.email, 'aria-label': 'Email', onkeydown: e => { if (e.key === 'Enter') submit(); } });
     out.push(h('label', { class: 'field' }, h('span', { text: 'Email' }), h('div', { class: 'inset grow' }, em)));
@@ -915,7 +951,8 @@ UI.w_cloudpick = function () {
 const Gate = {
   ready: false,
   guestOK() { return ['localhost', '127.0.0.1'].includes(location.hostname) && /[?&]guest=1\b/.test(location.search); },
-  need() { return Cloud.mode === 'firebase' && !!Cloud.fb && !Cloud.user && !this.guestOK(); },
+  // 0.93.13: also while sign-in is still loading or cannot load; only this device's own signed-in save may play offline
+  need() { return Cloud.mode === 'firebase' && Cloud.status !== 'unconfigured' && !Cloud.user && !this.guestOK() && !(Cloud.status === 'offline' && !Cloud.fb && Cloud.offlineOwner()); },
   check() {
     if (!this.ready) return;
     const w = UI.wins.logingate, open = !!(w && !w.el.hidden);
