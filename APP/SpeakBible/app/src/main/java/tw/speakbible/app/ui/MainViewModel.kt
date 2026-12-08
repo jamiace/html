@@ -238,8 +238,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val saved = SystemVoiceNames.decode(store.voiceNames())
         val names = SystemVoiceNames.assign(list.map { it.name }, saved)
         if (names != saved) store.setVoiceNames(SystemVoiceNames.encode(names))
-        val confirmed = SystemVoiceNames.genderConfirmed(names)
-        systemVoices = list.mapNotNull { v -> names[v.name]?.takeIf { !it.hidden }?.let { SystemVoiceNames.info(v, it, confirmed) } }
+        systemVoices = list.mapNotNull { v -> names[v.name]?.takeIf { !it.hidden }?.let { SystemVoiceNames.info(v, it) } }
     }
 
     fun preview(v: VoiceInfo) {
