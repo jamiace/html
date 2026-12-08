@@ -50,9 +50,9 @@ fun OldAppNotice() {
             .border(1.5.dp, c.accent, RoundedCornerShape(16.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Text("手機裡還有一個舊版的「大聲說聖經」", style = Type.ui(17, FontWeight.Bold, c.text))
+        Text("手機裡還有一個舊版", style = Type.ui(17, FontWeight.Bold, c.text))
         Spacer(Modifier.height(4.dp))
-        Text("名字和圖示一樣，打開到它就會看到舊畫面。\n移除舊版就好，這個新版的資料不受影響。", style = Type.ui(15, color = c.sub))
+        Text("名字、圖示都一樣，\n打開到它就是舊畫面。\n移除舊版不影響新版的資料。", style = Type.ui(15, color = c.sub))
         Spacer(Modifier.height(10.dp))
         PrimaryPill("移除舊版", onClick = {
             runCatching {
