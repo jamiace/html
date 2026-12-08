@@ -816,7 +816,7 @@ UI.w_account = function () {
   if (c.fb && c.fb.persistence === 'session') out.push(h('p', { class: 'hint', text: I18n.s("u_7154b12b06fb") }));
   if (!c.user) {
     if (c.ctrlMsg) out.push(h('p', { class: 'cl-msg cl-ctrl', text: c.ctrlMsg }));
-    out.push(h('p', { class: 'hint', text: I18n.s("u_d792bbca3cce") }));
+    if (!UI.inGate) out.push(h('p', { class: 'hint', text: I18n.s("u_d792bbca3cce") }));
     out.push(h('button', { class: 'chip big primary cl-google', disabled: c.authBusy, onclick: () => c.auth('google') }, ico('i_key', 22), I18n.s("u_f2a23af75b5a")));
     // 0.93.13: players sign in with Google; Email is only for accounts the teacher / back office made (and test accounts). No Email sign-up.
     const testPage = /[?&]test=1/.test(location.search);
