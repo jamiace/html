@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 只用來叫出系統「移除舊版」的確認畫面 -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <queries>
         <intent>
@@ -16,6 +18,8 @@
         <package android:name="jp.naver.line.android" />
         <package android:name="com.facebook.katana" />
         <package android:name="com.instagram.android" />
+        <!-- 12/6 以前的舊版（不同套件名稱）：還在的話提醒移除 -->
+        <package android:name="tw.speakbible.app" />
     </queries>
 
     <application

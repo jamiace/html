@@ -152,6 +152,7 @@ fun ReaderScreen(
             }
         }
         HDivider()
+        OldAppNotice()
 
         // 經文（雙指縮放可調字級）
         val onZoom by rememberUpdatedState<(Float) -> Unit> { z -> vm.setFontSize(fontSize * z) }
