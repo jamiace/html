@@ -101,6 +101,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: 模擬器測試
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          GH_TOKEN: ${{ github.token }}
         with:
           api-level: 30
           target: google_apis
@@ -112,6 +114,7 @@ jobs:
           script: |
             adb shell pm list packages | grep -i tts || true
             V=$(curl -s https://f-droid.org/api/v1/packages/com.reecedunn.espeak | python3 -c "import sys,json;print(json.load(sys.stdin)['suggestedVersionCode'])"); curl -sfL -o /tmp/espeak.apk https://f-droid.org/repo/com.reecedunn.espeak_$V.apk && adb install -r /tmp/espeak.apk && adb shell settings put secure tts_default_synth com.reecedunn.espeak || echo "沒有安裝 espeak"
+            ./gradlew :app:assembleDebug --console=plain && bash scripts/upgrade_check.sh
             ./gradlew -PdeviceTest :app:connectedDebugAndroidTest --console=plain; EC=$?; adb logcat -d > logcat.txt; grep -E "SMOKE|FATAL|Abort message|System.err|TestRunner|speakbible" logcat.txt | grep -v "ZygoteInit" | tail -300; mkdir -p shots; adb pull /sdcard/Download/speakbible-shots/. shots/ || true; ls shots; exit $EC
       - name: 介面截圖存到 speakbible-shots 分支（檢查畫面用）
         if: always()
