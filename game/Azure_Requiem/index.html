@@ -6902,7 +6902,8 @@ attribute vec4 aW0; attribute vec4 aW1; attribute vec4 aW2; varying vec4 vW0; va
               // 45.28\uFF08\u5C0E\u6F14\uFF1A\u4E09\u91CD\u5340\u5B8C\u6574\u5316\u3001\u7CBE\u7DFB\u5316\uFF09\uFF1A\u5EFA\u7BC9\u4E4B\u9593\u7684\u7A7A\u5730\u662F\u6C34\u6CE5\u92EA\u9762\uFF1A\u885B\u661F\u5E95\u8272\u53BB\u6389\u7C73\u9EC3\u8272\u3001\u58D3\u6697\uFF0C\u4FDD\u7559\u660E\u6697\u8B8A\u5316\u3010\u63D0\u6848\u3011
               { float ub = d3Urban(vTerW.xz) * (1.0 - d3PortK);
                 if (ub > 0.0) { float lu = dot(d3Base, vec3(0.3, 0.55, 0.15)); vec3 pave = vec3(0.98, 0.98, 1.0) * min(lu, 0.42) * 0.78 * (0.9 + 0.2 * pnoise(vTerW.xz / 23.0 + 5.3));
-                  d3Base = mix(d3Base, pave, ub); } }
+                  d3Base = mix(d3Base, pave, ub);
+                  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9 + 0.1 * pnoise(vTerW.xz / 7.3 + 2.1)), ub * 0.85); } }      // 45.98\uFF08\u58EB\u6797\u3001\u5167\u6E56\u7684\u92EA\u9762\u770B\u8D77\u4F86\u4ECD\u504F\u7C73\u9EC3\uFF09\uFF1A\u92EA\u9762\u4E0A\u4E0D\u518D\u758A\u6C99\u5730\uFF0F\u8349\u5730\u7684\u7D30\u7BC0\u8272\uFF0C\u53EA\u7559\u4E2D\u6027\u7684\u6C34\u6CE5\u7D0B\u7406
               d3Base = mix(d3Base, vec3(0.62, 0.62, 0.6), curb * 0.45);
               d3Base = mix(d3Base, asph, d3RdK);
               d3Base = mix(d3Base, d3Mk.rgb, d3Mk.a * d3RdK);
