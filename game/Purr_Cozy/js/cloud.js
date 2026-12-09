@@ -12,8 +12,9 @@ const DEVICE_ID = (() => { try { let d = localStorage.getItem('pocketnook.device
 async function loadFirebase(cfg) {
   if (window.NOOK_FIREBASE_MOCK) return window.NOOK_FIREBASE_MOCK;
   const base = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK}/`;
-  const [A, U, F] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(base + f)));
-  const app = A.initializeApp(cfg), auth = U.getAuth(app), db = F.getFirestore(app);
+  const [A, U, F0] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(base + f)));
+  const app = A.initializeApp(cfg), auth = U.getAuth(app), db = F0.getFirestore(app);
+  const F = window.PurrEnv ? PurrEnv.wrap(F0, db) : F0; // 0.93.16: UAT 資料放在 env/uat/
   auth.languageCode = I18n.lang;
   let persistence = '', persistenceError = null;
   for (const [name, storage] of [['local', U.indexedDBLocalPersistence], ['local', U.browserLocalPersistence], ['session', U.browserSessionPersistence]]) {
