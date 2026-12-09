@@ -11,6 +11,7 @@
 詳細清單見 `assets/terrain/CREDITS.md`。
 
 * 衛星底色：ESA WorldCover 2021 v200 Sentinel-2 RGBNIR 合成影像。© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+* 永和、五股地面航照：內政部國土測繪中心 正射影像（通用版 PHOTO2，WMTS z18，約 0.5 m；影像年份 2024）。依[政府資料開放授權條款第 1 版](https://data.gov.tw/license)使用，來源標示：內政部國土測繪中心。
 * 建築、道路、高架橋：[Overture Maps Foundation](https://overturemaps.org) release 2026-11-18.0。© OpenStreetMap contributors · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)；建築另含 Shi et al. (2023) East Asian building data（doi:10.5281/zenodo.8174931，CC BY 4.0）
 * 地形：AWS Terrain Tiles（Mapzen；USGS SRTM／GMTED2010、NOAA ETOPO1、EU-DEM／Copernicus）
 * 淡江大橋：依公開資料（維基百科、Zaha Hadid Architects）的尺寸自行建模，未使用第三方模型
