@@ -1,3 +1,13 @@
+# 呼嚕小窩 Purr Cozy
+
+> 這一份（jamiace/html 的 game/Purr_Cozy，網址 jamiace.github.io/html/game/Purr_Cozy/）是獨立的舊版位置，和下面兩個 repo 分開維護。
+
+- UAT：https://purrcozy-uat.ltrust.tw（repo jamiace/purrcozy-uat）
+- 正式：https://purrcozy.ltrust.tw（repo jamiace/purrcozy）
+- 改版流程：[docs/改版步驟.md](docs/改版步驟.md)。先改 UAT，測完把同一個 commit 推到正式。
+
+---
+
 # Purr Cozy Web 0.92.14
 
 本版以 0.92.13 為基礎，保留自適應測驗、Meow Typo、SpeechSynthesis 英文發音、音效、雲端存檔、寵物與既有玩法。
