@@ -12,8 +12,9 @@ const DEVICE_ID = (() => { try { let d = localStorage.getItem('pocketnook.device
 async function loadFirebase(cfg) {
   if (window.NOOK_FIREBASE_MOCK) return window.NOOK_FIREBASE_MOCK;
   const base = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK}/`;
-  const [A, U, F] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(base + f)));
-  const app = A.initializeApp(cfg), auth = U.getAuth(app), db = F.getFirestore(app);
+  const [A, U, F0] = await Promise.all(['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(f => import(base + f)));
+  const app = A.initializeApp(cfg), auth = U.getAuth(app), db = F0.getFirestore(app);
+  const F = window.PurrEnv ? PurrEnv.wrap(F0, db) : F0; // 0.93.16: UAT 資料放在 env/uat/
   auth.languageCode = I18n.lang;
   let persistence = '', persistenceError = null;
   for (const [name, storage] of [['local', U.indexedDBLocalPersistence], ['local', U.browserLocalPersistence], ['session', U.browserSessionPersistence]]) {
@@ -816,7 +817,7 @@ UI.w_account = function () {
   if (c.fb && c.fb.persistence === 'session') out.push(h('p', { class: 'hint', text: I18n.s("u_7154b12b06fb") }));
   if (!c.user) {
     if (c.ctrlMsg) out.push(h('p', { class: 'cl-msg cl-ctrl', text: c.ctrlMsg }));
-    out.push(h('p', { class: 'hint', text: I18n.s("u_d792bbca3cce") }));
+    if (!UI.inGate) out.push(h('p', { class: 'hint', text: I18n.s("u_d792bbca3cce") }));
     out.push(h('button', { class: 'chip big primary cl-google', disabled: c.authBusy, onclick: () => c.auth('google') }, ico('i_key', 22), I18n.s("u_f2a23af75b5a")));
     // 0.93.13: players sign in with Google; Email is only for accounts the teacher / back office made (and test accounts). No Email sign-up.
     const testPage = /[?&]test=1/.test(location.search);
@@ -960,49 +961,26 @@ const Gate = {
       if (UI.wins.account && !UI.wins.account.el.hidden) UI.closeWin('account');
       if (UI.wins.account) UI.wins.account.body.replaceChildren();   // its inputs share ids with the gate's
       if (!open) UI.openWin('logingate'); else { UI.refresh('logingate'); UI.raise(w); }
-    } else if (open) { UI.closeWin('logingate'); this.reopen(); Notice.check(); }
+    } else if (open) { UI.closeWin('logingate'); this.reopen(); }
   },
   start() {
     this.ready = true;
     // windows that opened during loading (e.g. the first English level check) wait until the player has signed in
-    if (this.need()) for (const w of Object.values(UI.wins)) if (!w.el.hidden && !['logingate', 'notice'].includes(w.id)) { this.later.add(w.id); UI.closeWin(w.id); }
-    this.check(); if (!this.need()) Notice.check();
+    if (this.need()) for (const w of Object.values(UI.wins)) if (!w.el.hidden && w.id !== 'logingate') { this.later.add(w.id); UI.closeWin(w.id); }
+    this.check();
   },
   later: new Set(),
   reopen() { const ids = [...this.later]; this.later.clear(); ids.forEach((id, k) => setTimeout(() => { if (!this.need()) UI.openWin(id); }, 300 + k * 200)); },
 };
-// login notice: version.json "notice": { "id": "...", "zh-TW": "...", "zh-CN": "...", "ja": "...", "until": "2026-12-18" }
-const Notice = {
-  get() {
-    const n = (window.PURR_BUILD || {}).notice; if (!n || !n.id) return null;
-    if (n.until && Date.now() > new Date(n.until + 'T23:59:59+08:00').getTime()) return null;
-    const lang = I18n.lang || 'zh-TW', text = n[lang] || n['zh-TW'] || n.text || '';
-    return text ? { id: String(n.id).slice(0, 40), text: String(text).slice(0, 1200) } : null;
-  },
-  key() { return 'purr-cozy.notice.' + ((Cloud.user && Cloud.user.uid) || 'guest'); },
-  check() {
-    const n = this.get(); if (!n) return;
-    let seen = ''; try { seen = localStorage.getItem(this.key()) || ''; } catch (e) { }
-    if (seen === n.id) return;
-    setTimeout(() => { if (Cloud.status !== 'choose' && !(UI.wins.cloudpick && !UI.wins.cloudpick.el.hidden)) UI.openWin('notice'); else setTimeout(() => this.check(), 3000); }, 600);
-  },
-  close() { const n = this.get(); if (n) { try { localStorage.setItem(this.key(), n.id); } catch (e) { } } UI.closeWin('notice'); },
-};
 Object.assign(UI.WIN, {
   logingate: { t: I18n.t('gate.title'), i: 'i_cloud', w: 420, at: ['c', 0], modal: true, noclose: true },
-  notice: { t: I18n.t('gate.noticeTitle'), i: 'i_star', w: 400, at: ['c', 0], modal: true, noclose: true },
 });
 UI.w_logingate = function () {
-  const n = Notice.get(), out = [];
+  const out = [];
   out.push(h('p', { class: 'hint', text: I18n.t('gate.why') }));
-  if (n) out.push(h('div', { class: 'gate-notice' }, h('b', { text: I18n.t('gate.noticeTitle') }), h('p', { text: n.text })));
   UI.inGate = true; try { out.push(...UI.w_account()); } finally { UI.inGate = false; }
   out.push(h('p', { class: 'hint num gate-ver', text: typeof Update !== 'undefined' ? Update.label(NOOK_VERSION, (window.PURR_BUILD || {}).date) : 'v ' + NOOK_VERSION }));
   return out;
-};
-UI.w_notice = function () {
-  const n = Notice.get(); if (!n) return [h('p', { text: '' })];
-  return [h('p', { class: 'gate-notice-text', text: n.text }), h('div', { class: 'row center' }, h('button', { class: 'chip primary', onclick: () => Notice.close() }, I18n.t('gate.noticeOk')))];
 };
 {
   // keep what the player is typing when the gate redraws (a status change while signing in)
@@ -1018,10 +996,10 @@ UI.w_notice = function () {
   };
   // while the login window is up, other windows (level check, tasks, gifts) wait for the sign-in
   const open0 = UI.openWin.bind(UI);
-  UI.openWin = function (id) { if (Gate.ready && Gate.need() && !['logingate', 'notice'].includes(id)) { Gate.later.add(id); return; } return open0(id); };
+  UI.openWin = function (id) { if (Gate.ready && Gate.need() && id !== 'logingate') { Gate.later.add(id); return; } return open0(id); };
   const set0 = Cloud.set.bind(Cloud);
   Cloud.set = function (st, err) { const r = set0(st, err); Gate.check(); return r; };
   const st = document.createElement('style');
-  st.textContent = '.gate-notice{background:var(--paper2,#fff7e6);border-radius:10px;padding:8px 12px;margin:6px 0}.gate-notice p,.gate-notice-text{white-space:pre-wrap;margin:4px 0}.gate-ver{text-align:right;opacity:.7}';
+  st.textContent = '.gate-ver{text-align:right;opacity:.7}';
   document.head.append(st);
 }

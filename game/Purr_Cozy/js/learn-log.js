@@ -67,7 +67,7 @@ const LearnLog = {
   const app = A.getApps().find(a => a.name === this.APP) || A.initializeApp(cfg, this.APP), auth = U.getAuth(app);
   if (auth.authStateReady) await auth.authStateReady(); else await new Promise(r => { const off = U.onAuthStateChanged(auth, () => { off(); r(); }); });
   if (!auth.currentUser) await U.signInAnonymously(auth);
-  this.F = F; this.db = F.getFirestore(app); this.lid = auth.currentUser.uid; return true;
+  this.db = F.getFirestore(app); this.F = window.PurrEnv ? PurrEnv.wrap(F, this.db) : F; this.lid = auth.currentUser.uid; return true;
  },
  async flush() {
   if (this.busy || !navigator.onLine) return; let q = this.queue(); if (!q.length) return;

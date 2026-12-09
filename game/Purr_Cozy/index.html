@@ -25,6 +25,45 @@
    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(ok,function(){try{document.execCommand('copy');ok()}catch(e){}});else{try{document.execCommand('copy');ok()}catch(e){}}}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show);else show()})();
 </script>
+<script>
+/* 0.93.16: Google Tag Manager / Google Analytics 4 / UTM. Put the IDs here.
+   ga: GA4 is sent straight from the game (gtag.js) with every event parameter: do NOT also add a GA4 / Google tag for this ID inside GTM (double counting).
+   gtm: the container gets the same events as dataLayer pushes { event, ...params } for any other tags (ads pixels, heatmaps, ...).
+   Game events go through PurrGA (js/ga-track.js). Add ?ga_debug=1 to the address to see them in GA4 DebugView (also on localhost).
+   hosts: only these sites send data (the UAT site and local copies do not, unless ?ga_debug=1). */
+window.PURR_GA_CFG={gtm:'GTM-MGG6LSBZ',ga:'G-97GJT04V9Q',hosts:['purrcozy.ltrust.tw','jamiace.github.io']};
+(function(){var w=window,d=document,C=w.PURR_GA_CFG,dl=w.dataLayer=w.dataLayer||[],u,q,ls,ss;w.gtag=w.gtag||function(){dl.push(arguments)};
+ try{u=new URL(location.href);q=u.searchParams}catch(e){return}
+ try{ls=localStorage;ss=sessionStorage}catch(e){}
+ var get=function(s,k){try{return JSON.parse(s.getItem(k)||'null')}catch(e){return null}},put=function(s,k,v){try{s.setItem(k,JSON.stringify(v))}catch(e){}};
+ /* players are students: analytics only, nothing for ads; the in-game "share learning records" switch turns it off (purr-cozy.ga.off) */
+ var off=false;try{off=ls.getItem('purr-cozy.ga.off')==='1'}catch(e){}
+ w.gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:off?'denied':'granted'});
+ /* UTM: first touch (this device, kept), last campaign touch, this visit */
+ var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content','utm_id','gclid','fbclid','ref'],cur={},has=false;
+ K.forEach(function(k){var v=q.get(k);if(v){cur[k]=String(v).slice(0,100);has=true}});
+ var rh='';try{rh=d.referrer?new URL(d.referrer).hostname:''}catch(e){}if(rh===location.hostname)rh='';
+ var t={src:cur.utm_source||cur.ref||(cur.gclid?'google':cur.fbclid?'facebook':rh||'(direct)'),med:cur.utm_medium||(cur.gclid?'cpc':cur.fbclid?'social':rh?'referral':'(none)'),
+  camp:cur.utm_campaign||'',term:cur.utm_term||'',cont:cur.utm_content||'',id:cur.utm_id||'',ref:rh,land:location.pathname+location.search,at:new Date().toISOString()};
+ var first=get(ls,'purr-cozy.utm.first');if(!first){first=t;put(ls,'purr-cozy.utm.first',t)}
+ var last=get(ls,'purr-cozy.utm.last');if(has||rh){last=t;put(ls,'purr-cozy.utm.last',t)}
+ var sess=get(ss,'purr-cozy.utm.session');if(!sess||has){sess=t;put(ss,'purr-cozy.utm.session',t)}
+ w.PURR_UTM={first:first,last:last,session:sess,landing:has?cur:null};
+ var dbg=q.get('ga_debug');if(dbg!=null)put(ss,'purr-cozy.ga.debug',dbg!=='0');dbg=!!get(ss,'purr-cozy.ga.debug');
+ var standalone=false;try{standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){}
+ var B={};try{B=JSON.parse(ls.getItem('purr-cozy.cached-build')||'{}')||{}}catch(e){}
+ /* values GTM's tags read (dataLayer variables); they stay until changed */
+ dl.push({debug_mode:dbg||undefined,up_first_source:first.src,up_first_medium:first.med,up_first_campaign:first.camp||'(none)',up_display_mode:standalone?'standalone':'browser',
+  up_inapp:w.PURR_INAPP||'none',up_app_version:B.version||'',session_source:sess.src,session_medium:sess.med,session_campaign:sess.camp||'(none)'});
+ if(w.PURR_INAPP)dl.push({event:'inapp_browser',browser_name:w.PURR_INAPP});
+ if(off||(C.hosts&&C.hosts.indexOf(location.hostname)<0&&!dbg)||!/^https?:$/.test(location.protocol))return;
+ var load=function(src){var s=d.createElement('script');s.async=true;s.src=src;(d.head||d.documentElement).appendChild(s)};
+ if(C.gtm){dl.push({'gtm.start':Date.now(),event:'gtm.js'});load('https://www.googletagmanager.com/gtm.js?id='+encodeURIComponent(C.gtm))}
+ if(C.ga){w.gtag('js',new Date());w.gtag('config',C.ga,{allow_google_signals:false,allow_ad_personalization_signals:false,debug_mode:dbg||undefined,
+  user_properties:{first_source:first.src,first_medium:first.med,first_campaign:first.camp||'(none)',display_mode:standalone?'standalone':'browser',app_version:B.version||''}});
+  load('https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(C.ga))}
+})();
+</script>
 <style>
   #loading .purr-inapp,#loading .purr-inapp *{text-align:left}#loading .purr-inapp{width:min(420px,100%)}#loading .purr-inapp h1{font-size:clamp(24px,7vw,32px);margin:8px 0 12px}#loading .purr-inapp .purr-inapp-btn{text-align:center}.purr-inapp-p{line-height:1.7;margin:0 0 12px}
   .purr-inapp-s{margin:0 0 16px;padding-left:1.4em;line-height:1.8}.purr-inapp-m{font-size:14px;margin:14px 0 6px}
