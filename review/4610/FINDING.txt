@@ -1,0 +1,7 @@
+46.10 test (cc5d88ec): outer-ring roads did not load at all (day and night).
+Night console: "[d03] 外圈道路讀取失敗 TypeError: Failed to fetch" at t=10.7 s.
+Cause: assets/d03_oroads-740432bf.bin in commit cc5d88ec is NOT gzip-compressed.
+  First bytes: 41 5a 4c 32 ("AZL2", the raw magic 843864641), size 3,099,060.
+  The previous file d03_oroads-b23a10a3.bin (46.09) starts 1f 8b 08 00 (gzip).
+  index.html still pipes the fetch through DecompressionStream("gzip"), so decoding fails.
+Verified on the git blob itself (git cat-file), so it is not the test server.
