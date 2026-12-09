@@ -1,0 +1,47 @@
+# 呼嚕小窩部署：push 到 main 就把這個 repo 發布到 GitHub Pages。
+# jamiace/purrcozy-uat → purrcozy-uat.ltrust.tw（UAT）
+# jamiace/purrcozy     → purrcozy.ltrust.tw（正式）
+# 兩個 repo 的內容完全一樣：UAT 測完，把同一個 commit 推到正式 repo（見 docs/改版步驟.md）。
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build site
+        run: |
+          case "${{ github.repository }}" in
+            jamiace/purrcozy-uat) DOMAIN=purrcozy-uat.ltrust.tw; ENV=uat ;;
+            jamiace/purrcozy)     DOMAIN=purrcozy.ltrust.tw;     ENV=prod ;;
+            *) echo "unknown repo ${{ github.repository }}"; exit 1 ;;
+          esac
+          mkdir ../site
+          rsync -a --exclude '.git*' --exclude node_modules --exclude docs --exclude godot --exclude tests \
+            --exclude tools --exclude vocab_audit.csv --exclude 'package*.json' \
+            --exclude firebase.json --exclude firestore.rules --exclude '*.cmd' --exclude README.md ./ ../site/
+          mkdir -p ../site/tools && cp tools/*.html ../site/tools/
+          echo "$DOMAIN" > ../site/CNAME
+          touch ../site/.nojekyll
+          printf '{"env":"%s","commit":"%s","deployed":"%s"}\n' "$ENV" "$GITHUB_SHA" "$(date -u +%FT%TZ)" > ../site/deploy-info.json
+          echo "### $ENV ($DOMAIN) ← ${GITHUB_SHA::8}  version $(jq -r .version version.json)  size $(du -sh ../site | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          mv ../site ./_site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: pages
+        uses: actions/deploy-pages@v4

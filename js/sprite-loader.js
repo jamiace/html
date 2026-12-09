@@ -1,0 +1,1 @@
+const SpriteFiles={async load(){return {loaded:Object.keys(PNGArt.meta.sprites).length}}};
