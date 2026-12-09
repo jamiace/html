@@ -1,0 +1,499 @@
+註：測試頁在暫存副本裡把 fl_01..29 每步等待改成 0.12 s，並記錄 [seqshot]；遊戲本體沒改。路徑同 shimen4 的 fl（y 330，30 點均分）。
+
+===== shimen5 5398def3 (46.23) hour=13：error 0，Shader Error 0，KTX2/d03_shimen 相關錯誤 0，warn 121 =====
+d03.shimen: 12.02 start d03.shimen / 13.29 end d03.shimen
+0.307 info [trace] 啟用：逐幀追蹤（?trace=1）
+1.572 info [perf] setWeather.syncIslands 1229 ms
+1.778 warn [stall] {"t":0,"gap":1450,"cpuPrev":1.7,"cpu":0.1,"long":1720,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"hidRetry","now":"","mode":"menu","wall":1.8,"segPrev":{},"seg":{}}
+2.071 warn [stall] {"t":0,"gap":92,"cpuPrev":0,"cpu":0.1,"long":79,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"menu","wall":2.1,"segPrev":{},"seg":{}}
+2.246 warn [trace] 幀 15 開始 t=2 到下一幀 176 ms：本幀 JS 0 ms，WebGL [shader 159]，最慢：getProgramInfoLog 75.8 | getProgramInfoLog 13.2 | getProgramInfoLog 11.5 | getProgramInfoLog 10.2 | getProgramParameter(3,8,TRANSMITTANCE_TEXTURE_WIDTH,256,TRAN) 8.7 | getProgramParameter(3,7,TRANSMITTANCE_TEXTURE_WIDTH,256,TRAN) 8.6，長任務：window 79
+2.256 warn [stall] {"t":0,"gap":171,"cpuPrev":0.1,"cpu":0.1,"long":165,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"menu","wall":2.3,"segPrev":{},"seg":{}}
+2.459 warn [stall] {"t":0,"gap":58,"cpuPrev":0.1,"cpu":0.1,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":-2.6,"prev":"","now":"","mode":"menu","wall":2.5,"segPrev":{},"seg":{}}
+2.653 warn [stall] {"t":0,"gap":75,"cpuPrev":0.1,"cpu":0.3,"long":64,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"menu","wall":2.7,"segPrev":{},"seg":{}}
+3.093 warn [trace] 幀 48 開始 t=2.63 到下一幀 394 ms：本幀 JS 0 ms，WebGL [shader 2]，最慢：
+3.094 warn [stall] {"t":0,"gap":388,"cpuPrev":0.1,"cpu":0.2,"long":0,"dGeo":0,"dTex":1,"dProg":146,"dHeapMB":22.4,"prev":"","now":"","mode":"menu","wall":3.1,"segPrev":{},"seg":{}}
+3.158 warn [stall] {"t":0,"gap":67,"cpuPrev":0.2,"cpu":0.2,"long":390,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0.2,"prev":"","now":"","mode":"menu","wall":3.2,"segPrev":{},"seg":{}}
+4.165 warn [trace] 幀 118 開始 t=3.37 到下一幀 720 ms：本幀 JS 0 ms，WebGL [buf 52 tex 224 draw 1 shader 265]，最慢：texSubImage2D(2048x2048) 54.2 | getProgramInfoLog 32.1 | texSubImage2D(1024x1024) 21.1 | texSubImage2D(1024x1024) 16.2 | texSubImage2D(1024x1024) 15.3 | getProgramInfoLog 14
+4.165 warn [stall] {"t":0,"gap":725,"cpuPrev":0.2,"cpu":0.1,"long":0,"dGeo":600,"dTex":107,"dProg":2,"dHeapMB":12.5,"prev":"","now":"","mode":"menu","wall":4.2,"segPrev":{},"seg":{}}
+4.355 info [perf] outer.despike 54 ms
+4.394 info [perf] airports.flatten.outer 38 ms
+4.423 warn [stall] {"t":0,"gap":125,"cpuPrev":0.1,"cpu":0.1,"long":120,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"menu","wall":4.5,"segPrev":{},"seg":{}}
+4.556 info [perf] outer.coast 89 ms
+4.562 warn [stall] {"t":0,"gap":96,"cpuPrev":0.1,"cpu":0.2,"long":94,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"menu","wall":4.6,"segPrev":{},"seg":{}}
+4.666 warn [stall] {"t":0,"gap":63,"cpuPrev":0.1,"cpu":0.1,"long":62,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"menu","wall":4.7,"segPrev":{},"seg":{}}
+5.735 info [trace mark] 5.66 end bg.buildingIndex
+5.735 info [perf] 建築索引背景建好 5781 ms
+5.735 info [perf] 測試：等背景建築索引 1553 ms（模擬玩家停在選單）
+6.293 info [perf] sim.setTerrainMap 105 ms
+6.415 info [perf] sim.warmContours 122 ms
+6.419 info [perf] sim.ctorBody 231 ms
+6.419 info [perf] launch.sim 232 ms
+6.426 info [trace mark] 6.35 start d03.islands
+6.513 warn [trace] 幀 376 開始 t=6.12 到下一幀 326 ms：本幀 JS 322 ms，WebGL []，最慢：launch.sim 231.6 | sim.ctorBody 231.4 | sim.warmContours 122.4 | sim.setTerrainMap 104.7 | reservoirs.flatten.body 29.6 | airports.flatten.body 21，長任務：window 323
+6.635 info [perf] island.patch 117 ms
+7.158 warn [stall] {"t":0,"gap":325,"cpuPrev":0.1,"cpu":644.6,"long":323,"dGeo":-15,"dTex":-7,"dProg":-9,"dHeapMB":238.9,"prev":"","now":"","mode":"playing","wall":7.2,"segPrev":{},"seg":{"view.stingray":0.5,"view":1.7,"world":580.3,"hud":58.4}}
+7.158 warn [trace] 幀 377 開始 t=6.44 到下一幀 645 ms：本幀 JS 645 ms，WebGL []，最慢：island.patch 117.4，長任務：window 323
+7.370 info [perf] island.patch 145 ms
+7.374 warn [stall] {"t":0,"gap":654,"cpuPrev":644.6,"cpu":153.2,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":73.2,"prev":"","now":"","mode":"playing","wall":7.4,"segPrev":{"view.stingray":0.5,"view":1.7,"world":580.3,"hud":58.4},"seg":{"world":145.2,"hud":2.9}}
+7.374 warn [trace] 幀 379 開始 t=7.15 到下一幀 153 ms：本幀 JS 153 ms，WebGL []，最慢：island.patch 144.7
+7.374 info [trace mark] 7.3 start sortie.waitD03
+7.641 warn [trace] 幀 380 開始 t=7.3 到下一幀 267 ms：本幀 JS 0 ms，WebGL []，最慢：，長任務：window 158
+7.772 info [perf] island.patch 127 ms
+7.775 warn [stall] {"t":0,"gap":217,"cpuPrev":153.2,"cpu":133.2,"long":809,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":139.1,"prev":"","now":"","mode":"playing","wall":7.8,"segPrev":{"world":145.2,"hud":2.9},"seg":{"world":127.6,"hud":0.7}}
+7.956 warn [trace] 幀 382 開始 t=7.7 到下一幀 182 ms：本幀 JS 0 ms，WebGL []，最慢：
+8.012 info [perf] island.patch 54 ms
+8.014 warn [stall] {"t":0,"gap":396,"cpuPrev":133.2,"cpu":57.3,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":122.2,"prev":"","now":"hidRetry","mode":"playing","wall":8.1,"segPrev":{"world":127.6,"hud":0.7},"seg":{"world":55.8,"hud":0.6}}
+8.195 info [perf] island.patch 62 ms
+8.199 warn [stall] {"t":0,"gap":237,"cpuPrev":57.3,"cpu":66.1,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":116.1,"prev":"hidRetry","now":"","mode":"playing","wall":8.2,"segPrev":{"world":55.8,"hud":0.6},"seg":{"world":64.4,"hud":0.7}}
+8.286 info [perf] island.patch 65 ms
+8.288 warn [stall] {"t":0,"gap":188,"cpuPrev":66.1,"cpu":67.7,"long":769,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":50.4,"prev":"","now":"","mode":"playing","wall":8.3,"segPrev":{"world":64.4,"hud":0.7},"seg":{"world":66.3}}
+8.431 info [perf] island.patch 126 ms
+8.435 warn [stall] {"t":0,"gap":87,"cpuPrev":67.7,"cpu":130.6,"long":68,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":-303,"prev":"","now":"","mode":"playing","wall":8.5,"segPrev":{"world":66.3},"seg":{"world":129.3}}
+8.505 info [perf] island.patch 43 ms
+8.507 warn [stall] {"t":0,"gap":146,"cpuPrev":130.6,"cpu":45.2,"long":131,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":89.7,"prev":"","now":"","mode":"playing","wall":8.6,"segPrev":{"world":129.3},"seg":{"world":43.7}}
+8.565 info [perf] island.patch 31 ms
+8.615 info [perf] island.patch 50 ms
+8.617 warn [stall] {"t":0,"gap":71,"cpuPrev":45.2,"cpu":83.6,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":16,"prev":"","now":"","mode":"playing","wall":8.7,"segPrev":{"world":43.7},"seg":{"world":82,"hud":0.5}}
+8.695 info [perf] island.patch 49 ms
+8.697 warn [stall] {"t":0,"gap":112,"cpuPrev":83.6,"cpu":51.7,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":28.9,"prev":"","now":"","mode":"playing","wall":8.7,"segPrev":{"world":82,"hud":0.5},"seg":{"world":50.2}}
+9.513 info [d03] 道路貼圖：4243／5893 個區塊、43 層，約 201 MB（整張上傳約 152 MB）
+9.514 warn [trace] 幀 396 開始 t=8.63 到下一幀 817 ms：本幀 JS 0 ms，WebGL [sync 11 tex 95]，最慢：texSubImage3D(0x0x1020) 85.4 | texSubImage2D(0x2267 23414KB) 9.3，長任務：window 52
+9.560 info [perf] island.patch 41 ms
+9.561 warn [stall] {"t":0,"gap":79,"cpuPrev":51.7,"cpu":47.9,"long":136,"dGeo":0,"dTex":2,"dProg":0,"dHeapMB":275.3,"prev":"","now":"","mode":"playing","wall":9.6,"segPrev":{"world":50.2},"seg":{"world":42.1}}
+9.604 info [perf] island.patch 40 ms
+9.605 warn [stall] {"t":0,"gap":867,"cpuPrev":47.9,"cpu":41.7,"long":813,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":55.8,"prev":"","now":"","mode":"playing","wall":9.7,"segPrev":{"world":42.1},"seg":{"world":40.6}}
+9.643 info [perf] island.patch 37 ms
+9.680 info [perf] island.patch 34 ms
+9.728 info [perf] island.patch 48 ms
+9.766 info [perf] island.patch 36 ms
+9.768 warn [stall] {"t":0,"gap":83,"cpuPrev":83.7,"cpu":37.7,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"playing","wall":9.8,"segPrev":{"world":82.2,"hud":0.5},"seg":{"world":36.3,"hud":0.6}}
+9.809 info [perf] island.patch 40 ms
+9.850 info [perf] island.patch 39 ms
+9.893 info [perf] island.patch 41 ms
+9.937 info [perf] island.patch 41 ms
+9.981 info [perf] island.patch 38 ms
+10.023 info [perf] island.patch 39 ms
+10.066 info [perf] island.patch 41 ms
+10.107 info [perf] island.patch 38 ms
+10.148 info [perf] island.patch 39 ms
+10.189 info [perf] island.patch 38 ms
+10.235 info [perf] island.patch 43 ms
+10.293 info [perf] island.patch 55 ms
+10.335 info [perf] island.patch 41 ms
+10.337 warn [stall] {"t":0,"gap":54,"cpuPrev":56.3,"cpu":42.3,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"playing","wall":10.4,"segPrev":{"world":55.4},"seg":{"world":41.3}}
+10.377 info [perf] island.patch 39 ms
+10.465 info [perf] island.patch 40 ms
+10.523 info [perf] island.patch 38 ms
+10.524 warn [stall] {"t":0,"gap":88,"cpuPrev":44.8,"cpu":39.8,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":132.3,"prev":"","now":"","mode":"playing","wall":10.6,"segPrev":{"world":40.8},"seg":{"world":38.7}}
+10.568 info [perf] island.patch 43 ms
+10.570 warn [stall] {"t":0,"gap":58,"cpuPrev":39.8,"cpu":44.8,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"playing","wall":10.6,"segPrev":{"world":38.7},"seg":{"world":43.7}}
+10.610 info [perf] island.patch 39 ms
+10.649 info [perf] island.patch 37 ms
+10.694 info [perf] island.patch 43 ms
+10.734 info [perf] island.patch 39 ms
+10.777 info [perf] island.patch 41 ms
+10.817 info [perf] island.patch 38 ms
+10.858 info [perf] island.patch 39 ms
+10.902 info [perf] island.patch 39 ms
+10.943 info [perf] island.patch 39 ms
+10.982 info [perf] island.patch 37 ms
+11.026 info [perf] island.patch 41 ms
+11.068 info [perf] island.patch 39 ms
+11.109 info [perf] island.patch 39 ms
+11.150 info [perf] island.patch 39 ms
+11.190 info [perf] island.patch 38 ms
+11.237 info [perf] island.patch 44 ms
+11.942 info [perf] island.patch 703 ms
+12.050 info [trace mark] 11.98 start d03.outer
+12.050 info [trace mark] 11.98 start d03.bodyStreets
+12.050 info [trace mark] 11.98 start d03.sports
+12.050 info [perf] island.finish 94 ms
+12.050 info [trace mark] 11.98 end d03.islands
+12.079 info [trace mark] 12.01 end d03.outer
+12.093 info [trace mark] 12.02 start d03.shimen
+12.307 info [d03] 外圈港口 {"bw":134,"piers":139,"cranes":25,"containers":24395}
+12.308 warn [trace] 幀 440 開始 t=11.17 到下一幀 1070 ms：本幀 JS 841 ms，WebGL []，最慢：island.patch 703.1 | island.finish 93.7 | airports.build 25.1 | GC?(heap 2267→2101MB) 0
+12.326 warn [stall] {"t":0,"gap":1071,"cpuPrev":840.4,"cpu":12.8,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":76.7,"prev":"","now":"","mode":"playing","wall":12.4,"segPrev":{"world":839.5},"seg":{"world":7.6}}
+12.474 warn [stall] {"t":0,"gap":54,"cpuPrev":1.4,"cpu":1.5,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":46.5,"prev":"","now":"","mode":"playing","wall":12.5,"segPrev":{},"seg":{"world":0.5}}
+12.475 info [trace mark] 12.4 start d03.sat
+12.569 warn [stall] {"t":0,"gap":96,"cpuPrev":1.5,"cpu":5,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":21.8,"prev":"","now":"","mode":"playing","wall":12.6,"segPrev":{"world":0.5},"seg":{"world":3.9}}
+12.626 warn [stall] {"t":0,"gap":96,"cpuPrev":5,"cpu":2.6,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":18.5,"prev":"","now":"","mode":"playing","wall":12.7,"segPrev":{"world":3.9},"seg":{"world":1.3}}
+12.691 warn [stall] {"t":0,"gap":54,"cpuPrev":2.6,"cpu":1.9,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":28.6,"prev":"","now":"","mode":"playing","wall":12.7,"segPrev":{"world":1.3},"seg":{"world":0.7}}
+12.742 info [trace mark] 12.67 end d03.sports
+12.750 warn [stall] {"t":0,"gap":67,"cpuPrev":1.9,"cpu":6.6,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":17,"prev":"","now":"","mode":"playing","wall":12.8,"segPrev":{"world":0.7},"seg":{"world":0.7}}
+12.784 warn [stall] {"t":0,"gap":58,"cpuPrev":6.6,"cpu":1.7,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"playing","wall":12.8,"segPrev":{"world":0.7},"seg":{"world":0.7}}
+13.295 info [trace mark] 13.22 end d03.bodyStreets
+13.365 info [trace mark] 13.29 end d03.shimen
+13.615 info [trace mark] 13.54 end d03.sat
+13.616 info [trace mark] 13.54 end sortie.waitD03
+13.619 info [trace mark] 13.55 start sortie.warmScene+volCompile
+13.969 warn [trace] 幀 595 開始 t=13.54 到下一幀 353 ms：本幀 JS 0 ms，WebGL [shader 3]，最慢：，長任務：window 348
+13.978 warn [stall] {"t":0,"gap":350,"cpuPrev":1.6,"cpu":9.2,"long":348,"dGeo":0,"dTex":1,"dProg":219,"dHeapMB":39.7,"prev":"","now":"","mode":"playing","wall":14,"segPrev":{"world":0.5},"seg":{"world":0.9,"hud":0.5}}
+17.546 warn THREE.Texture: Unable to serialize Texture.
+17.546 warn THREE.Texture: Unable to serialize Texture.
+17.546 warn THREE.Texture: Unable to serialize Texture.
+17.546 warn THREE.Texture: Unable to serialize Texture.
+17.546 warn THREE.Texture: Unable to serialize Texture.
+17.546 warn THREE.Texture: Unable to serialize Texture.
+17.546 warn THREE.Texture: Unable to serialize Texture.
+17.546 warn THREE.Texture: Unable to serialize Texture.
+17.546 warn THREE.Texture: Unable to serialize Texture.
+17.546 warn THREE.Texture: Unable to serialize Texture.
+17.546 warn THREE.Texture: Unable to serialize Texture.
+17.546 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+17.547 warn THREE.Texture: Unable to serialize Texture.
+18.139 warn THREE.WebGLProgram: Program Info Log: (504,12-106): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value
+(504,12-106): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value
+(504,12-106): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value
+(504,12-106): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value
+(504,12-106): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value
+(504,12-106): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value
+(504,12-106): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value
+19.224 info [trace mark] 19.15 end sortie.warmScene+volCompile
+19.224 warn [trace] 幀 1362 開始 t=17.25 到下一幀 1904 ms：本幀 JS 2 ms，WebGL [shader 353 buf 212 draw 2 tex 1190]，最慢：texSubImage2D(6480x6480) 416.6 | texSubImage2D(4608x4608) 169.6 | compressedTexSubImage3D 102.9 | compressedTexSubImage3D 71.1 | compressedTexSubImage3D 48.4 | getProgramInfoLog 47
+19.234 warn [stall] {"t":0,"gap":1904,"cpuPrev":1.8,"cpu":9.2,"long":1901,"dGeo":473,"dTex":155,"dProg":0,"dHeapMB":21.4,"prev":"","now":"","mode":"playing","wall":19.3,"segPrev":{},"seg":{"world":0.5,"hud":0.5}}
+19.235 info [trace mark] 19.16 start sortie.fxWarm
+19.615 warn [trace] 幀 1366 開始 t=19.17 到下一幀 374 ms：本幀 JS 374 ms，WebGL [tex 6 draw 1 shader 283]，最慢：getProgramInfoLog 56.4 | getProgramInfoLog 53.4 | getProgramInfoLog 17.7 | getProgramInfoLog 12.3，長任務：window 1901
+23.321 warn [stall] {"t":0,"gap":375,"cpuPrev":373.9,"cpu":3704.4,"long":0,"dGeo":3,"dTex":8,"dProg":5,"dHeapMB":26.9,"prev":"","now":"","mode":"playing","wall":23.4,"segPrev":{"render":368.4,"hud":0.6},"seg":{"view":0.5,"world":0.7,"render":3638.6}}
+23.321 warn [trace] 幀 1368 開始 t=19.54 到下一幀 3705 ms：本幀 JS 3705 ms，WebGL [shader 3669]，最慢：getProgramInfoLog 3589.7 | getProgramInfoLog 16.5 | getProgramInfoLog 14.6 | getProgramInfoLog 10.8 | getShaderInfoLog 8.5 | getProgramParameter(174,180,highp,srgb,false,,false,false,fa) 8.2
+23.357 warn [stall] {"t":0,"gap":3704,"cpuPrev":3704.4,"cpu":34.8,"long":4080,"dGeo":0,"dTex":0,"dProg":1,"dHeapMB":0,"prev":"","now":"hidRetry","mode":"playing","wall":23.4,"segPrev":{"view":0.5,"world":0.7,"render":3638.6},"seg":{"render":8.4,"hud":0.5}}
+23.358 info [trace summary 20s] 幀數 1369；開場 30 s 內 WebGL 總耗時：tex 1581 ms，draw 5 ms，buf 265 ms，shader 4916 ms，state 1 ms，sync 11 ms
+23.358 info [trace summary 20s] 幀 1368 t=19.54 到下一幀 3705 JS 3705 WebGL shader 3669；getProgramInfoLog 3589.7 | getProgramInfoLog 16.5 | getProgramInfoLog 14.6 | getProgramInfoLog 10.8 | getShaderInfoLog 8.5
+23.358 info [trace summary 20s] 幀 1362 t=17.25 到下一幀 1904 JS 2 WebGL shader 353 buf 212 draw 2 tex 1190；texSubImage2D(6480x6480) 416.6 | texSubImage2D(4608x4608) 169.6 | compressedTexSubImage3D 102.9 | compressedTexSubImage3D 71.1 | compressedTexSubImage3D 48.4
+23.358 info [trace summary 20s] 幀 440 t=11.17 到下一幀 1070 JS 841 WebGL ；island.patch 703.1 | island.finish 93.7 | airports.build 25.1 | GC?(heap 2267→2101MB) 0
+23.358 info [trace summary 20s] 幀 396 t=8.63 到下一幀 817 JS 0 WebGL sync 11 tex 95；texSubImage3D(0x0x1020) 85.4 | texSubImage2D(0x2267 23414KB) 9.3
+23.358 info [trace summary 20s] 幀 118 t=3.37 到下一幀 720 JS 0 WebGL buf 52 tex 224 draw 1 shader 265；texSubImage2D(2048x2048) 54.2 | getProgramInfoLog 32.1 | texSubImage2D(1024x1024) 21.1 | texSubImage2D(1024x1024) 16.2 | texSubImage2D(1024x1024) 15.3
+23.358 info [trace summary 20s] 幀 377 t=6.44 到下一幀 645 JS 645 WebGL ；island.patch 117.4
+23.358 info [trace summary 20s] 幀 48 t=2.63 到下一幀 394 JS 0 WebGL shader 2；
+23.358 info [trace summary 20s] 幀 1366 t=19.17 到下一幀 374 JS 374 WebGL tex 6 draw 1 shader 283；getProgramInfoLog 56.4 | getProgramInfoLog 53.4 | getProgramInfoLog 17.7 | getProgramInfoLog 12.3
+23.358 info [trace summary 20s] 幀 595 t=13.54 到下一幀 353 JS 0 WebGL shader 3；
+23.358 info [trace summary 20s] 幀 376 t=6.12 到下一幀 326 JS 322 WebGL ；launch.sim 231.6 | sim.ctorBody 231.4 | sim.warmContours 122.4 | sim.setTerrainMap 104.7 | reservoirs.flatten.body 29.6
+23.358 info [trace summary 20s] 幀 380 t=7.3 到下一幀 267 JS 0 WebGL ；
+23.358 info [trace summary 20s] 幀 382 t=7.7 到下一幀 182 JS 0 WebGL ；
+23.358 info [trace summary 20s] 步驟：5.66 end bg.buildingIndex；6.35 start d03.islands；7.3 start sortie.waitD03；11.98 start d03.outer；11.98 start d03.bodyStreets；11.98 start d03.sports；11.98 end d03.islands；12.01 end d03.outer；12.02 start d03.shimen；12.4 start d03.sat；12.67 end d03.sports；13.22 end d03.bodyStreets；13.29 end d03.shimen；13.54 end d03.sat；13.54 end sortie.waitD03；13.55 start sortie.warmScene+volCompile；19.15 end sortie.warmScene+volCompile；19.16 start sortie.fxWarm
+23.372 info [trace mark] 23.3 end sortie.fxWarm
+23.394 info [d03] 釋放只給著色器用的地形資料 194 MB
+23.688 warn [trace] 幀 1372 開始 t=23.3 到下一幀 316 ms：本幀 JS 0 ms，WebGL [tex 120]，最慢：texSubImage2D(0x201 79KB) 103.4 | GC?(heap 2577→1503MB) 0
+23.702 warn [stall] {"t":0.05,"gap":333,"cpuPrev":13.6,"cpu":13.6,"long":0,"dGeo":0,"dTex":35,"dProg":0,"dHeapMB":-1074.7,"prev":"","now":"ev music | music 1 | music.start 04 rs4","mode":"playing","wall":23.7,"segPrev":{"render":8.3},"seg":{"sim.story":0.5,"sim.flight":1.4,"sim":4.3,"render":6.7,"hud":0.6}}
+30.704 log [seqshot] weirnear 30749
+37.746 log [seqshot] weir 37792
+44.784 log [seqshot] fl_00 44830
+44.939 log [seqshot] fl_01 44985
+45.091 log [seqshot] fl_02 45137
+45.244 log [seqshot] fl_03 45290
+45.398 log [seqshot] fl_04 45444
+45.551 log [seqshot] fl_05 45597
+45.706 log [seqshot] fl_06 45751
+45.860 log [seqshot] fl_07 45906
+46.012 log [seqshot] fl_08 46058
+46.164 log [seqshot] fl_09 46210
+46.315 log [seqshot] fl_10 46361
+46.468 log [seqshot] fl_11 46513
+46.620 log [seqshot] fl_12 46666
+46.770 log [seqshot] fl_13 46816
+46.919 log [seqshot] fl_14 46965
+47.072 log [seqshot] fl_15 47118
+47.226 log [seqshot] fl_16 47272
+47.380 log [seqshot] fl_17 47426
+47.534 log [seqshot] fl_18 47580
+47.687 log [seqshot] fl_19 47733
+47.837 log [seqshot] fl_20 47883
+47.989 log [seqshot] fl_21 48035
+48.143 log [seqshot] fl_22 48189
+48.297 log [seqshot] fl_23 48343
+48.451 log [seqshot] fl_24 48497
+48.607 log [seqshot] fl_25 48653
+48.758 log [seqshot] fl_26 48804
+48.910 log [seqshot] fl_27 48956
+49.061 log [seqshot] fl_28 49107
+49.214 log [seqshot] fl_29 49260
+49.857 note window.close() called by harness (deferred)
+
+===== shimen5 5398def3 (46.23) hour=21：error 0，Shader Error 0，KTX2/d03_shimen 相關錯誤 0，warn 130 =====
+d03.shimen: 12.78 start d03.shimen / 14.12 end d03.shimen
+0.310 info [trace] 啟用：逐幀追蹤（?trace=1）
+1.744 info [perf] setWeather.syncIslands 1395 ms
+1.957 warn [stall] {"t":0,"gap":1633,"cpuPrev":2.2,"cpu":0.1,"long":1898,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"hidRetry","now":"","mode":"menu","wall":2,"segPrev":{},"seg":{}}
+2.149 warn [stall] {"t":0,"gap":50,"cpuPrev":0.1,"cpu":0.1,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"menu","wall":2.2,"segPrev":{},"seg":{}}
+2.380 warn [trace] 幀 13 開始 t=2.13 到下一幀 173 ms：本幀 JS 0 ms，WebGL [shader 163]，最慢：getShaderInfoLog 107.9 | getProgramInfoLog 12.4 | getProgramInfoLog 10.4 | getProgramInfoLog 8.2
+2.401 warn [stall] {"t":0,"gap":175,"cpuPrev":0.1,"cpu":0.1,"long":169,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"menu","wall":2.4,"segPrev":{},"seg":{}}
+2.529 warn [stall] {"t":0,"gap":113,"cpuPrev":0,"cpu":0.1,"long":0,"dGeo":0,"dTex":-4,"dProg":0,"dHeapMB":24.4,"prev":"","now":"","mode":"menu","wall":2.6,"segPrev":{},"seg":{}}
+2.599 warn [stall] {"t":0,"gap":71,"cpuPrev":0.1,"cpu":0.1,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":13.7,"prev":"","now":"","mode":"menu","wall":2.6,"segPrev":{},"seg":{}}
+2.680 warn [stall] {"t":0,"gap":54,"cpuPrev":0.1,"cpu":0.2,"long":0,"dGeo":0,"dTex":2,"dProg":0,"dHeapMB":48.9,"prev":"","now":"","mode":"menu","wall":2.7,"segPrev":{},"seg":{}}
+2.844 warn [stall] {"t":0,"gap":100,"cpuPrev":0.1,"cpu":0.3,"long":66,"dGeo":0,"dTex":7,"dProg":0,"dHeapMB":-133.8,"prev":"","now":"","mode":"menu","wall":2.9,"segPrev":{},"seg":{}}
+3.381 warn [trace] 幀 42 開始 t=2.8 到下一幀 503 ms：本幀 JS 0 ms，WebGL [shader 2]，最慢：，長任務：window 66
+3.382 warn [stall] {"t":0,"gap":500,"cpuPrev":0.1,"cpu":0.2,"long":0,"dGeo":0,"dTex":1,"dProg":146,"dHeapMB":55.1,"prev":"","now":"","mode":"menu","wall":3.4,"segPrev":{},"seg":{}}
+4.498 warn [trace] 幀 135 開始 t=3.7 到下一幀 727 ms：本幀 JS 0 ms，WebGL [buf 51 tex 227 draw 1 shader 253]，最慢：texSubImage2D(2048x2048) 59.7 | getProgramInfoLog 32.8 | texSubImage2D(1024x1024) 25.6 | texSubImage2D(1024x1024) 16.4 | texSubImage2D(1024x1024) 15.9 | getProgramInfoLog 11.1
+4.498 warn [stall] {"t":0,"gap":738,"cpuPrev":0.1,"cpu":0.1,"long":0,"dGeo":600,"dTex":107,"dProg":2,"dHeapMB":13.8,"prev":"","now":"","mode":"menu","wall":4.5,"segPrev":{},"seg":{}}
+4.680 info [perf] outer.despike 52 ms
+4.721 info [perf] airports.flatten.outer 41 ms
+4.753 info [perf] reservoirs.flatten.outer 31 ms
+4.755 warn [stall] {"t":0,"gap":129,"cpuPrev":0.2,"cpu":0.2,"long":125,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"menu","wall":4.8,"segPrev":{},"seg":{}}
+4.889 info [perf] outer.coast 92 ms
+4.895 warn [stall] {"t":0,"gap":96,"cpuPrev":0.1,"cpu":0.1,"long":96,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"menu","wall":4.9,"segPrev":{},"seg":{}}
+4.992 warn [stall] {"t":0,"gap":54,"cpuPrev":0.2,"cpu":0.1,"long":54,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"hidRetry","now":"","mode":"menu","wall":5,"segPrev":{},"seg":{}}
+6.080 info [trace mark] 6.01 end bg.buildingIndex
+6.080 info [perf] 建築索引背景建好 6118 ms
+6.080 info [perf] 測試：等背景建築索引 1569 ms（模擬玩家停在選單）
+6.646 info [perf] sim.setTerrainMap 111 ms
+6.770 info [perf] sim.warmContours 124 ms
+6.774 info [perf] sim.ctorBody 240 ms
+6.774 info [perf] launch.sim 240 ms
+6.781 info [trace mark] 6.71 start d03.islands
+6.878 warn [trace] 幀 393 開始 t=6.46 到下一幀 344 ms：本幀 JS 340 ms，WebGL []，最慢：launch.sim 240 | sim.ctorBody 239.6 | sim.warmContours 124.3 | sim.setTerrainMap 111.3 | reservoirs.flatten.body 25.4 | airports.flatten.body 25
+7.003 info [perf] island.patch 121 ms
+7.563 warn [stall] {"t":0,"gap":346,"cpuPrev":0.1,"cpu":685.2,"long":0,"dGeo":-15,"dTex":-7,"dProg":-9,"dHeapMB":134,"prev":"","now":"","mode":"playing","wall":7.6,"segPrev":{},"seg":{"view.stingray":0.5,"view":1.8,"world":618.9,"hud":59.9}}
+7.563 warn [trace] 幀 394 開始 t=6.8 到下一幀 686 ms：本幀 JS 685 ms，WebGL []，最慢：island.patch 120.9
+7.828 info [perf] island.patch 193 ms
+7.833 warn [stall] {"t":0,"gap":696,"cpuPrev":685.2,"cpu":205,"long":1031,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":58.2,"prev":"","now":"","mode":"playing","wall":7.9,"segPrev":{"view.stingray":0.5,"view":1.8,"world":618.9,"hud":59.9},"seg":{"world":194.3,"hud":3.2}}
+7.833 warn [trace] 幀 396 開始 t=7.55 到下一幀 205 ms：本幀 JS 205 ms，WebGL []，最慢：island.patch 193.3
+7.833 info [trace mark] 7.76 start sortie.waitD03
+8.089 warn [trace] 幀 397 開始 t=7.76 到下一幀 256 ms：本幀 JS 0 ms，WebGL []，最慢：
+8.162 info [perf] island.patch 68 ms
+8.164 warn [stall] {"t":0,"gap":271,"cpuPrev":205,"cpu":74.3,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":110.3,"prev":"","now":"hidRetry","mode":"playing","wall":8.2,"segPrev":{"world":194.3,"hud":3.2},"seg":{"world":68.3,"hud":0.6}}
+8.350 warn [trace] 幀 399 開始 t=8.09 到下一幀 186 ms：本幀 JS 0 ms，WebGL []，最慢：
+8.395 info [perf] island.patch 44 ms
+8.397 warn [stall] {"t":0,"gap":325,"cpuPrev":74.3,"cpu":47,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":91.6,"prev":"hidRetry","now":"","mode":"playing","wall":8.4,"segPrev":{"world":68.3,"hud":0.6},"seg":{"world":45.3,"hud":0.5}}
+8.667 info [perf] island.patch 127 ms
+8.670 warn [stall] {"t":0,"gap":233,"cpuPrev":47,"cpu":130.5,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":185.3,"prev":"","now":"","mode":"playing","wall":8.7,"segPrev":{"world":45.3,"hud":0.5},"seg":{"world":128.6,"hud":0.8}}
+8.782 info [perf] island.patch 96 ms
+8.785 warn [stall] {"t":0,"gap":275,"cpuPrev":130.5,"cpu":98.6,"long":933,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":64.5,"prev":"","now":"","mode":"playing","wall":8.8,"segPrev":{"world":128.6,"hud":0.8},"seg":{"world":97.2}}
+8.846 info [perf] island.patch 43 ms
+8.849 warn [stall] {"t":0,"gap":113,"cpuPrev":98.6,"cpu":46,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":32.3,"prev":"","now":"","mode":"playing","wall":8.9,"segPrev":{"world":97.2},"seg":{"world":44.7,"hud":0.5}}
+8.905 info [perf] island.patch 34 ms
+8.946 info [perf] island.patch 41 ms
+8.948 warn [stall] {"t":0,"gap":62,"cpuPrev":46,"cpu":77.6,"long":99,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":13.8,"prev":"","now":"","mode":"playing","wall":9,"segPrev":{"world":44.7,"hud":0.5},"seg":{"world":76.1,"hud":0.5}}
+9.025 info [perf] island.patch 53 ms
+9.027 warn [stall] {"t":0,"gap":100,"cpuPrev":77.6,"cpu":55.6,"long":78,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":82.9,"prev":"","now":"","mode":"playing","wall":9.1,"segPrev":{"world":76.1,"hud":0.5},"seg":{"world":53.9,"hud":0.5}}
+9.101 info [perf] island.patch 45 ms
+9.103 warn [stall] {"t":0,"gap":79,"cpuPrev":55.6,"cpu":46.7,"long":56,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":23.8,"prev":"","now":"","mode":"playing","wall":9.1,"segPrev":{"world":53.9,"hud":0.5},"seg":{"world":45.4}}
+10.077 info [d03] 道路貼圖：4243／5893 個區塊、43 層，約 201 MB（整張上傳約 152 MB）
+10.077 warn [trace] 幀 413 開始 t=9.03 到下一幀 974 ms：本幀 JS 0 ms，WebGL [sync 17 tex 187]，最慢：texSubImage3D(0x0x1020) 179 | getError 10.4 | GC?(heap 1489→1455MB) 0
+10.119 info [perf] island.patch 42 ms
+10.121 warn [stall] {"t":0,"gap":75,"cpuPrev":46.7,"cpu":43.7,"long":0,"dGeo":0,"dTex":2,"dProg":0,"dHeapMB":-33.8,"prev":"","now":"","mode":"playing","wall":10.2,"segPrev":{"world":45.4},"seg":{"world":42.5}}
+10.185 info [perf] island.patch 48 ms
+10.187 warn [stall] {"t":0,"gap":1021,"cpuPrev":43.7,"cpu":53.8,"long":973,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":43.7,"prev":"","now":"","mode":"playing","wall":10.2,"segPrev":{"world":42.5},"seg":{"world":48.5}}
+10.229 info [perf] island.patch 41 ms
+10.231 warn [stall] {"t":0,"gap":63,"cpuPrev":53.8,"cpu":43.1,"long":54,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"playing","wall":10.3,"segPrev":{"world":48.5},"seg":{"world":41.9}}
+10.262 info [perf] island.patch 30 ms
+10.297 info [perf] island.patch 35 ms
+10.342 info [perf] island.patch 44 ms
+10.344 warn [stall] {"t":0,"gap":67,"cpuPrev":66.7,"cpu":45.2,"long":67,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"playing","wall":10.4,"segPrev":{"world":65.5},"seg":{"world":44.1}}
+10.386 info [perf] island.patch 41 ms
+10.462 info [perf] island.patch 73 ms
+10.532 info [perf] island.patch 67 ms
+10.533 warn [stall] {"t":0,"gap":75,"cpuPrev":75.2,"cpu":68.9,"long":75,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":20.7,"prev":"","now":"","mode":"playing","wall":10.6,"segPrev":{"world":73.9},"seg":{"world":67.9}}
+10.583 info [perf] island.patch 45 ms
+10.585 warn [stall] {"t":0,"gap":71,"cpuPrev":68.9,"cpu":51.3,"long":69,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":22.2,"prev":"","now":"","mode":"playing","wall":10.6,"segPrev":{"world":67.9},"seg":{"world":45.9,"hud":0.5}}
+10.632 info [perf] island.patch 46 ms
+10.633 warn [stall] {"t":0,"gap":50,"cpuPrev":51.3,"cpu":47.4,"long":52,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"playing","wall":10.7,"segPrev":{"world":45.9,"hud":0.5},"seg":{"world":46.4}}
+10.679 info [perf] island.patch 45 ms
+10.681 warn [stall] {"t":0,"gap":50,"cpuPrev":47.4,"cpu":46.6,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":25.6,"prev":"","now":"","mode":"playing","wall":10.7,"segPrev":{"world":46.4},"seg":{"world":45.2}}
+10.726 info [perf] island.patch 44 ms
+10.771 info [perf] island.patch 43 ms
+10.816 info [perf] island.patch 44 ms
+10.863 info [perf] island.patch 45 ms
+10.911 info [perf] island.patch 46 ms
+10.970 info [perf] island.patch 57 ms
+11.044 info [perf] island.patch 69 ms
+11.046 warn [stall] {"t":0,"gap":58,"cpuPrev":58.6,"cpu":73.7,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":-15.2,"prev":"","now":"","mode":"playing","wall":11.1,"segPrev":{"world":57.5},"seg":{"world":69}}
+11.140 info [perf] island.patch 50 ms
+11.141 warn [stall] {"t":0,"gap":75,"cpuPrev":73.7,"cpu":52.2,"long":133,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":216.9,"prev":"","now":"","mode":"playing","wall":11.2,"segPrev":{"world":69},"seg":{"world":51}}
+11.202 info [perf] island.patch 43 ms
+11.203 warn [stall] {"t":0,"gap":96,"cpuPrev":52.2,"cpu":45,"long":52,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":133.5,"prev":"","now":"hidRetry","mode":"playing","wall":11.2,"segPrev":{"world":51},"seg":{"world":43.4,"hud":0.7}}
+11.246 info [perf] island.patch 42 ms
+11.248 warn [stall] {"t":0,"gap":63,"cpuPrev":45,"cpu":43.2,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"hidRetry","now":"","mode":"playing","wall":11.3,"segPrev":{"world":43.4,"hud":0.7},"seg":{"world":42.4}}
+11.291 info [perf] island.patch 42 ms
+11.337 info [perf] island.patch 43 ms
+11.383 info [perf] island.patch 44 ms
+11.433 info [perf] island.patch 45 ms
+11.479 info [perf] island.patch 43 ms
+11.529 info [perf] island.patch 48 ms
+11.573 info [perf] island.patch 43 ms
+11.574 warn [stall] {"t":0,"gap":50,"cpuPrev":49.3,"cpu":43.9,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"playing","wall":11.6,"segPrev":{"world":48.1},"seg":{"world":43.1}}
+11.617 info [perf] island.patch 42 ms
+11.664 info [perf] island.patch 45 ms
+11.709 info [perf] island.patch 43 ms
+11.753 info [perf] island.patch 42 ms
+11.799 info [perf] island.patch 44 ms
+11.846 info [perf] island.patch 41 ms
+11.890 info [perf] island.patch 43 ms
+11.936 info [perf] island.patch 43 ms
+11.981 info [perf] island.patch 43 ms
+12.024 info [perf] island.patch 42 ms
+12.705 info [perf] island.patch 679 ms
+12.811 info [trace mark] 12.74 start d03.outer
+12.811 info [trace mark] 12.74 start d03.bodyStreets
+12.811 info [trace mark] 12.74 start d03.sports
+12.812 info [perf] island.finish 107 ms
+12.812 info [trace mark] 12.74 end d03.islands
+12.843 info [trace mark] 12.77 end d03.outer
+12.854 info [trace mark] 12.78 start d03.shimen
+13.077 info [d03] 外圈港口 {"bw":134,"piers":139,"cranes":25,"containers":24395}
+13.077 warn [trace] 幀 458 開始 t=11.95 到下一幀 1052 ms：本幀 JS 817 ms，WebGL []，最慢：island.patch 678.9 | island.finish 106.7 | airports.build 26.6 | city.prebuild 2.4
+13.095 warn [stall] {"t":0,"gap":1050,"cpuPrev":817.2,"cpu":13.4,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":74.2,"prev":"","now":"","mode":"playing","wall":13.1,"segPrev":{"world":815.9},"seg":{"world":8.5}}
+13.273 info [trace mark] 13.2 start d03.sat
+13.378 warn [stall] {"t":0,"gap":117,"cpuPrev":1.4,"cpu":5,"long":130,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":50.9,"prev":"","now":"","mode":"playing","wall":13.4,"segPrev":{"world":0.5},"seg":{"world":3.8}}
+13.454 warn [stall] {"t":0,"gap":125,"cpuPrev":5,"cpu":3.3,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":16.8,"prev":"","now":"","mode":"playing","wall":13.5,"segPrev":{"world":3.8},"seg":{"world":2.1}}
+13.526 warn [stall] {"t":0,"gap":75,"cpuPrev":3.3,"cpu":5.3,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":30.3,"prev":"","now":"","mode":"playing","wall":13.6,"segPrev":{"world":2.1},"seg":{"world":0.6}}
+13.577 info [trace mark] 13.5 end d03.sports
+13.581 warn [stall] {"t":0,"gap":75,"cpuPrev":5.3,"cpu":2.2,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":18.7,"prev":"","now":"","mode":"playing","wall":13.6,"segPrev":{"world":0.6},"seg":{"world":0.9}}
+13.609 warn [stall] {"t":0,"gap":54,"cpuPrev":2.2,"cpu":1.9,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"playing","wall":13.6,"segPrev":{"world":0.9},"seg":{"world":0.6,"hud":0.5}}
+14.104 info [trace mark] 14.03 end d03.bodyStreets
+14.190 info [trace mark] 14.12 end d03.shimen
+14.451 info [trace mark] 14.38 end d03.sat
+14.456 info [trace mark] 14.38 end sortie.waitD03
+14.458 info [trace mark] 14.38 start sortie.warmScene+volCompile
+14.808 warn [trace] 幀 622 開始 t=14.38 到下一幀 351 ms：本幀 JS 0 ms，WebGL [shader 2]，最慢：
+14.816 warn [stall] {"t":0,"gap":350,"cpuPrev":1.8,"cpu":7.9,"long":0,"dGeo":0,"dTex":1,"dProg":219,"dHeapMB":32.4,"prev":"","now":"","mode":"playing","wall":14.9,"segPrev":{"world":0.8},"seg":{"world":1.1,"hud":0.5}}
+15.303 warn [trace] 幀 669 開始 t=14.98 到下一幀 251 ms：本幀 JS 239 ms，WebGL []，最慢：
+15.328 warn [stall] {"t":0,"gap":242,"cpuPrev":239.2,"cpu":24.9,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":0,"prev":"","now":"","mode":"playing","wall":15.4,"segPrev":{"input":3.8,"view.aircraft":4.4,"view":4.5,"world":11.1,"hud":0.8},"seg":{"world":1.8,"hud":2.9}}
+15.454 warn [stall] {"t":0,"gap":71,"cpuPrev":6.4,"cpu":5.8,"long":0,"dGeo":0,"dTex":0,"dProg":0,"dHeapMB":-38.2,"prev":"","now":"","mode":"playing","wall":15.5,"segPrev":{"radio":0.7,"world":1.7,"hud":0.7},"seg":{"camera":1.9,"world":1.7,"hud":0.6}}
+17.085 warn THREE.Texture: Unable to serialize Texture.
+17.085 warn THREE.Texture: Unable to serialize Texture.
+17.085 warn THREE.Texture: Unable to serialize Texture.
+17.085 warn THREE.Texture: Unable to serialize Texture.
+17.085 warn THREE.Texture: Unable to serialize Texture.
+17.085 warn THREE.Texture: Unable to serialize Texture.
+17.085 warn THREE.Texture: Unable to serialize Texture.
+17.085 warn THREE.Texture: Unable to serialize Texture.
+17.085 warn THREE.Texture: Unable to serialize Texture.
+17.085 warn THREE.Texture: Unable to serialize Texture.
+17.085 warn THREE.Texture: Unable to serialize Texture.
+17.085 warn THREE.Texture: Unable to serialize Texture.
+17.085 warn THREE.Texture: Unable to serialize Texture.
+17.085 warn THREE.Texture: Unable to serialize Texture.
+17.085 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+17.086 warn THREE.Texture: Unable to serialize Texture.
+18.797 warn [trace] 幀 942 開始 t=16.72 到下一幀 2000 ms：本幀 JS 0 ms，WebGL [shader 383 buf 261 tex 1200]，最慢：texSubImage2D(6480x6480) 393.3 | texSubImage2D(4608x4608) 160.3 | compressedTexSubImage3D 104.7 | compressedTexSubImage3D 68.1 | compressedTexSubImage3D 56.4 | compressedTexSubImage3D 33.2
+18.797 info [trace mark] 18.72 end sortie.warmScene+volCompile
+18.805 warn [stall] {"t":0,"gap":2004,"cpuPrev":2.4,"cpu":6.5,"long":1997,"dGeo":473,"dTex":154,"dProg":0,"dHeapMB":-6.6,"prev":"","now":"hidRetry","mode":"playing","wall":18.8,"segPrev":{"world":0.6},"seg":{}}
+18.806 info [trace mark] 18.73 start sortie.fxWarm
+19.195 warn [trace] 幀 949 開始 t=18.74 到下一幀 377 ms：本幀 JS 377 ms，WebGL [tex 6 shader 295]，最慢：getProgramInfoLog 63 | getProgramInfoLog 44.6 | getProgramInfoLog 18.7 | getProgramInfoLog 11.5 | getProgramInfoLog 10.9，長任務：window 1997
+19.340 warn [stall] {"t":0,"gap":379,"cpuPrev":377,"cpu":143.8,"long":378,"dGeo":3,"dTex":8,"dProg":5,"dHeapMB":-31.8,"prev":"","now":"","mode":"playing","wall":19.4,"segPrev":{"world":0.5,"render":369.5,"hud":0.7},"seg":{"view.fx":0.6,"view":0.7,"world":0.6,"render":110.6,"hud":0.5}}
+19.371 warn [stall] {"t":0,"gap":146,"cpuPrev":143.8,"cpu":28.8,"long":144,"dGeo":0,"dTex":0,"dProg":1,"dHeapMB":0,"prev":"","now":"","mode":"playing","wall":19.4,"segPrev":{"view.fx":0.6,"view":0.7,"world":0.6,"render":110.6,"hud":0.5},"seg":{"view.fx":0.6,"view":0.7,"world":0.7,"render":12.5,"hud":0.5}}
+19.381 info [trace mark] 19.31 end sortie.fxWarm
+19.409 info [d03] 釋放只給著色器用的地形資料 194 MB
+19.565 warn [trace] 幀 955 開始 t=19.31 到下一幀 185 ms：本幀 JS 0 ms，WebGL [tex 8]，最慢：，長任務：window 144 window 193
+19.578 warn [stall] {"t":0.05,"gap":192,"cpuPrev":8.9,"cpu":12.4,"long":193,"dGeo":0,"dTex":35,"dProg":0,"dHeapMB":29.8,"prev":"","now":"ev music | music 1 | music.start 04 rs4","mode":"playing","wall":19.6,"segPrev":{"world":0.5,"render":7},"seg":{"sim.flight":1.1,"sim":4,"render":5.5,"hud":1.1}}
+19.722 warn [stall] {"t":0.17,"gap":50,"cpuPrev":48.5,"cpu":38.3,"long":0,"dGeo":3,"dTex":0,"dProg":0,"dHeapMB":-27.8,"prev":"","now":"","mode":"playing","wall":19.8,"segPrev":{"world":39,"render":7.5,"hud":0.5},"seg":{"sim":0.5,"world":30.6,"render":5.6}}
+20.312 info [trace summary 20s] 幀數 1003；開場 30 s 內 WebGL 總耗時：tex 1694 ms，draw 11 ms，buf 320 ms，shader 1339 ms，state 3 ms，sync 17 ms
+20.313 info [trace summary 20s] 幀 942 t=16.72 到下一幀 2000 JS 0 WebGL shader 383 buf 261 tex 1200；texSubImage2D(6480x6480) 393.3 | texSubImage2D(4608x4608) 160.3 | compressedTexSubImage3D 104.7 | compressedTexSubImage3D 68.1 | compressedTexSubImage3D 56.4
+20.313 info [trace summary 20s] 幀 458 t=11.95 到下一幀 1052 JS 817 WebGL ；island.patch 678.9 | island.finish 106.7 | airports.build 26.6 | city.prebuild 2.4
+20.313 info [trace summary 20s] 幀 413 t=9.03 到下一幀 974 JS 0 WebGL sync 17 tex 187；texSubImage3D(0x0x1020) 179 | getError 10.4 | GC?(heap 1489→1455MB) 0
+20.313 info [trace summary 20s] 幀 135 t=3.7 到下一幀 727 JS 0 WebGL buf 51 tex 227 draw 1 shader 253；texSubImage2D(2048x2048) 59.7 | getProgramInfoLog 32.8 | texSubImage2D(1024x1024) 25.6 | texSubImage2D(1024x1024) 16.4 | texSubImage2D(1024x1024) 15.9
+20.313 info [trace summary 20s] 幀 394 t=6.8 到下一幀 686 JS 685 WebGL ；island.patch 120.9
+20.313 info [trace summary 20s] 幀 42 t=2.8 到下一幀 503 JS 0 WebGL shader 2；
+20.313 info [trace summary 20s] 幀 949 t=18.74 到下一幀 377 JS 377 WebGL tex 6 shader 295；getProgramInfoLog 63 | getProgramInfoLog 44.6 | getProgramInfoLog 18.7 | getProgramInfoLog 11.5 | getProgramInfoLog 10.9
+20.313 info [trace summary 20s] 幀 622 t=14.38 到下一幀 351 JS 0 WebGL shader 2；
+20.313 info [trace summary 20s] 幀 393 t=6.46 到下一幀 344 JS 340 WebGL ；launch.sim 240 | sim.ctorBody 239.6 | sim.warmContours 124.3 | sim.setTerrainMap 111.3 | reservoirs.flatten.body 25.4
+20.313 info [trace summary 20s] 幀 397 t=7.76 到下一幀 256 JS 0 WebGL ；
+20.313 info [trace summary 20s] 幀 669 t=14.98 到下一幀 251 JS 239 WebGL ；
+20.313 info [trace summary 20s] 幀 396 t=7.55 到下一幀 205 JS 205 WebGL ；island.patch 193.3
+20.313 info [trace summary 20s] 步驟：6.01 end bg.buildingIndex；6.71 start d03.islands；7.76 start sortie.waitD03；12.74 start d03.outer；12.74 start d03.bodyStreets；12.74 start d03.sports；12.74 end d03.islands；12.77 end d03.outer；12.78 start d03.shimen；13.2 start d03.sat；13.5 end d03.sports；14.03 end d03.bodyStreets；14.12 end d03.shimen；14.38 end d03.sat；14.38 end sortie.waitD03；14.38 start sortie.warmScene+volCompile；18.72 end sortie.warmScene+volCompile；18.73 start sortie.fxWarm；19.31 end sortie.fxWarm
+26.579 log [seqshot] weirnear 26617
+27.121 note window.close() called by harness (deferred)
+
