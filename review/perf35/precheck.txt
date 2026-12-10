@@ -1,0 +1,9 @@
+perf35 量測前檢查（2026-12-10 12:43，只記程式名稱）
+- 使用者已閒置約 6 小時（GetLastInputInfo 21440 s）→ 依使用者「不在電腦前可以開全螢幕」執行全螢幕測試
+- 有視窗的程式：ApplicationFrameHost, AsHotplugCtrl, AsMonitorControl, ChatGPT, chrome, claude, explorer, firefox, GitHubDesktop, LINE, notepad++, NVIDIA Overlay, picpick, Simplenote, SystemSettings, Telegram, TextInputHost, TOTALCMD64, WindowsTerminal
+- 其他程序：steam（steamservice、steamwebhelper x7）、GameSDK x1、node x1（OpenAI Codex 執行環境，不是我們的）
+- 我們的東西：無其他遊戲分頁／測試頁、無 Playwright、8771/8000 未占用（量測前）
+- Firefox 視窗 1 個縮小到工作列，測完已還原；Chrome（使用者的 1 個視窗，原本最大化）開新分頁後 F11 全螢幕，測完已離開全螢幕、關分頁，視窗回到原本最大化大小
+- 電源模式：Silent（只讀取，未更改）
+- 螢幕：主螢幕 2560x1600（縮放 1.5，Chrome 回報約 238 Hz）；另有一個副螢幕
+- 測試期間 45 次前景取樣（每 5 秒）全部是測試分頁、全螢幕；沒有 blur 事件
