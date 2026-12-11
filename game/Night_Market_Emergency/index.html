@@ -422,7 +422,7 @@ function onRoom(){const o=opp();
     if(o&&!isHost()&&o.presence.st&&o.presence.st.n>round&&myReady>round){round=o.presence.st.n;startGame(o.presence.st.seed|0,'online');return}}
   if(state==='play'&&mode==='online'){const op=players.find(p=>p.remote);if(!o){if(!oppGone){oppGone=true;say(me(),'對手離線了','#ff8a8f')}return}
     oppGone=false;const g=o.presence.g;if(!g||g.n!==round||!op)return;
-    op.tx=+g.x||0;op.ty=+g.y||0;op.f=+g.f||0;op.u=+g.u||0;op.ph=g.ph===2?2:1;op.face=g.d<0?-1:1;op.stun=g.s?.5:0;op.fall=+g.fl||0;op.mv=+g.m||0;
+    op.tx=+g.x||0;op.ty=+g.y||0;op.f=+g.f||0;op.u=+g.u||0;op.ph=g.ph===2?2:1;op.face=g.d<0?-1:1;op.stun=g.s?.5:0;op.fall=+g.fl||0;op.mv=+g.m||0;op.eating=!!g.ea;
     if(!op.res&&(g.r==='win'||g.r==='boom')){op.res=g.r;op.end=+g.e||0}
     if(lastOppFc<0)lastOppFc=g.fc|0;
     if((g.fc|0)>lastOppFc){lastOppFc=g.fc|0;const fr=clamp(+g.fr||140,60,210);addCloud(+g.fx,+g.fy,fr,fr>150);sfx.fart(panOf(op));fartHit(me(),+g.fx,+g.fy,fr,op.name)}}}
@@ -481,6 +481,7 @@ function drawScoot(q){cx.save();cx.translate(q.x,q.y);if(q.hz)cx.rotate(q.dir>0?
   const gr=cx.createLinearGradient(0,10,0,110);gr.addColorStop(0,'rgba(255,250,200,.35)');gr.addColorStop(1,'rgba(255,250,200,0)');cx.fillStyle=gr;cx.beginPath();cx.moveTo(-6,12);cx.lineTo(-30,110);cx.lineTo(30,110);cx.lineTo(6,12);cx.fill();
   if(ART.scooter){cx.rotate(Math.PI);cx.drawImage(ART.scooter,-21,-30,42,42*ART.scooter.height/ART.scooter.width);cx.restore();return}
   cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(-11,-20,22,42);cx.fillStyle='#e9e4da';cx.beginPath();cx.roundRect(-9,-22,18,40,8);cx.fill();cx.fillStyle='#e8343c';cx.fillRect(-9,-6,18,10);cx.fillStyle='#333';cx.beginPath();cx.arc(0,-2,8,0,7);cx.fill();cx.fillStyle='#ffe066';cx.fillRect(-4,14,8,4);cx.restore()}
+const PANC=[[.492,.983],[.51,.993]];
 function drawPlayer(p,t){const x=p.x,y=p.y,b=12+Math.min(1,p.f/100)*6,bob=Math.sin(p.walk)*2;cx.save();cx.translate(x,y);
   if(p.inv>0&&!p.stun&&Math.floor(t*12)%2&&p.el<3.5)cx.globalAlpha=.5;
   if(p.fall>0){if(Math.floor(t*10)%2)cx.globalAlpha=.35;const k=p.fall>2.6?1-(3-p.fall)/0.4*.45:p.fall<.3?1-p.fall/.3*.45:.55;cx.scale(k,k)}
@@ -488,8 +489,11 @@ function drawPlayer(p,t){const x=p.x,y=p.y,b=12+Math.min(1,p.f/100)*6,bob=Math.s
   if(p.dash>0){cx.fillStyle='rgba(170,210,90,.5)';cx.beginPath();cx.arc(-p.vx*.06,-p.vy*.06,b,0,7);cx.fill()}
   const wob=p.ph===2?Math.sin(t*(8+p.u/8))*(1+p.u/40):0;cx.rotate(wob*.04);
   const pim=ART['player'+(p.i+1)];
-  if(pim){const fw=pim.width/6,fh=pim.height,mv=Math.hypot(p.vx,p.vy)>20||(p.remote&&(p.mv||0)>20);let fr=p.stun>0?5:p.ph===2&&p.u>50&&!mv?4:mv?Math.floor(p.walk*1.3)%4:0;
-    const ph2=90,pw2=ph2*fw/fh;cx.save();cx.scale(p.face<0?-1:1,1);cx.drawImage(pim,fr*fw,0,fw,fh,-pw2/2,15-ph2+bob*.4,pw2,ph2);cx.restore()}
+  if(pim){const fw=pim.width/6,fh=pim.height/5,mv=Math.hypot(p.vx,p.vy)>20||(p.remote&&(p.mv||0)>20);
+    const eating=p.remote?!!p.eating:(p.ph===1&&p.eat>=0&&p.ep>=EAT_WAIT&&p.stun<=0);
+    // 列：0一般跑 1內急跑 2暈眩 3開吃 4原地等待（每列格數 5,5,4,4,6）
+    let row,fr;if(p.stun>0||p.fall>0){row=2;fr=Math.floor(t*7)%4}else if(eating){row=3;fr=Math.floor(t*5)%4}else if(mv){row=p.ph===2?1:0;fr=Math.floor(p.walk*1.3)%5}else{row=4;fr=Math.floor(t*4)%6}
+    const an=PANC[p.i]||[.5,.99],dh=94,dw=dh*fw/fh;cx.save();cx.scale(p.face<0?-1:1,1);cx.drawImage(pim,fr*fw,row*fh,fw,fh,-dw*an[0],15-dh*an[1]+(mv?bob*.4:0),dw,dh);cx.restore()}
   else{
   cx.fillStyle=p.col;cx.beginPath();cx.ellipse(0,2+bob*.3,b,b*.95,0,0,7);cx.fill();cx.fillStyle='rgba(255,255,255,.25)';cx.beginPath();cx.ellipse(-b*.35,-b*.2,b*.35,b*.25,0,0,7);cx.fill();
   cx.fillStyle=p.ph===2?`rgb(${240},${200-p.u},${170-p.u})`:'#f1c9a0';cx.beginPath();cx.arc(0,-14+bob,9,0,7);cx.fill();
@@ -498,7 +502,7 @@ function drawPlayer(p,t){const x=p.x,y=p.y,b=12+Math.min(1,p.f/100)*6,bob=Math.s
   if(p.ph===2){cx.fillStyle='#8fd3ff';for(let i=0;i<2;i++){const s=(t*1.5+i*.5)%1;cx.beginPath();cx.arc(-12+i*24,-20+s*14,2.5,0,7);cx.fill()}}
   }
   cx.rotate(-wob*.04);
-  if(p.stun>0){cx.fillStyle='#ffe066';for(let i=0;i<3;i++){const a=t*6+i*2.1;cx.fillRect(Math.cos(a)*14-2,(pim?-70:-28)+Math.sin(a)*4-2,4,4)}}
+  if(p.stun>0&&!pim){cx.fillStyle='#ffe066';for(let i=0;i<3;i++){const a=t*6+i*2.1;cx.fillRect(Math.cos(a)*14-2,(pim?-70:-28)+Math.sin(a)*4-2,4,4)}}
   cx.globalAlpha=1;cx.font='700 22px "Noto Sans TC",sans-serif';cx.textAlign='center';const w=cx.measureText(p.name).width+12;cx.fillStyle='rgba(0,0,0,.6)';const LY=pim?-42:0;cx.fillRect(-w/2,-62+LY,w,28);cx.fillStyle=p.col;cx.fillRect(-w/2,-36+LY,w,3);cx.fillStyle='#fff';cx.fillText(p.name,0,-40+LY);
   // 吃東西進度
   if(p.ph===1&&p.eat>=0&&p.ep>0){if(p.ep<EAT_WAIT){cx.strokeStyle='rgba(255,244,224,.5)';cx.lineWidth=3;cx.setLineDash([4,5]);cx.beginPath();cx.arc(0,0,b+8,-Math.PI/2,-Math.PI/2+p.ep/EAT_WAIT*Math.PI*2);cx.stroke();cx.setLineDash([]);
@@ -542,7 +546,7 @@ function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;const t=no
   if(state==='play'||state==='over'&&players.length){
     if(state==='play'){gt+=dt;for(const p of players){if(p.remote){const k=Math.min(1,dt*12);const ox=p.x;p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;p.walk+=Math.abs(p.x-ox)*.08+(p.mv||0)*dt*.05;p.el+=p.res?0:dt}else updateP(p,dt)}
       const m=me();const anyU=players.some(p=>!p.remote&&p.ph===2&&!p.res);urgentMusic=anyU;bpm=anyU?124:96;
-      if(mode==='online'&&nr&&now-lastSend>66){lastSend=now;nr.presence({g:{n:round,x:Math.round(m.x),y:Math.round(m.y),f:Math.round(m.f),u:Math.round(m.u),ph:m.ph,d:m.face,s:m.stun>0?1:0,fl:m.fall>0?+m.fall.toFixed(1):0,m:Math.round(Math.hypot(m.vx,m.vy)),fc:m.fc,fx:Math.round(m.fx),fy:Math.round(m.fy),fr:m.fr,r:m.res==='win'||m.res==='boom'?m.res:null,e:m.end?+m.end.toFixed(2):0}}).catch(()=>{})}
+      if(mode==='online'&&nr&&now-lastSend>66){lastSend=now;nr.presence({g:{n:round,x:Math.round(m.x),y:Math.round(m.y),f:Math.round(m.f),u:Math.round(m.u),ph:m.ph,d:m.face,s:m.stun>0?1:0,ea:(m.ph===1&&m.eat>=0&&m.ep>=EAT_WAIT&&m.stun<=0)?1:0,fl:m.fall>0?+m.fall.toFixed(1):0,m:Math.round(Math.hypot(m.vx,m.vy)),fc:m.fc,fx:Math.round(m.fx),fy:Math.round(m.fy),fr:m.fr,r:m.res==='win'||m.res==='boom'?m.res:null,e:m.end?+m.end.toFixed(2):0}}).catch(()=>{})}
       checkEnd(dt)}
     for(const p of players)for(const m of p.msgs)m.life-=dt;for(const p of players)p.msgs=p.msgs.filter(m=>m.life>0).slice(-3);
     for(const c of clouds){c.life-=dt;c.y-=dt*8}clouds=clouds.filter(c=>c.life>0);
