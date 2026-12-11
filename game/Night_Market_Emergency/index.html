@@ -142,8 +142,8 @@ function buildStatic(seed){curSeed=seed;
     else{g.fillStyle='#4a2f22';g.fillRect(X+2,Y+2,T-4,T-4);
     g.fillStyle=s.k.c;g.beginPath();g.arc(X+T/2,Y+T/2,10,0,7);g.fill();
     const ay=s.dn?Y+T-6:Y-8;for(let i=0;i<6;i++){g.fillStyle=i%2?'#fff3e6':'#d8262e';g.fillRect(X-4+i*(T+8)/6,ay,(T+8)/6+.5,14)}}
-    g.font='900 13px "Noto Sans TC",sans-serif';g.textAlign='center';const w=g.measureText(s.k.n).width+12;const sy=s.dn?Y+4:Y+T-22;
-    g.fillStyle='#ffcf3f';g.fillRect(X+T/2-w/2,sy,w,18);g.fillStyle='#5a0d12';g.fillText(s.k.n,X+T/2,sy+14)}
+    g.font='900 22px "Noto Sans TC",sans-serif';g.textAlign='center';const w=g.measureText(s.k.n).width+14;const sy=s.dn?Y-6:Y+T-24;
+    g.fillStyle='#ffcf3f';g.fillRect(X+T/2-w/2,sy,w,28);g.fillStyle='#5a0d12';g.fillText(s.k.n,X+T/2,sy+22)}
   for(const t of toilets){const X=t.x*T,Y=t.y*T;if(ART.toilet){g.drawImage(ART.toilet,X-T*.25,Y-T*.25,T*1.5,T*1.5);continue}g.fillStyle='#24585e';g.fillRect(X+3,Y+3,T-6,T-6);g.fillStyle='#3fc6c9';g.fillRect(X+3,Y+3,T-6,6);
     g.fillStyle='#fff';g.font='900 15px sans-serif';g.textAlign='center';g.fillText('WC',X+T/2,Y+T/2+8)}
   oil=[];let tries=0;while(oil.length<9&&tries++<500){const x=2+Math.floor(r()*36),y=3+Math.floor(r()*19);if(grid[y][x]!==0||dist(x,y,19.5,12.5)<4)continue;oil.push({x:(x+.5)*T,y:(y+.5)*T,rx:20,ry:20})}
@@ -406,21 +406,21 @@ function drawPlayer(p,t){const x=p.x,y=p.y,b=12+Math.min(1,p.f/100)*6,bob=Math.s
   }
   cx.rotate(-wob*.04);
   if(p.stun>0){cx.fillStyle='#ffe066';for(let i=0;i<3;i++){const a=t*6+i*2.1;cx.fillRect(Math.cos(a)*14-2,-28+Math.sin(a)*4-2,4,4)}}
-  cx.globalAlpha=1;cx.font='700 12px "Noto Sans TC",sans-serif';cx.textAlign='center';const w=cx.measureText(p.name).width+10;cx.fillStyle='rgba(0,0,0,.55)';cx.fillRect(-w/2,-44,w,16);cx.fillStyle=p.col;cx.fillRect(-w/2,-30,w,2);cx.fillStyle='#fff';cx.fillText(p.name,0,-32);
+  cx.globalAlpha=1;cx.font='700 22px "Noto Sans TC",sans-serif';cx.textAlign='center';const w=cx.measureText(p.name).width+12;cx.fillStyle='rgba(0,0,0,.6)';cx.fillRect(-w/2,-62,w,28);cx.fillStyle=p.col;cx.fillRect(-w/2,-36,w,3);cx.fillStyle='#fff';cx.fillText(p.name,0,-40);
   // 吃東西進度
   if(p.ph===1&&p.eat>=0&&p.ep>0){if(p.ep<EAT_WAIT){cx.strokeStyle='rgba(255,244,224,.5)';cx.lineWidth=3;cx.setLineDash([4,5]);cx.beginPath();cx.arc(0,0,b+8,-Math.PI/2,-Math.PI/2+p.ep/EAT_WAIT*Math.PI*2);cx.stroke();cx.setLineDash([]);
-      cx.font='700 11px "Noto Sans TC",sans-serif';cx.lineWidth=3;cx.strokeStyle='#000';cx.strokeText('排隊中',0,30);cx.fillStyle='#fff4e0';cx.fillText('排隊中',0,30)}
+      cx.font='900 20px "Noto Sans TC",sans-serif';cx.lineWidth=4;cx.strokeStyle='#000';cx.strokeText('排隊中',0,42);cx.fillStyle='#fff4e0';cx.fillText('排隊中',0,42)}
     else{cx.strokeStyle='#ffcf3f';cx.lineWidth=5;cx.beginPath();cx.arc(0,0,b+8,-Math.PI/2,-Math.PI/2+(p.ep-EAT_WAIT)/EAT_TIME*Math.PI*2);cx.stroke()}}
-  let my=-52;for(const m of p.msgs){cx.globalAlpha=Math.min(1,m.life);cx.font='900 15px "Noto Sans TC",sans-serif';cx.lineWidth=4;cx.strokeStyle='rgba(0,0,0,.8)';cx.strokeText(m.text,0,my-(2.2-m.life)*10);cx.fillStyle=m.col;cx.fillText(m.text,0,my-(2.2-m.life)*10);my-=18}
+  let my=-72;for(const m of p.msgs){cx.globalAlpha=Math.min(1,m.life);cx.font='900 26px "Noto Sans TC",sans-serif';cx.lineWidth=6;cx.strokeStyle='rgba(0,0,0,.8)';cx.strokeText(m.text,0,my-(2.2-m.life)*10);cx.fillStyle=m.col;cx.fillText(m.text,0,my-(2.2-m.life)*10);my-=32}
   cx.globalAlpha=1;cx.restore()}
-function bar(x,y,w,v,col,label){cx.fillStyle='rgba(0,0,0,.55)';cx.fillRect(x,y,w,14);cx.fillStyle=col;cx.fillRect(x+2,y+2,(w-4)*clamp(v/100,0,1),10);cx.fillStyle='#fff';cx.font='700 11px "Noto Sans TC",sans-serif';cx.textAlign='left';cx.fillText(label,x+5,y+11)}
+function bar(x,y,w,v,col,label){cx.fillStyle='rgba(0,0,0,.55)';cx.fillRect(x,y,w,30);cx.fillStyle=col;cx.fillRect(x+3,y+3,(w-6)*clamp(v/100,0,1),24);cx.font='900 22px "Noto Sans TC",sans-serif';cx.textAlign='left';cx.lineWidth=4;cx.strokeStyle='rgba(0,0,0,.75)';cx.strokeText(label,x+8,y+23);cx.fillStyle='#fff';cx.fillText(label,x+8,y+23)}
 function view(vx,vy,vw,vh,focus,t){
-  const s=zoomFor(vw,vh);let camX=focus.x-vw/s/2,camY=focus.y-vh/s/2;camX=clamp(camX,-40,WW-vw/s+40);camY=clamp(camY,-40,WH-vh/s+40);if(vw/s>WW)camX=(WW-vw/s)/2;if(vh/s>WH)camY=(WH-vh/s)/2;
+  const nar=vw<560,HH=124,topY=nar?HH+20:0;const s=zoomFor(vw,vh);let camX=focus.x-vw/s/2,camY=focus.y-(topY+(vh-topY)/2)/s;camX=clamp(camX,-40,WW-vw/s+40);camY=clamp(camY,-40-topY/s,WH-vh/s+40);if(vw/s>WW)camX=(WW-vw/s)/2;if(vh/s>WH)camY=(WH-vh/s)/2;
   cx.save();cx.beginPath();cx.rect(vx,vy,vw,vh);cx.clip();cx.fillStyle='#0b0910';cx.fillRect(vx,vy,vw,vh);cx.translate(vx,vy);cx.scale(s,s);cx.translate(-camX,-camY);
   cx.drawImage(base,0,0);
   // 廁所狀態
   toilets.forEach((tl,i)=>{const near=dist(focus.x,focus.y,tl.cx,tl.cy)<T*3.2,known=focus.known.has(i);if(!near&&!known)return;
-    cx.font='900 12px "Noto Sans TC",sans-serif';cx.textAlign='center';const txt=tl.open?'空的！':'清潔中';cx.fillStyle=tl.open?'#3fc6c9':'#e8343c';const X=(tl.x+.5)*T,Y=tl.y*T-4;cx.fillRect(X-26,Y-16,52,18);cx.fillStyle='#fff';cx.fillText(txt,X,Y-3)});
+    cx.font='900 22px "Noto Sans TC",sans-serif';cx.textAlign='center';const txt=tl.open?'空的！':'清潔中';cx.fillStyle=tl.open?'#3fc6c9':'#e8343c';const X=(tl.x+.5)*T,Y=tl.y*T-4;cx.fillRect(X-44,Y-28,88,30);cx.fillStyle='#fff';cx.fillText(txt,X,Y-6)});
   // 已吃過
   stalls.forEach((st,i)=>{if(focus.eaten.has(i)){cx.fillStyle='rgba(10,8,14,.55)';cx.fillRect(st.x*T,st.y*T,T,T);cx.fillStyle='#b6e36b';cx.font='900 18px sans-serif';cx.textAlign='center';cx.fillText('✓',(st.x+.5)*T,(st.y+.5)*T+6)}});
   // 廁所導引箭頭（內急時）
@@ -435,13 +435,13 @@ function view(vx,vy,vw,vh,focus,t){
   for(const o of players){if(o===focus)continue;const sx=(o.x-camX)*s,sy=(o.y-camY)*s;if(sx>0&&sx<vw&&sy>0&&sy<vh)continue;const ax=clamp(sx,20,vw-20),ay=clamp(sy,20,vh-20),a=Math.atan2(sy-ay,sx-ax);
     cx.save();cx.translate(vx+ax,vy+ay);cx.rotate(a);cx.fillStyle=o.col;cx.beginPath();cx.moveTo(14,0);cx.lineTo(-8,-9);cx.lineTo(-8,9);cx.fill();cx.restore()}
   // HUD
-  const nar=vw<480,HW=nar?Math.min(200,vw-vw*.3-34):220,BW=HW-24;const hx=vx+10,hy=vy+10;cx.fillStyle='rgba(15,10,18,.75)';cx.fillRect(hx,hy,HW,64);cx.fillStyle=focus.col;cx.fillRect(hx,hy,4,64);
-  cx.fillStyle='#fff';cx.font='900 15px "Noto Sans TC",sans-serif';cx.textAlign='left';cx.fillText(focus.name+'　'+(focus.el||0).toFixed(1)+'s',hx+12,hy+20);
-  if(focus.ph===1){bar(hx+12,hy+28,BW,focus.f,'#ffcf3f','肚子 '+Math.floor(focus.f)+'%');cx.fillStyle='#e8d9cc';cx.font='12px "Noto Sans TC",sans-serif';cx.fillText(nar?'站在攤位前開吃':'在攤位前站一下就會開吃',hx+12,hy+58)}
-  else{const fl=focus.u>75&&Math.floor(t*6)%2;bar(hx+12,hy+28,BW,focus.u,fl?'#fff':'#e8343c','便意 '+Math.floor(focus.u)+'%');cx.fillStyle='#ffb3b6';cx.font='12px "Noto Sans TC",sans-serif';cx.fillText(nar?'衝去開著的 WC！':'衝去開著的 WC！放屁會加便意',hx+12,hy+58)}
-  if(focus.cd>0){cx.fillStyle='rgba(0,0,0,.5)';cx.fillRect(hx,hy+68,90,16);cx.fillStyle='#b6e36b';cx.fillRect(hx,hy+68,90*(1-focus.cd/2.2),16);cx.fillStyle='#fff';cx.font='700 11px "Noto Sans TC",sans-serif';cx.fillText('屁充氣中',hx+6,hy+80)}
+  const HW=nar?vw-20:440,BW=HW-24;const hx=vx+10,hy=vy+10;cx.fillStyle='rgba(15,10,18,.78)';cx.fillRect(hx,hy,HW,HH);cx.fillStyle=focus.col;cx.fillRect(hx,hy,6,HH);
+  cx.fillStyle='#fff';cx.font='900 30px "Noto Sans TC",sans-serif';cx.textAlign='left';cx.fillText(focus.name+'　'+(focus.el||0).toFixed(1)+'s',hx+14,hy+36);
+  if(focus.ph===1){bar(hx+12,hy+48,BW,focus.f,'#ffcf3f','肚子 '+Math.floor(focus.f)+'%');cx.fillStyle='#e8d9cc';cx.font='700 24px "Noto Sans TC",sans-serif';cx.fillText('在攤位前站一下就會開吃',hx+14,hy+110)}
+  else{const fl=focus.u>75&&Math.floor(t*6)%2;bar(hx+12,hy+48,BW,focus.u,fl?'#fff':'#e8343c','便意 '+Math.floor(focus.u)+'%');cx.fillStyle='#ffb3b6';cx.font='700 24px "Noto Sans TC",sans-serif';cx.fillText(nar?'衝去開著的 WC！':'衝去開著的 WC！放屁會加便意',hx+14,hy+110)}
+  if(focus.cd>0){const cx2=hx+HW-162,cy2=hy+10;cx.fillStyle='rgba(0,0,0,.55)';cx.fillRect(cx2,cy2,150,32);cx.fillStyle='#b6e36b';cx.fillRect(cx2,cy2,150*(1-focus.cd/2.2),32);cx.font='900 22px "Noto Sans TC",sans-serif';cx.lineWidth=4;cx.strokeStyle='rgba(0,0,0,.75)';cx.strokeText('屁充氣中',cx2+10,cy2+24);cx.fillStyle='#fff';cx.fillText('屁充氣中',cx2+10,cy2+24)}
   // 小地圖
-  const mw=Math.min(170,vw*.3),ms=mw/WW,mh=WH*ms,mx=vx+vw-mw-10,my=vy+10;cx.fillStyle='rgba(15,10,18,.8)';cx.fillRect(mx-3,my-3,mw+6,mh+6);
+  const mw=nar?Math.min(150,vw*.38):200,ms=mw/WW,mh=WH*ms,mx=vx+vw-mw-10,my=nar?vy+vh-mh-10:vy+10;cx.fillStyle='rgba(15,10,18,.8)';cx.fillRect(mx-3,my-3,mw+6,mh+6);
   cx.fillStyle='#3a3340';for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(grid[y][x]===0)cx.fillRect(mx+x*T*ms,my+y*T*ms,T*ms+.5,T*ms+.5);
   toilets.forEach((tl,i)=>{cx.fillStyle=focus.known.has(i)?'#e8343c':'#3fc6c9';cx.fillRect(mx+tl.x*T*ms-1,my+tl.y*T*ms-1,T*ms+2,T*ms+2)});
   for(const p of players){cx.fillStyle=p.col;cx.beginPath();cx.arc(mx+p.x*ms,my+p.y*ms,3.5,0,7);cx.fill()}
