@@ -187,10 +187,10 @@ function buildStatic(seed){curSeed=seed;
     for(const B of BLOCKS){const H=IMG*T;for(let y=B.y0;y<B.y1;y+=IMG)for(let x=B.x0;x<B.x1;x+=IMG){const bim=(n++%2&&ART.building2)?ART.building2:ART.building;g.drawImage(bim,x*T,y*T,H,H)}}
     g.fillStyle='rgba(10,6,14,.16)';for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(grid[y][x]!==0)g.fillRect(x*T,y*T,T,T)}
   // 攤位光暈
-  for(const s of stalls){const gr=g.createRadialGradient(s.cx,s.cy,4,s.cx,s.cy,T*2.2);gr.addColorStop(0,'rgba(255,190,90,.28)');gr.addColorStop(1,'rgba(255,190,90,0)');g.fillStyle=gr;g.fillRect(s.cx-T*2.5,s.cy-T*2.5,T*5,T*5)}
+  for(const s of stalls){const gr=g.createRadialGradient(s.cx,s.cy,4,s.cx,s.cy,T*2.75);gr.addColorStop(0,'rgba(255,190,90,.28)');gr.addColorStop(1,'rgba(255,190,90,0)');g.fillStyle=gr;g.fillRect(s.cx-T*3,s.cy-T*3,T*6,T*6)}
   for(const s of stalls){const X=s.x*T,Y=s.y*T;
     const im=ART['stall_'+s.k.id];
-    if(im){const w=T*2.3,h=w*im.height/im.width;g.drawImage(im,X+T/2-w/2,Y+T*(s.dn?1.35:1.0)-h,w,h)}
+    if(im){const w=T*2.875,h=w*im.height/im.width;g.drawImage(im,X+T/2-w/2,Y+T*(s.dn?1.35:1.0)-h,w,h)}
     else{g.fillStyle='#4a2f22';g.fillRect(X+2,Y+2,T-4,T-4);
     g.fillStyle=s.k.c;g.beginPath();g.arc(X+T/2,Y+T/2,10,0,7);g.fill();
     const ay=s.dn?Y+T-6:Y-8;for(let i=0;i<6;i++){g.fillStyle=i%2?'#fff3e6':'#d8262e';g.fillRect(X-4+i*(T+8)/6,ay,(T+8)/6+.5,14)}}
