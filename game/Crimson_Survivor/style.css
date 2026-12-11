@@ -269,3 +269,10 @@ h1,h2,.start-card h1,.level-panel h2,#timer,.subtitle,.eyebrow,.feature-grid b,.
 .phase-banner strong{font-family:var(--gothic-serif)}
 #start-build-note{color:#e2b75a!important}
 .level-panel.panel{overflow:visible}
+
+/* R37.2：浮動搖桿──以第一個觸碰點為圓心 */
+canvas{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#joystick-base{pointer-events:none;opacity:.32;transition:opacity .18s ease}
+#joystick-base.floating{opacity:1;transition:none;box-shadow:0 0 0 1px rgba(226,183,90,.35),0 0 28px rgba(216,30,69,.22)}
+#joystick-knob{transition:transform .12s ease-out}
+#joystick-base.floating #joystick-knob{transition:none}

@@ -1155,7 +1155,7 @@ async function submitOnlineScore(){
 }
 
 function startGame(){
-  sound.ensure();ensurePauseDebugButton();ensureFPSUI();ensureEndPerformanceDownloadButton();syncEndPerformanceDownloadButton();resetOnlineScoreUI();resetGame();mouse.active=false;mouse.held=false;state='playing';syncFPSVisibility();DOM.start.classList.remove('show');DOM.end.classList.remove('show');DOM.pause.classList.remove('show');DOM.level.classList.remove('show');DOM.lastRipple?.classList.remove('show');DOM.phaseBanner?.classList.add('hidden');DOM.hud.classList.remove('hidden');
+  sound.ensure();ensurePauseDebugButton();ensureFPSUI();ensureEndPerformanceDownloadButton();syncEndPerformanceDownloadButton();resetOnlineScoreUI();resetGame();mouse.active=false;mouse.held=false;if(typeof joyReset==='function')joyReset();state='playing';syncFPSVisibility();DOM.start.classList.remove('show');DOM.end.classList.remove('show');DOM.pause.classList.remove('show');DOM.level.classList.remove('show');DOM.lastRipple?.classList.remove('show');DOM.phaseBanner?.classList.add('hidden');DOM.hud.classList.remove('hidden');
   resetFrameClock();
 // 遊戲開始後，將開始說明顯示 6 秒
 toast(TEXT.startLead, 6000);
@@ -2949,11 +2949,13 @@ function pointerToWorld(e){
   return {x:game.camera.x+sx-W/2,y:game.camera.y+sy-H/2}
 }
 canvas.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch')return;
   if(e.button!==SYS.primaryPointerButton||state!=='playing'||!game)return;
   const p=pointerToWorld(e);mouse.active=true;mouse.held=true;mouse.targetX=p.x;mouse.targetY=p.y;
   try{canvas.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()
 });
 canvas.addEventListener('pointermove',e=>{
+  if(e.pointerType==='touch')return;
   if(!mouse.held||state!=='playing'||!game)return;const p=pointerToWorld(e);mouse.active=true;mouse.targetX=p.x;mouse.targetY=p.y;e.preventDefault()
 });
 canvas.addEventListener('pointerup',e=>{if(e.button===SYS.primaryPointerButton)mouse.held=false});
@@ -2980,9 +2982,15 @@ window.addEventListener('keyup',e=>keys[e.code]=false);
 $('#start-btn').onclick=startGame;$('#restart-btn').onclick=startGame;$('#restart-pause-btn').onclick=startGame;$('#pause-btn').onclick=()=>togglePause();$('#resume-btn').onclick=()=>togglePause(false);if(DOM.lastRippleAccept)DOM.lastRippleAccept.onclick=acceptLastRipple;if(DOM.lastRippleDecline)DOM.lastRippleDecline.onclick=declineLastRipple;if(DOM.submitScoreBtn)DOM.submitScoreBtn.onclick=submitOnlineScore;if(DOM.scorePlayerName)DOM.scorePlayerName.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();submitOnlineScore()}});if(DOM.leaderboardRefreshBtn)DOM.leaderboardRefreshBtn.onclick=()=>refreshLeaderboard({runId:game?.scoreRunId||'',retryOwn:false});
 DOM.soundBtn.onclick=()=>{sound.enabled=!sound.enabled;DOM.soundBtn.textContent=sound.enabled?TEXT.soundOn:TEXT.soundOff;if(sound.enabled)sound.pickup()};
 
-const joy=$('#joystick-base'),knob=$('#joystick-knob');let joyId=null;
-function joyMove(e){const point=[...e.changedTouches].find(item=>item.identifier===joyId);if(!point)return;const rect=joy.getBoundingClientRect(),centerX=rect.left+rect.width/2,centerY=rect.top+rect.height/2,dx=point.clientX-centerX,dy=point.clientY-centerY,distance=Math.hypot(dx,dy),radius=VIS.input.joystickRadius,magnitude=Math.min(radius,distance),nx=distance?dx/distance:0,ny=distance?dy/distance:0;knob.style.transform=`translate(${nx*magnitude}px,${ny*magnitude}px)`;touch.x=nx*Math.min(SYS.joystickTouchScale,distance/radius);touch.y=ny*Math.min(SYS.joystickTouchScale,distance/radius);touch.active=true;e.preventDefault()}
-joy.addEventListener('touchstart',e=>{joyId=e.changedTouches[0].identifier;joyMove(e)},{passive:false});joy.addEventListener('touchmove',joyMove,{passive:false});joy.addEventListener('touchend',e=>{if([...e.changedTouches].some(x=>x.identifier===joyId)){joyId=null;touch.x=touch.y=0;touch.active=false;knob.style.transform=SYS.touchEndTransform}},{passive:false});
+/* R37.2：浮動搖桿──以手指第一個接觸點為圓心，放開後回到預設位置 */
+const joy=$('#joystick-base'),knob=$('#joystick-knob'),joyShell=$('#game-shell');let joyId=null,joyCenterX=0,joyCenterY=0;
+function findJoyTouch(list){for(const item of list)if(item.identifier===joyId)return item;return null}
+function joyApply(clientX,clientY){const dx=clientX-joyCenterX,dy=clientY-joyCenterY,distance=Math.hypot(dx,dy),radius=VIS.input.joystickRadius,magnitude=Math.min(radius,distance),nx=distance?dx/distance:0,ny=distance?dy/distance:0,strength=Math.min(SYS.joystickTouchScale,distance/radius);knob.style.transform=`translate(${nx*magnitude}px,${ny*magnitude}px)`;touch.x=nx*strength;touch.y=ny*strength;touch.active=true}
+function joyReset(){joyId=null;touch.x=touch.y=0;touch.active=false;knob.style.transform=SYS.touchEndTransform;joy.classList.remove('floating');joy.style.left='';joy.style.top='';joy.style.bottom=''}
+function joyStart(e){if(joyId!==null||state!=='playing'||!game)return;const point=e.changedTouches[0];if(!point)return;const shellRect=joyShell.getBoundingClientRect();joyId=point.identifier;joyCenterX=point.clientX;joyCenterY=point.clientY;joy.style.left=`${joyCenterX-shellRect.left-joy.offsetWidth/2}px`;joy.style.top=`${joyCenterY-shellRect.top-joy.offsetHeight/2}px`;joy.style.bottom='auto';joy.classList.add('floating');mouse.active=false;mouse.held=false;joyApply(point.clientX,point.clientY);e.preventDefault()}
+function joyMove(e){if(joyId===null)return;const point=findJoyTouch(e.changedTouches);if(!point)return;if(state!=='playing'){touch.x=touch.y=0;return}joyApply(point.clientX,point.clientY);e.preventDefault()}
+function joyEnd(e){if(joyId!==null&&findJoyTouch(e.changedTouches))joyReset()}
+canvas.addEventListener('touchstart',joyStart,{passive:false});window.addEventListener('touchmove',joyMove,{passive:false});window.addEventListener('touchend',joyEnd,{passive:false});window.addEventListener('touchcancel',joyEnd,{passive:false});window.addEventListener('blur',()=>{if(joyId!==null)joyReset()});
 
 applyStaticText();ensurePauseDebugButton();ensureFPSUI();ensureProfilerUI();
 loadImages().then(()=>{buildMeteorSpriteCache();buildFlameCoreCache();resetGame();setProfilerVisible(!!PERF.profilerVisibleByDefault);requestAnimationFrame(loop)});
