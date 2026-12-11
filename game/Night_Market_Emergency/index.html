@@ -117,14 +117,14 @@ let oil=[],seedR=null;
 
 /* ---------- 自訂美術：assets/ 裡有圖就用圖，沒有就用程式畫的 ---------- */
 const ART={};let artTimer=0,curSeed=1;
-const ART_FILES=['player1','player2','dog','scooter','street','building','toilet','lantern','cloud','manhole',...FOODS.map(f=>'stall_'+f.id)];
+const ART_FILES=['player1','player2','dog','scooter','street','building','building2','toilet','lantern','cloud','manhole',...FOODS.map(f=>'stall_'+f.id)];
 for(const n of ART_FILES){const im=new Image();im.onload=()=>{ART[n]=im;clearTimeout(artTimer);artTimer=setTimeout(()=>buildStatic(curSeed),80)};im.src='assets/'+n+'.png'}
 /* ---------- 靜態圖層 ---------- */
 const base=document.createElement('canvas'),lan=document.createElement('canvas');
 base.width=lan.width=WW;base.height=lan.height=WH;
 function buildStatic(seed){curSeed=seed;
   const r=rng(seed*7+3),g=base.getContext('2d');let streetPat=null;
-  if(ART.street){const pc=document.createElement('canvas');pc.width=pc.height=288;pc.getContext('2d').drawImage(ART.street,0,0,288,288);streetPat=g.createPattern(pc,'repeat')}
+  if(ART.street){const pc=document.createElement('canvas');pc.width=pc.height=480;const pg=pc.getContext('2d');pg.drawImage(ART.street,0,0,480,480);pg.fillStyle='rgba(12,8,16,.28)';pg.fillRect(0,0,480,480);streetPat=g.createPattern(pc,'repeat')}
   g.fillStyle='#15121b';g.fillRect(0,0,WW,WH);
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
     const v=grid[y][x],X=x*T,Y=y*T;
@@ -139,21 +139,21 @@ function buildStatic(seed){curSeed=seed;
   }
   if(ART.building){const bands=[[0,2,[[0,39]]],[6,10,[[0,1],[5,12],[16,23],[27,34],[38,39]]],[14,18,[[0,1],[5,12],[16,23],[27,34],[38,39]]],[22,24,[[0,39]]]];
     for(const[y0,y1,cols]of bands)for(const[x0,x1]of cols){const H=(y1-y0+1)*T;g.save();g.beginPath();g.rect(x0*T,y0*T,(x1-x0+1)*T,H);g.clip();
-      for(let x=x0*T-((x0*37)%H);x<(x1+1)*T;x+=H)g.drawImage(ART.building,x,y0*T,H,H);g.fillStyle='rgba(10,6,14,.18)';g.fillRect(x0*T,y0*T,(x1-x0+1)*T,H);g.restore()}}
+      let bi=x0+y0;for(let x=x0*T-((x0*37)%H);x<(x1+1)*T;x+=H){const bim=(bi++%2&&ART.building2)?ART.building2:ART.building;g.drawImage(bim,x,y0*T,H,H)}g.fillStyle='rgba(10,6,14,.18)';g.fillRect(x0*T,y0*T,(x1-x0+1)*T,H);g.restore()}}
   // 攤位光暈
   for(const s of stalls){const gr=g.createRadialGradient(s.cx,s.cy,4,s.cx,s.cy,T*2.2);gr.addColorStop(0,'rgba(255,190,90,.28)');gr.addColorStop(1,'rgba(255,190,90,0)');g.fillStyle=gr;g.fillRect(s.cx-T*2.5,s.cy-T*2.5,T*5,T*5)}
   for(const s of stalls){const X=s.x*T,Y=s.y*T;
     const im=ART['stall_'+s.k.id];
-    if(im){const w=T*1.9,h=w*im.height/im.width;g.drawImage(im,X+T/2-w/2,Y+T*(s.dn?1.25:1.05)-h,w,h)}
+    if(im){const w=T*2.2,h=w*im.height/im.width;g.drawImage(im,X+T/2-w/2,Y+T*(s.dn?1.25:1.05)-h,w,h)}
     else{g.fillStyle='#4a2f22';g.fillRect(X+2,Y+2,T-4,T-4);
     g.fillStyle=s.k.c;g.beginPath();g.arc(X+T/2,Y+T/2,10,0,7);g.fill();
     const ay=s.dn?Y+T-6:Y-8;for(let i=0;i<6;i++){g.fillStyle=i%2?'#fff3e6':'#d8262e';g.fillRect(X-4+i*(T+8)/6,ay,(T+8)/6+.5,14)}}
     g.font='900 22px "Noto Sans TC",sans-serif';g.textAlign='center';const w=g.measureText(s.k.n).width+14;const sy=ART['stall_'+s.k.id]?(s.dn?Y-T*.65-24:Y-T*.85-24):(s.dn?Y-6:Y+T-24);
-    g.fillStyle='#ffcf3f';g.fillRect(X+T/2-w/2,sy,w,28);g.fillStyle='#5a0d12';g.fillText(s.k.n,X+T/2,sy+22)}
+    if(im)continue;g.fillStyle='#ffcf3f';g.fillRect(X+T/2-w/2,sy,w,28);g.fillStyle='#5a0d12';g.fillText(s.k.n,X+T/2,sy+22)}
   for(const t of toilets){const X=t.x*T,Y=t.y*T;if(ART.toilet){const w=T*1.9,h=w*ART.toilet.height/ART.toilet.width;g.drawImage(ART.toilet,X+T/2-w/2,Y+T*1.15-h,w,h);continue}g.fillStyle='#24585e';g.fillRect(X+3,Y+3,T-6,T-6);g.fillStyle='#3fc6c9';g.fillRect(X+3,Y+3,T-6,6);
     g.fillStyle='#fff';g.font='900 15px sans-serif';g.textAlign='center';g.fillText('WC',X+T/2,Y+T/2+8)}
   oil=[];let tries=0;while(oil.length<9&&tries++<500){const x=2+Math.floor(r()*36),y=3+Math.floor(r()*19);if(grid[y][x]!==0||dist(x,y,19.5,12.5)<4)continue;oil.push({x:(x+.5)*T,y:(y+.5)*T,rx:20,ry:20})}
-  for(const o of oil){if(ART.manhole){g.drawImage(ART.manhole,o.x-60,o.y-60,120,120);continue}
+  for(const o of oil){if(ART.manhole){const w=86,h=w*ART.manhole.height/ART.manhole.width;g.drawImage(ART.manhole,o.x-w*.312,o.y-h*.593,w,h);continue}
     g.fillStyle='#5b5560';g.beginPath();g.arc(o.x,o.y,o.rx+4,0,7);g.fill();g.fillStyle='#050407';g.beginPath();g.arc(o.x,o.y,o.rx,0,7);g.fill();
     const hg=g.createRadialGradient(o.x,o.y,2,o.x,o.y,o.rx);hg.addColorStop(0,'#000');hg.addColorStop(1,'#1a1620');g.fillStyle=hg;g.beginPath();g.arc(o.x,o.y,o.rx-2,0,7);g.fill();
     g.fillStyle='#6e6873';g.beginPath();g.ellipse(o.x+o.rx+6,o.y+8,14,9,.4,0,7);g.fill();g.strokeStyle='#4a454f';g.lineWidth=2;for(let k=-1;k<=1;k++){g.beginPath();g.moveTo(o.x+o.rx-4,o.y+8+k*4);g.lineTo(o.x+o.rx+16,o.y+8+k*4);g.stroke()}
