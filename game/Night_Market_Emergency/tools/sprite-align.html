@@ -105,7 +105,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.8</small></h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.9</small></h1>
   <div class="grp"><span style="color:var(--mut)">角色</span><select id="who"></select><button id="chAdd" title="新增角色">＋</button><button id="chRen">改名</button><button id="chDel" class="danger">刪除</button></div>
   <div class="grp"><span style="color:var(--mut)">輸出檔名</span><input type="text" id="projName" style="width:110px" title="會輸出 檔名.json 和 檔名.js"><span style="color:var(--mut)">.json</span></div>
   <div class="grp" style="margin-left:auto">
@@ -416,14 +416,21 @@ function sheetBlob(s){return new Promise(ok=>s.cv.toBlob(ok,'image/png'))}
 async function exportBlob(s){return(!s.bgOn&&s.src&&/png/i.test(s.src.type||'png'))?s.src:await sheetBlob(s)}
 async function blobsFor(paths,all){const b={};for(const p of paths){const s=sheetOf(p);if(s&&(all||s.local||s.bgOn))b[p]=await exportBlob(s)}return b}
 function projFile(){return((CFG.name||'sprites').replace(/[\\/:*?"<>|]+/g,'_').trim())||'sprites'}
-async function saveBrowser(){await idbPut({json:cleanCfg(),pool:POOL.map(({id,...t})=>t),blobs:await blobsFor(new Set([...usedPaths(),...POOL.map(t=>t.path)]),true),t:Date.now()});savedAt=JSON.stringify({c:CFG,p:POOL})}
+async function saveBrowser(){const blobs=await blobsFor(new Set([...usedPaths(),...POOL.map(t=>t.path)]),true),old=await idbGet();if(old&&old.blobs)for(const p in old.blobs)if(!blobs[p]&&!sheetOf(p)&&usedPaths().has(p))blobs[p]=old.blobs[p];
+  await idbPut({json:cleanCfg(),pool:POOL.map(({id,...t})=>t),blobs,t:Date.now()});savedAt=JSON.stringify({c:CFG,p:POOL})}
 function refreshPoolFromFrames(){const seen=new Set(POOL.map(t=>t.path+'|'+bkey(t)));for(const c of Object.values(CFG.characters))for(const a of Object.values(c.actions))for(const f of a.frames){const k=f.img+'|'+bkey(f);if(seen.has(k)||POOL.length>=MAXLIB||!sheetOf(f.img))continue;seen.add(k);POOL.push({id:nid++,path:f.img,x:f.x,y:f.y,w:f.w,h:f.h,auto:false})}}
 async function loadProjectImages(keep){if(!keep){SHEETS.length=0;POOL=[];libSel.clear()}sheetIdx=0;await Promise.all([...usedPaths()].map(ensureSheet));refreshPoolFromFrames();
   for(const s of SHEETS)s.removed=new Set(s.boxes.filter(b=>!poolHas(s.path,b)).map(bkey));who=Object.keys(CFG.characters)[0];cur=Object.keys(C().actions)[0]||null;sel=0;
   syncUI();syncSheetUI();buildCmds();const miss=[...usedPaths()].filter(p=>!sheetOf(p));if(miss.length)say('找不到圖：'+miss.join('、')+'。請用「開啟 JSON（＋圖）」或圖片區的「開啟圖片」把這些檔案選進來',1)}
 
 async function boot(){let src='新專案';const rec=await idbGet();
-  if(rec&&rec.json){CFG=normalize(rec.json);src='這個瀏覽器存的專案';
+  if(rec&&rec.json){
+    // 舊版（v3）存的路徑有 assets/ 開頭：先整份備份一次，再把圖和素材庫的路徑改成新格式
+    const fix=p=>typeof p==='string'&&p.startsWith('assets/')?p.slice(7):p;let bak=null;try{bak=await idbGetKey('cfg_v3bak')}catch(e){}
+    if(!(rec.json.version>=4)&&!bak){try{await idbPut(rec,'cfg_v3bak')}catch(e){}bak=rec}
+    const blobs={};for(const r of [bak,rec])if(r&&r.blobs)for(const p in r.blobs)blobs[fix(p)]=r.blobs[p];rec.blobs=blobs;
+    if(rec.pool)rec.pool=rec.pool.map(t=>({...t,path:fix(t.path)}));if((!rec.pool||!rec.pool.length)&&bak&&bak.pool)rec.pool=bak.pool.map(t=>({...t,path:fix(t.path)}));
+    CFG=normalize(rec.json);src='這個瀏覽器存的專案';if(!BASE)BASE='../assets/';
     for(const p in rec.blobs||{}){const s=await sheetFromBlob(p,p.split('/').pop(),rec.blobs[p],false,false);if(s){s.bgOn=false;process(s)}}}
   else{// 工具放在遊戲的 tools/ 資料夾時，預設開遊戲的 assets/sprites.json
     try{const r=await fetch('../assets/sprites.json',{cache:'no-cache'});if(r.ok){CFG=normalize(await r.json());BASE='../assets/';src='../assets/sprites.json'}}catch(e){}}
