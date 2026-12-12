@@ -323,7 +323,7 @@ setInterval(schedule,25);
 $('#muteBtn').onclick=()=>{initAudio();musicOn=!musicOn;if(musicG)musicG.gain.value=musicOn?.42:0;$('#muteBtn').textContent='音樂：'+(musicOn?'開':'關');$('#hMute').textContent=musicOn?'音樂':'靜音'};
 $('#hMute').onclick=()=>$('#muteBtn').click();
 // 版本號：每次推送都要加一
-const GAME_VERSION='v1.0.5';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
+const GAME_VERSION='v1.0.7';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
 
 /* ---------- 輸入 ---------- */
 const keys=new Set(),pressed=new Set();
@@ -585,18 +585,22 @@ let SPR=null;const SPRIMG={};
 // 作用幀：動作播到標了 hit 的那一張時，依序執行那張的指令（sprites.json 的 commands）
 // 呼叫公式：交給 SPR_FORMULAS[指令名稱](玩家, 指令)；播放動作：接著播一次指定的動作
 const SPR_FORMULAS={};
-function sprHit(p,action,fi,f,t){for(const id of f.calls||[]){const c=SPR&&SPR._cmd[id];if(!c)continue;
-  if(c.type==='action'&&c.action)p._play={n:c.action,t0:t};
+function sprFind(SC,name){if(!name)return null;let a=SC.actions[name];if(!a&&name.includes('/')){const i=name.indexOf('/'),ch=SPR.characters[name.slice(0,i)];a=ch&&ch.actions[name.slice(i+1)]}
+  if(!a)for(const ch of Object.values(SPR.characters))if(ch.actions[name]){a=ch.actions[name];break}return a&&a._tot?a:null}
+function sprHit(p,action,fi,f,t){const SC=SPR&&SPR.characters['player'+(p.i+1)];if(!SC)return;for(const x of f.calls||[]){const id=typeof x==='object'&&x?x.id:x,arg=typeof x==='object'&&x?x.arg||'':'',c=SPR._cmd[id];if(!c)continue;
+  if(c.type==='chain'){const A=sprFind(SC,arg);if(A)(p._fx=p._fx||[]).push({A,t0:t})}   // 串播：同時播放一段特效
+  else if(c.type==='action'&&c.action)p._play={n:c.action,t0:t};
   else if(c.type==='formula'){const fn=SPR_FORMULAS[c.name];if(fn)try{fn(p,c,action,fi)}catch(e){console.warn('公式',c.name,e)}}}}
 function sprUse(j,blobs){if(!j||!j.characters)return false;const urls={};
   for(const ch of Object.values(j.characters))for(const A of Object.values(ch.actions||{})){let tot=0;
-    for(const f of A.frames||[]){let src=f.img;if(blobs&&blobs[src])src=urls[src]||(urls[src]=URL.createObjectURL(blobs[src]));
+    for(const f of A.frames||[]){let src;if(blobs&&blobs[f.img])src=urls[f.img]||(urls[f.img]=URL.createObjectURL(blobs[f.img]));else src=(''+f.img).startsWith('assets/')?f.img:'assets/'+f.img;
       if(!SPRIMG[src]){const im=new Image();im.src=src;SPRIMG[src]=im}f._im=SPRIMG[src];f.ms=Math.max(16,+f.ms||100);if(!f.off)tot+=f.ms}A._tot=tot}
   j._cmd={};for(const c of j.commands||[])j._cmd[c.id]=c;SPR=j;return true}
 function sprIdb(){return new Promise(ok=>{try{const r=indexedDB.open('yeshi-sprites',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
   r.onsuccess=()=>{try{const q=r.result.transaction('kv','readonly').objectStore('kv').get('cfg');q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)}catch(e){ok(null)}};r.onerror=()=>ok(null)}catch(e){ok(null)}})}
 // 讀取順序：這台電腦用工具存的設定 → assets/sprites.json → assets/sprites.js（直接用檔案打開 index.html 時，瀏覽器不准讀 json，只能靠這個）
-sprIdb().then(rec=>{if(rec&&sprUse(rec.json,rec.blobs))return;return fetch('assets/sprites.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{if(!sprUse(j)&&window.YESHI_SPRITES)sprUse(window.YESHI_SPRITES)})}).catch(()=>{if(window.YESHI_SPRITES)sprUse(window.YESHI_SPRITES)});
+const sprJs=()=>(window.SPRITE_DATA&&window.SPRITE_DATA.sprites)||window.YESHI_SPRITES;
+sprIdb().then(rec=>{if(rec&&rec.json&&(!rec.json.name||rec.json.name==='sprites')&&sprUse(rec.json,rec.blobs))return;return fetch('assets/sprites.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{if(!sprUse(j)&&sprJs())sprUse(sprJs())})}).catch(()=>{if(sprJs())sprUse(sprJs())});
 function drawPlayer(p,t){const x=p.x,y=p.y,b=12+Math.min(1,p.f/100)*6,bob=Math.sin(p.walk)*2;cx.save();cx.translate(x,y);
   if(p.inv>0&&!p.stun&&!p.spawnInv&&Math.floor(t*12)%2)cx.globalAlpha=.5;if(p.spawnInv&&p.inv<=0)p.spawnInv=false;
   if(p.fall>0){if(Math.floor(t*10)%2)cx.globalAlpha=.35;const k=p.fall>2.6?1-(3-p.fall)/0.4*.45:p.fall<.3?1-p.fall/.3*.45:.55;cx.scale(k,k)}
@@ -615,7 +619,9 @@ function drawPlayer(p,t){const x=p.x,y=p.y,b=12+Math.min(1,p.f/100)*6,bob=Math.s
       if(A&&A._tot){let m=clk%A._tot,fi=-1;for(let i=0;i<A.frames.length;i++){const q=A.frames[i];if(q.off)continue;fi=i;if(m<q.ms)break;m-=q.ms}const f=A.frames[fi];
         const hk=an+'#'+fi+'#'+(p._play?p._play.t0:0);if(p._hk!==hk){p._hk=hk;if(f.hit)sprHit(p,an,fi,f,t)}
         const s=SC.scale||.7,ax=f.ax==null?.5:f.ax,ay=f.ay==null?1:f.ay;
-        if(f._im&&f._im.complete&&f._im.naturalWidth)cx.drawImage(f._im,f.x,f.y,f.w,f.h,(-f.w*ax+(f.dx||0))*s,15+(-f.h*ay+(f.dy||0))*s+by,f.w*s,f.h*s)}}
+        if(f._im&&f._im.complete&&f._im.naturalWidth)cx.drawImage(f._im,f.x,f.y,f.w,f.h,(-f.w*ax+(f.dx||0))*s,15+(-f.h*ay+(f.dy||0))*s+by,f.w*s,f.h*s);
+        if(p._fx&&p._fx.length)p._fx=p._fx.filter(fx=>{let e=(t-fx.t0)*1000;if(e<0||e>=fx.A._tot)return false;let q=null;for(const r of fx.A.frames){if(r.off)continue;q=r;if(e<r.ms)break;e-=r.ms}
+          if(q&&q._im&&q._im.complete&&q._im.naturalWidth){const qx=q.ax==null?.5:q.ax,qy=q.ay==null?1:q.ay;cx.drawImage(q._im,q.x,q.y,q.w,q.h,(-q.w*qx+(q.dx||0))*s,15+(-q.h*qy+(q.dy||0))*s,q.w*s,q.h*s)}return true})}}
     else{const fw=pim.width/6,fh=pim.height/5,row=['run','urgent','dizzy','eat','idle'].indexOf(ak),n=[5,5,4,4,6][row],fr=Math.floor(mv?p.walk*1.3:t*6)%n,dh=94,dw=dh*fw/fh;
       cx.drawImage(pim,fr*fw,row*fh,fw,fh,-dw/2,15-dh*.99+by,dw,dh)}
     cx.restore()}

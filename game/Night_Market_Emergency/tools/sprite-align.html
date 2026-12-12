@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>角色動作對位工具｜夜市急急便</title>
+<title>角色動作對位工具</title>
 <style>
 :root{--bg:#17131d;--pan:#221c2b;--pan2:#2c2437;--line:#3d3349;--tx:#f4ecdf;--mut:#a99bb6;--acc:#ffcf3f;--red:#ff6b6b;--ok:#7be0a0;--sel:#5ab0ff;--chk:repeating-conic-gradient(#2a2430 0% 25%,#1d1823 0% 50%) 0 0/16px 16px}
 *{box-sizing:border-box}
@@ -105,16 +105,19 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.5</small></h1>
-  <div class="grp"><select id="who"><option value="player1">玩家 1（紅）</option><option value="player2">玩家 2（藍）</option></select></div>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.7</small></h1>
+  <div class="grp"><span style="color:var(--mut)">角色</span><select id="who"></select><button id="chAdd" title="新增角色">＋</button><button id="chRen">改名</button><button id="chDel" class="danger">刪除</button></div>
+  <div class="grp"><span style="color:var(--mut)">輸出檔名</span><input type="text" id="projName" style="width:110px" title="會輸出 檔名.json 和 檔名.js"><span style="color:var(--mut)">.json</span></div>
   <div class="grp" style="margin-left:auto">
     <button id="undo" title="Ctrl+Z（最多 32 步）">復原</button>
-    <label class="btn">匯入 JSON…<input type="file" id="jsonIn" accept=".json,application/json"></label>
-    <button id="clearLocal" title="刪掉這台電腦存的設定和素材庫，遊戲改回 GitHub 上的版本">清除這台電腦的設定</button>
-    <button id="dlJson">下載 JSON</button>
-    <button id="dlZip" title="sprites.json 和去背後的圖，解壓到遊戲資料夾即可">下載 JSON＋圖（zip）</button>
-    <button class="pri" id="saveDir" title="直接寫進電腦裡的遊戲資料夾（Chrome／Edge）；第一次會請你選資料夾，按住 Shift 點可以換資料夾">存到遊戲資料夾</button>
-    <button id="save" title="存在這台電腦的瀏覽器（含素材庫），開同一個網址的遊戲就會套用">存到這台電腦的遊戲</button>
+    <button id="newProj" class="danger" title="清空，開一個新的專案">新專案</button>
+    <button id="openDir" title="選一個資料夾，讀裡面的 JSON 和圖（Chrome／Edge）">開啟資料夾…</button>
+    <label class="btn" title="可以同時選 JSON 和它用到的圖片">開啟 JSON（＋圖）…<input type="file" id="jsonIn" accept=".json,.js,application/json,image/*" multiple></label>
+    <button class="pri" id="saveDir" title="寫進你選的資料夾：檔名.json、檔名.js 和用到的圖（Chrome／Edge）。按住 Shift 點可以換資料夾">存到資料夾</button>
+    <button id="dlZip" title="JSON、JS 和所有用到的圖打包成 zip">下載 zip</button>
+    <button id="dlJson">只下載 JSON</button>
+    <button id="save" title="存在這個瀏覽器裡（含素材庫）。同一個網址開的網頁遊戲會直接讀">存到這個瀏覽器</button>
+    <button id="clearLocal" title="刪掉這個瀏覽器裡存的設定和素材庫">清除瀏覽器存檔</button>
   </div>
 </header>
 <main>
@@ -125,14 +128,17 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
     <div id="actEdit">
       <h2 style="margin-top:14px">這個動作</h2>
       <div class="row"><span>名稱</span><input type="text" id="actName" style="flex:1;min-width:0"></div>
-      <div class="row"><span>遊戲中用於</span><select id="actUse" style="flex:1;min-width:0"></select></div>
+      <div class="row" id="useRow"><span>對應狀態</span><select id="actUse" style="flex:1;min-width:0"></select></div>
       <div class="row"><button id="dupAct">複製一份</button><button id="delAct" class="danger">刪除動作</button></div>
     </div>
     <p class="warn" id="useWarn"></p>
     <h2 style="margin-top:14px">整個角色</h2>
     <div class="row"><span>遊戲中縮放</span><input type="number" id="scale" step="1" min="5" max="400"> %</div>
     <p class="hint" id="scaleHint"></p>
-    <p class="hint">地圖 1 格 = 48 點。縮放只是等比例放大縮小，不會壓扁。</p>
+    <p class="hint">縮放只是等比例放大縮小，不會壓扁。預覽裡的灰色格線一格是 48 點。</p>
+    <h2 style="margin-top:14px">狀態清單（給程式用，可不填）</h2>
+    <textarea id="states" rows="5" style="width:100%;font:inherit;font-size:12.5px;background:var(--pan2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px" placeholder="一行一個，例如&#10;run=跑步&#10;idle=待機"></textarea>
+    <p class="hint">程式會用「狀態」找要播哪個動作（例如 run、idle）。每個角色的動作可以在上面「對應狀態」選一個。沒有程式要用就留空。</p>
   </section>
 
   <section class="pan">
@@ -150,7 +156,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
       <button id="hitBtn" title="快捷鍵 H">⚔ 設為作用幀</button>
     </div>
     <div id="callBox">
-      <div class="row"><span>作用參數</span><select id="callPick" style="flex:1;min-width:0"></select><button id="callAdd">加入</button><small id="callCnt" style="color:var(--mut)"></small></div>
+      <div class="row"><span>作用參數</span><select id="callPick" style="flex:1;min-width:0"></select><input type="text" id="callArg" list="actNames" placeholder="特效名稱或編號（可先空著）" style="width:190px"><button id="callAdd">加入</button><small id="callCnt" style="color:var(--mut)"></small></div>
       <div id="calls"></div>
     </div>
     <div class="row">
@@ -216,7 +222,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
       <h2>指令表（作用幀可以呼叫的指令，最多 256 條）<span id="cmdCount" style="font-weight:400;color:var(--tx)"></span></h2>
       <div id="cmdWrap"><table id="cmdTbl"><thead><tr><th>編號</th><th style="width:22%">名稱</th><th style="width:130px">類型</th><th>內容</th><th>用到</th><th></th></tr></thead><tbody></tbody></table></div>
       <div class="row"><button id="cmdAddF">＋ 呼叫公式</button><button id="cmdAddA">＋ 播放動作</button></div>
-      <p class="hint">先在這裡設定好指令，再到作用幀用「作用參數」挑（一張最多 16 條，照順序執行，同一條可以重複）。<b>呼叫公式</b>：名稱是遊戲程式裡的公式名字，內容寫公式本身（例如 <code>傷害 = 攻擊力 × 1.5</code>），遊戲播到這一張就呼叫它。<b>播放動作</b>：播到這一張時接著播一次指定的動作（例如揮刀時播刀光特效）。</p>
+      <p class="hint"><b>#1 串播</b>是內建的，不用建立：在作用幀加「串播」並填特效名稱（例如 刀光），播到那一張就會同時播放那段特效；特效還沒做好可以先空著或填編號。其他指令先在這裡設定好，再到作用幀用「作用參數」挑（一張最多 16 條，照順序執行，同一條可以重複）。<b>呼叫公式</b>：名稱是遊戲程式裡的公式名字，內容寫公式本身（例如 <code>傷害 = 攻擊力 × 1.5</code>），遊戲播到這一張就呼叫它。<b>播放動作</b>：播到這一張時接著播一次指定的動作（例如揮刀時播刀光特效）。</p>
     </section>
   </div>
 </main>
@@ -224,14 +230,14 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 
 <script>
 const $=s=>document.querySelector(s);
-const SLOTS=[['run','一般跑步'],['urgent','內急跑步'],['dizzy','暈眩'],['eat','原地開吃'],['idle','原地等待／排隊']];
 const DB='yeshi-sprites',MAXLIB=256,EMPTY={frames:[]};
-let CFG=null,who='player1',cur=null,sel=0,playing=true,flip=false,bob=false,area='strip';
+let CFG=null,who=null,BASE=null,DIR=null,cur=null,sel=0,playing=true,flip=false,bob=false,area='strip';
 const SHEETS=[];let sheetIdx=0;
 let POOL=[],nid=1;const libSel=new Set();let libAnchor=null;const stripSel=new Set();
 const MAXUNDO=32,hist=[];function snap(){hist.push(JSON.stringify({c:CFG,p:POOL}));while(hist.length>MAXUNDO)hist.shift();undoLbl()}
 function undoLbl(){const b=document.getElementById('undo');if(b){b.textContent=`復原（${hist.length}）`;b.disabled=!hist.length}}
-const C=()=>CFG.characters[who];
+const C=()=>CFG.characters[who]||(CFG.characters[who=Object.keys(CFG.characters)[0]]);
+const STATES=()=>(CFG.states||[]).map(x=>[x.key,x.label||x.key]);
 const A=()=>(cur&&C().actions[cur])||EMPTY;
 const sheetOf=p=>SHEETS.find(s=>s.path===p);
 const bkey=b=>b.x+','+b.y+','+b.w+','+b.h;
@@ -239,14 +245,23 @@ const sameRect=(f,path,b)=>f.img===path&&f.x===b.x&&f.y===b.y&&f.w===b.w&&f.h===
 function say(t,bad){const m=$('#msg');m.style.color=bad?'var(--red)':'var(--ok)';m.textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>m.textContent='',7000)}
 
 /* ---------- 設定格式 ---------- */
-function gridDefault(){const fps={run:14,urgent:14,dizzy:7,eat:5,idle:4},n={run:5,urgent:5,dizzy:4,eat:4,idle:6},sz={player1:[648,665,.492,.983],player2:[720,695,.51,.993]},o={version:3,characters:{},commands:[]};
-  for(const k in sz){const [W,H,ax,ay]=sz[k],cw=W/6,ch=H/5,acts={},use={};SLOTS.forEach(([a,nm],r)=>{use[a]=nm;acts[nm]={frames:Array.from({length:n[a]},(_,c)=>({img:'assets/'+k+'.png',x:Math.round(c*cw),y:Math.round(r*ch),w:Math.round(cw),h:Math.round(ch),ax,ay,dx:0,dy:0,ms:Math.round(1000/fps[a])}))}});
-    o.characters[k]={scale:+(94/ch).toFixed(4),use,actions:acts}}return o}
-function normalize(j){if(!j||!j.characters)return gridDefault();const d=gridDefault(),o={version:3,characters:{}};
-  for(const k of new Set(['player1','player2',...Object.keys(j.characters)])){const c=j.characters[k];if(!c){o.characters[k]=d.characters[k];continue}
-    const use=Object.assign({},c.use||{});if(!c.use)for(const [s] of SLOTS)if(c.actions&&c.actions[s])use[s]=s;
-    o.characters[k]={scale:+c.scale||(d.characters[k]||{}).scale||.7,use,actions:c.actions||{}}}
-  o.commands=Array.isArray(j.commands)?j.commands.filter(c=>c&&c.id!=null).slice(0,256):[];return o}
+function emptyProj(){const o={version:4,name:'sprites',imageDir:'anim',states:[],characters:{'角色1':{scale:1,use:{},actions:{}}},commands:[]};ensureBuiltin(o);return o}
+// v3（夜市急急便舊版）：圖片路徑以遊戲根目錄算，固定 player1/player2 和五個狀態 → v4：路徑以 JSON 所在資料夾算
+const V3_STATES=[['run','一般跑步'],['urgent','內急跑步'],['dizzy','暈眩'],['eat','原地開吃'],['idle','原地等待／排隊']];
+function normalize(j){if(!j||!j.characters||!Object.keys(j.characters).length)return emptyProj();const o={version:4,name:j.name||'sprites',imageDir:j.imageDir||'anim',states:[],characters:{},commands:[]};
+  const v3=!(j.version>=4);
+  o.states=Array.isArray(j.states)?j.states.filter(x=>x&&x.key).map(x=>({key:''+x.key,label:x.label||''})):v3?V3_STATES.map(([key,label])=>({key,label})):[];
+  for(const k of Object.keys(j.characters)){const c=j.characters[k]||{},acts={};
+    for(const [an,a] of Object.entries(c.actions||{})){acts[an]={frames:(a.frames||[]).map(f=>{const g={...f};if(v3&&typeof g.img==='string'&&g.img.startsWith('assets/'))g.img=g.img.slice(7);return g})}}
+    const use=Object.assign({},c.use||{});if(!c.use&&v3)for(const [st] of V3_STATES)if(acts[st])use[st]=st;
+    o.characters[k]={scale:+c.scale||1,use,actions:acts}}
+  o.commands=Array.isArray(j.commands)?j.commands.filter(c=>c&&c.id!=null).slice(0,256):[];ensureBuiltin(o);return o}
+// 內建指令 #1「串播」：作用幀播到時，同時播放另一段特效（名稱或編號，可以先空著）
+function ensureBuiltin(o){const b=o.commands.find(c=>c.id===1&&c.type==='chain');if(b){Object.assign(b,{name:'串播',builtin:true});return}
+  const clash=o.commands.find(c=>c.id===1);if(clash){const nid=o.commands.reduce((m,c)=>Math.max(m,c.id),1)+1;
+    for(const ch of Object.values(o.characters))for(const a of Object.values(ch.actions))for(const f of a.frames)if(f.calls)f.calls=f.calls.map(x=>callId(x)===1?(typeof x==='object'?{...x,id:nid}:nid):x);clash.id=nid}
+  o.commands.unshift({id:1,name:'串播',type:'chain',builtin:true})}
+const callId=x=>typeof x==='object'&&x?x.id:x,callArg=x=>typeof x==='object'&&x?(x.arg||''):'';
 
 /* ---------- 圖片（sheet）：原圖 → 去背 → 偵測圖塊 ---------- */
 function mkSheet(path,label,img,local){const cv=document.createElement('canvas');cv.width=img.naturalWidth||img.width;cv.height=img.naturalHeight||img.height;const g=cv.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0);
@@ -281,11 +296,22 @@ function detect(s){const W=s.W,H=s.H,d=s.data,M=new Uint8Array(W*H);for(let i=0;
   s.boxes=rows.flatMap(r=>r.b.sort((a,b)=>a.x-b.x)).concat(s.manual)}
 function loadImage(src){return new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=src})}
 function addSheet(path,label,im,local,inPool){const s=mkSheet(path,label,im,local);s.inPool=inPool;s.removed=new Set();SHEETS.push(s);if(inPool)syncPool(s);return s}
-async function ensureSheet(path){if(sheetOf(path))return;const im=await loadImage('../'+path+'?'+Date.now());if(im&&!sheetOf(path))addSheet(path,path.split('/').pop(),im,false,false)}
-function safeName(n){n=n.replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'')||'sheet';let k=n,i=2;while(sheetOf('assets/anim/'+k+'.png'))k=n+'_'+i++;return k}
-async function openFiles(files){let last=null,full=0;for(const fl of files){if(!/^image\//.test(fl.type))continue;const im=await loadImage(URL.createObjectURL(fl));if(!im){say('讀不了 '+fl.name,1);continue}
-    const before=POOL.length,s=addSheet('assets/anim/'+safeName(fl.name)+'.png',fl.name,im,true,true);last=s;full+=s.boxes.length-(POOL.length-before)}
+// 找圖：先找開啟的資料夾，再找網址（工具放在遊戲旁邊時）
+async function readPath(path){if(DIR){try{let h=DIR;const ps=path.split('/');for(const n of ps.slice(0,-1))h=await h.getDirectoryHandle(n);return await (await h.getFileHandle(ps[ps.length-1])).getFile()}catch(e){}}
+  if(BASE){try{const r=await fetch(BASE+path,{cache:'no-cache'});if(r.ok)return await r.blob()}catch(e){}}return null}
+async function sheetFromBlob(path,label,blob,local,inPool){const im=await loadImage(URL.createObjectURL(blob));if(!im)return null;const s=addSheet(path,label,im,local,inPool);s.src=blob;return s}
+async function ensureSheet(path){if(sheetOf(path))return;const b=await readPath(path);if(b&&!sheetOf(path))await sheetFromBlob(path,path.split('/').pop(),b,false,false)}
+function imgDir(){const d=(CFG&&CFG.imageDir||'').replace(/^\/+|\/+$/g,'');return d?d+'/':''}
+function safeName(n){n=n.replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'')||'sheet';let k=n,i=2;while(sheetOf(imgDir()+k+'.png'))k=n+'_'+i++;return k}
+async function openFiles(files){let last=null,full=0,matched=0;const missing=[...usedPaths()].filter(p=>!sheetOf(p));
+  for(const fl of files){if(!/^image\//.test(fl.type))continue;
+    const hit=missing.find(p=>p.split('/').pop().toLowerCase()===fl.name.toLowerCase()&&!sheetOf(p));
+    if(hit){const s=await sheetFromBlob(hit,fl.name,fl,false,false);if(s){matched++;last=s}continue}
+    const im=await loadImage(URL.createObjectURL(fl));if(!im){say('讀不了 '+fl.name,1);continue}
+    const before=POOL.length,s=addSheet(imgDir()+safeName(fl.name)+'.png',fl.name,im,true,true);if(/png$/i.test(fl.type)&&!s.bgOn)s.src=fl;last=s;full+=s.boxes.length-(POOL.length-before)}
+  if(matched){refreshPoolFromFrames();syncUI()}
   if(last){sheetIdx=SHEETS.indexOf(last);syncSheetUI();buildLib();
+    if(!last.local){say(`找回 ${matched} 張動作用到的圖`);return}
     say(`已開啟 ${last.label}：切出 ${last.boxes.length} 個圖塊放進素材庫${last.bgOn?'（已自動去背）':''}。拖進播放順序才會加入動作。`+(full>0?` 素材庫滿了（${MAXLIB}），有 ${full} 個沒放進去。`:''),full>0)}}
 
 /* ---------- 素材庫 ---------- */
@@ -366,51 +392,61 @@ async function idbGet(){try{const db=await idb();return await new Promise(ok=>{c
 async function idbPut(v,key='cfg'){const db=await idb();return new Promise((ok,no)=>{const tx=db.transaction('kv','readwrite');v===null?tx.objectStore('kv').delete(key):tx.objectStore('kv').put(v,key);tx.oncomplete=ok;tx.onerror=()=>no(tx.error)})}
 async function idbGetKey(key){try{const db=await idb();return await new Promise(ok=>{const q=db.transaction('kv','readonly').objectStore('kv').get(key);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}
 /* ---------- 直接寫進遊戲資料夾（File System Access，Chrome／Edge） ---------- */
-async function findGameDir(d){const has=async(h,n,k)=>{try{k==='dir'?await h.getDirectoryHandle(n):await h.getFileHandle(n);return true}catch(e){return false}};
-  if(await has(d,'index.html')&&await has(d,'assets','dir'))return d;
-  if(d.name==='assets'||d.name==='tools')return null;
-  for(const path of[['Night_Market_Emergency'],['game','Night_Market_Emergency']]){let h=d;try{for(const n of path)h=await h.getDirectoryHandle(n);if(await has(h,'index.html'))return h}catch(e){}}return null}
+async function exists(dir,path){try{let h=dir;const ps=path.split('/');for(const n of ps.slice(0,-1))h=await h.getDirectoryHandle(n);await h.getFileHandle(ps[ps.length-1]);return true}catch(e){return false}}
 async function writeFile(dir,parts,data){let h=dir;for(const n of parts.slice(0,-1))h=await h.getDirectoryHandle(n,{create:true});const fh=await h.getFileHandle(parts[parts.length-1],{create:true}),w=await fh.createWritable();await w.write(data);await w.close()}
-$('#saveDir').onclick=async e=>{if(!window.showDirectoryPicker){say('這個瀏覽器（Firefox）不支援直接寫資料夾：請用 Chrome 或 Edge 開工具，或改用「下載 JSON＋圖（zip）」',1);return}
-  try{let dir=e.shiftKey?null:await idbGetKey('dir');
-    if(dir&&(await dir.queryPermission({mode:'readwrite'}))!=='granted'&&(await dir.requestPermission({mode:'readwrite'}))!=='granted')dir=null;
-    if(!dir){say('請選遊戲資料夾（index.html 所在的 Night_Market_Emergency）');const pick=await window.showDirectoryPicker({id:'yeshi-game',mode:'readwrite'});dir=await findGameDir(pick);
-      if(!dir){say('這個資料夾裡找不到遊戲的 index.html 和 assets，請選 Night_Market_Emergency 資料夾',1);return}try{await idbPut(dir,'dir')}catch(e){}}
-    const jt=fmt(cleanCfg());await writeFile(dir,['assets','sprites.json'],jt);await writeFile(dir,['assets','sprites.js'],jsOf(jt));
-    const b=await blobsFor(usedPaths());for(const p in b)await writeFile(dir,p.split('/'),b[p]);
-    await idbPut({json:cleanCfg(),pool:POOL.map(({id,...t})=>t),blobs:await blobsFor(new Set([...usedPaths(),...POOL.map(t=>t.path)])),t:Date.now()});savedAt=JSON.stringify({c:CFG,p:POOL});
-    say(`已寫進「${dir.name}」資料夾（sprites.json、sprites.js${Object.keys(b).length?`、${Object.keys(b).length} 張圖`:''}）：重新整理本機遊戲就會套用`)}
+async function pickDir(mode){if(!window.showDirectoryPicker){say('這個瀏覽器（Firefox）不能直接讀寫資料夾：請用 Chrome 或 Edge 開工具，或改用「開啟 JSON（＋圖）」和「下載 zip」',1);return null}
+  return await window.showDirectoryPicker({id:'sprite-tool',mode})}
+async function okPerm(d,mode){try{return(await d.queryPermission({mode}))==='granted'||(await d.requestPermission({mode}))==='granted'}catch(e){return false}}
+$('#saveDir').onclick=async e=>{try{let dir=e.shiftKey?null:(DIR||await idbGetKey('dir'));
+    if(dir&&!(await okPerm(dir,'readwrite')))dir=null;
+    if(!dir){say('請選要存檔的資料夾（JSON 會放在這裡，圖片放在裡面的 '+(imgDir()||'同一層')+'）');dir=await pickDir('readwrite');if(!dir)return;try{await idbPut(dir,'dir')}catch(e){}}
+    DIR=dir;const nm=projFile(),jt=fmt(cleanCfg());await writeFile(dir,[nm+'.json'],jt);await writeFile(dir,[nm+'.js'],jsOf(jt));
+    let n=0;for(const p of usedPaths()){const sh=sheetOf(p);if(!sh)continue;if(sh.local||sh.bgOn||!(await exists(dir,p))){await writeFile(dir,p.split('/'),await exportBlob(sh));sh.local=false;n++}}
+    await saveBrowser();say(`已寫進「${dir.name}」：${nm}.json、${nm}.js${n?`、${n} 張圖`:''}。遊戲重新整理就會套用`)}
   catch(err){if(err&&err.name==='AbortError')say('取消了');else say('寫入失敗：'+err,1)}};
+$('#openDir').onclick=async()=>{try{const dir=await pickDir('readwrite');if(!dir)return;const js=[];for await(const [n,h] of dir.entries())if(h.kind==='file'&&/\.json$/i.test(n))js.push(n);
+    let pickN=js[0];if(!js.length){say('這個資料夾裡沒有 JSON：如果要從這裡開始新專案，先按「新專案」再按「存到資料夾」選這裡',1);return}
+    if(js.length>1){const a=prompt('要開哪一個？\n'+js.map((n,i)=>(i+1)+'. '+n).join('\n'),'1');if(!a)return;pickN=js[(+a||1)-1]||js[0]}
+    const t=await (await (await dir.getFileHandle(pickN)).getFile()).text();const j=JSON.parse(t);if(!j.characters){say(pickN+' 不是這個工具的檔案',1);return}
+    snap();DIR=dir;BASE=null;try{await idbPut(dir,'dir')}catch(e){}CFG=normalize(j);if(!j.name)CFG.name=pickN.replace(/\.json$/i,'');await loadProjectImages();say(`已開啟「${dir.name}/${pickN}」`)}
+  catch(err){if(err&&err.name==='AbortError')say('取消了');else say('開啟失敗：'+err,1)}};
 function usedPaths(){const u=new Set();for(const c of Object.values(CFG.characters))for(const a of Object.values(c.actions||{}))for(const f of a.frames||[])u.add(f.img);return u}
 function sheetBlob(s){return new Promise(ok=>s.cv.toBlob(ok,'image/png'))}
-async function blobsFor(paths){const b={};for(const p of paths){const s=sheetOf(p);if(s&&s.local)b[p]=await sheetBlob(s)}return b}
+async function exportBlob(s){return(!s.bgOn&&s.src&&/png/i.test(s.src.type||'png'))?s.src:await sheetBlob(s)}
+async function blobsFor(paths,all){const b={};for(const p of paths){const s=sheetOf(p);if(s&&(all||s.local||s.bgOn))b[p]=await exportBlob(s)}return b}
+function projFile(){return((CFG.name||'sprites').replace(/[\\/:*?"<>|]+/g,'_').trim())||'sprites'}
+async function saveBrowser(){await idbPut({json:cleanCfg(),pool:POOL.map(({id,...t})=>t),blobs:await blobsFor(new Set([...usedPaths(),...POOL.map(t=>t.path)]),true),t:Date.now()});savedAt=JSON.stringify({c:CFG,p:POOL})}
+function refreshPoolFromFrames(){const seen=new Set(POOL.map(t=>t.path+'|'+bkey(t)));for(const c of Object.values(CFG.characters))for(const a of Object.values(c.actions))for(const f of a.frames){const k=f.img+'|'+bkey(f);if(seen.has(k)||POOL.length>=MAXLIB||!sheetOf(f.img))continue;seen.add(k);POOL.push({id:nid++,path:f.img,x:f.x,y:f.y,w:f.w,h:f.h,auto:false})}}
+async function loadProjectImages(keep){if(!keep){SHEETS.length=0;POOL=[];libSel.clear()}sheetIdx=0;await Promise.all([...usedPaths()].map(ensureSheet));refreshPoolFromFrames();
+  for(const s of SHEETS)s.removed=new Set(s.boxes.filter(b=>!poolHas(s.path,b)).map(bkey));who=Object.keys(CFG.characters)[0];cur=Object.keys(C().actions)[0]||null;sel=0;
+  syncUI();syncSheetUI();buildCmds();const miss=[...usedPaths()].filter(p=>!sheetOf(p));if(miss.length)say('找不到圖：'+miss.join('、')+'。請用「開啟 JSON（＋圖）」或圖片區的「開啟圖片」把這些檔案選進來',1)}
 
-async function boot(){let src='預設值';const rec=await idbGet();
-  if(rec&&rec.json){CFG=normalize(rec.json);src='這台電腦存的設定';
-    for(const p in rec.blobs||{}){const im=await loadImage(URL.createObjectURL(rec.blobs[p]));if(im){const s=addSheet(p,p.split('/').pop()+'（這台電腦）',im,true,false);s.bgOn=false;process(s)}}}
-  else{try{const r=await fetch('../assets/sprites.json',{cache:'no-cache'});if(r.ok){CFG=normalize(await r.json());src='GitHub 上的 sprites.json'}}catch(e){}
-    if(!CFG){await new Promise(ok=>{const sc=document.createElement('script');sc.src='../assets/sprites.js?'+Date.now();sc.onload=sc.onerror=ok;document.head.appendChild(sc)});if(window.YESHI_SPRITES){CFG=normalize(window.YESHI_SPRITES);src='assets/sprites.js'}}}
-  if(!CFG)CFG=gridDefault();
+async function boot(){let src='新專案';const rec=await idbGet();
+  if(rec&&rec.json){CFG=normalize(rec.json);src='這個瀏覽器存的專案';
+    for(const p in rec.blobs||{}){const s=await sheetFromBlob(p,p.split('/').pop(),rec.blobs[p],false,false);if(s){s.bgOn=false;process(s)}}}
+  else{// 工具放在遊戲的 tools/ 資料夾時，預設開遊戲的 assets/sprites.json
+    try{const r=await fetch('../assets/sprites.json',{cache:'no-cache'});if(r.ok){CFG=normalize(await r.json());BASE='../assets/';src='../assets/sprites.json'}}catch(e){}}
+  if(!CFG)CFG=emptyProj();
   await Promise.all([...usedPaths()].map(ensureSheet));
-  if(rec&&rec.pool){POOL=rec.pool.filter(t=>sheetOf(t.path)).map(t=>({...t,id:nid++}))}
-  else{// 素材庫一開始放動作已經用到的圖
-    const seen=new Set();for(const c of Object.values(CFG.characters))for(const a of Object.values(c.actions))for(const f of a.frames){const k=f.img+'|'+bkey(f);if(seen.has(k)||POOL.length>=MAXLIB)continue;seen.add(k);POOL.push({id:nid++,path:f.img,x:f.x,y:f.y,w:f.w,h:f.h,auto:false})}}
+  if(rec&&rec.pool){POOL=rec.pool.filter(t=>sheetOf(t.path)).map(t=>({...t,id:nid++}))}else refreshPoolFromFrames();
   for(const s of SHEETS){s.removed=new Set(s.boxes.filter(b=>!poolHas(s.path,b)).map(bkey))}
-  cur=Object.keys(C().actions)[0]||null;
-  if(location.protocol==='file:')say('注意：這個工具要用網址打開（https://jamiace.github.io/html/game/Night_Market_Emergency/tools/sprite-align.html），直接開檔案時瀏覽器不准讀圖片像素，去背和切圖會失效',1);else say('已載入：'+src);syncUI();syncSheetUI();buildCmds()}
+  who=Object.keys(CFG.characters)[0];cur=Object.keys(C().actions)[0]||null;
+  say('已載入：'+src+(location.protocol==='file:'&&!window.showDirectoryPicker?'。注意：Firefox 直接開檔案時不能寫入資料夾，請用 Edge／Chrome 開這個檔案':''),location.protocol==='file:'&&!window.showDirectoryPicker);syncUI();syncSheetUI();buildCmds()}
 
 /* ---------- 動作清單 ---------- */
-function useOf(name){const u=C().use||{};return SLOTS.filter(([s])=>u[s]===name)}
+function useOf(name){const u=C().use||{};return STATES().filter(([s])=>u[s]===name)}
 function syncActs(){const c=C(),box=$('#anims');box.innerHTML='';
   for(const name of Object.keys(c.actions)){const a=c.actions[name],tot=a.frames.reduce((s,f)=>s+(f.off?0:+f.ms||0),0),b=document.createElement('button');b.className='anim'+(name===cur?' on':'');
     const t=document.createElement('div');t.className='t';const sp=document.createElement('span');sp.textContent=name;const sm=document.createElement('small');const hn=a.frames.filter(f=>f.hit).length;sm.textContent=`${a.frames.length} 張・${(tot/1000).toFixed(2)} 秒`+(hn?`・⚔${hn}`:'');t.append(sp,sm);b.appendChild(t);
-    for(const [,nm] of useOf(name)){const u=document.createElement('span');u.className='use';u.textContent='遊戲：'+nm;b.appendChild(document.createTextNode(' '));b.appendChild(u)}
+    for(const [,nm] of useOf(name)){const u=document.createElement('span');u.className='use';u.textContent='狀態：'+nm;b.appendChild(document.createTextNode(' '));b.appendChild(u)}
     b.onclick=()=>{cur=name;sel=0;stripSel.clear();syncUI()};box.appendChild(b)}
   $('#actEdit').style.display=cur?'':'none';
-  if(cur){$('#actName').value=cur;const us=$('#actUse');us.innerHTML='<option value="">不在遊戲中使用</option>'+SLOTS.map(([s,nm])=>{const o=(c.use||{})[s];return`<option value="${s}">${nm}${o&&o!==cur?'（目前是「'+o.replace(/[<&]/g,'')+'」）':''}</option>`}).join('');
+  $('#useRow').style.display=STATES().length?'':'none';
+  if(cur){$('#actName').value=cur;const us=$('#actUse');us.innerHTML='<option value="">（不對應）</option>'+STATES().map(([s,nm])=>{const o=(c.use||{})[s];return`<option value="${s}">${nm}${o&&o!==cur?'（目前是「'+o.replace(/[<&]/g,'')+'」）':''}</option>`}).join('');
     const mine=useOf(cur);us.value=mine.length?mine[0][0]:''}
-  const miss=SLOTS.filter(([s])=>!(c.use||{})[s]||!c.actions[c.use[s]]||!c.actions[c.use[s]].frames.length).map(x=>x[1]);
-  $('#useWarn').textContent=miss.length?`遊戲裡還沒有動作的狀態：${miss.join('、')}（會先用「原地等待／排隊」代替）`:''}
+  const miss=STATES().filter(([s])=>!(c.use||{})[s]||!c.actions[c.use[s]]||!c.actions[c.use[s]].frames.length).map(x=>x[1]);
+  $('#useWarn').textContent=miss.length?`還沒有對應動作的狀態：${miss.join('、')}`:'';
+  if(document.activeElement!==$('#states'))$('#states').value=(CFG.states||[]).map(x=>x.label?x.key+'='+x.label:x.key).join('\n')}
 function addAction(){const n=$('#newName').value.trim();if(!n){$('#newName').focus();return}if(C().actions[n]){say('已經有叫「'+n+'」的動作',1);return}
   snap();C().actions[n]={frames:[]};cur=n;sel=0;$('#newName').value='';syncUI();buildCmds();say(`已建立「${n}」，從素材庫把圖拖進播放順序`)}
 $('#addAct').onclick=addAction;$('#newName').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)addAction()});
@@ -421,7 +457,8 @@ $('#dupAct').onclick=()=>{if(!cur)return;const c=C();let n=cur+' 副本',i=2;whi
 $('#delAct').onclick=()=>{if(!cur||!confirm(`刪除動作「${cur}」？（素材庫的圖不會被刪）`))return;const c=C();snap();delete c.actions[cur];for(const s in c.use||{})if(c.use[s]===cur)delete c.use[s];cur=Object.keys(c.actions)[0]||null;sel=0;syncUI()};
 
 /* ---------- 介面同步 ---------- */
-function syncUI(){const c=C();$('#who').value=who;$('#scale').value=Math.round(c.scale*1000)/10;
+function syncWho(){const w=$('#who');w.innerHTML='';for(const k of Object.keys(CFG.characters)){const o=document.createElement('option');o.value=k;o.textContent=k;w.appendChild(o)}w.value=who;$('#chDel').disabled=Object.keys(CFG.characters).length<2;if(document.activeElement!==$('#projName'))$('#projName').value=CFG.name||'sprites'}
+function syncUI(){const c=C();syncWho();$('#scale').value=Math.round(c.scale*1000)/10;
   if(cur&&!c.actions[cur])cur=Object.keys(c.actions)[0]||null;
   syncActs();const f0=A().frames[0];$('#scaleHint').textContent=f0?`例如第 1 張在遊戲裡大約 ${Math.round(f0.w*c.scale)} × ${Math.round(f0.h*c.scale)} 點。`:'';
   if(sel>=A().frames.length)sel=Math.max(0,A().frames.length-1);
@@ -445,36 +482,41 @@ function removeFrames(idx){if(!idx.length)return;snap();const del=new Set(idx);c
 function toggleHit(){const F=A().frames;if(!F[sel])return;snap();const idx=[...new Set([sel,...stripSel])].filter(i=>F[i]),v=!F[sel].hit;for(const i of idx){if(v)F[i].hit=true;else delete F[i].hit}syncUI();say(v?`第 ${idx.map(i=>i+1).join('、')} 張設為作用幀`:'已取消作用幀')}
 $('#hitBtn').onclick=toggleHit;$('#cpBtn').onclick=copyFrames;$('#psBtn').onclick=pasteFrames;
 /* ---------- 指令表與作用參數 ---------- */
-const MAXCMD=256,MAXCALL=16,TYPE={formula:'呼叫公式',action:'播放動作'};
+const MAXCMD=256,MAXCALL=16,TYPE={chain:'串播',formula:'呼叫公式',action:'播放動作'};
 const cmdById=id=>CFG.commands.find(c=>c.id===id);
-function cmdLabel(c){return`#${c.id} ${TYPE[c.type]}：${c.name||'（未命名）'}`+(c.type==='action'&&c.action?` → ${c.action}`:'')}
-function cmdUses(id){let n=0;for(const ch of Object.values(CFG.characters))for(const a of Object.values(ch.actions))for(const f of a.frames)for(const x of f.calls||[])if(x===id)n++;return n}
+function cmdLabel(c){return c.type==='chain'?`#${c.id} 串播（內建）`:`#${c.id} ${TYPE[c.type]}：${c.name||'（未命名）'}`+(c.type==='action'&&c.action?` → ${c.action}`:'')}
+function callLabel(x){const c=cmdById(callId(x));if(!c)return`#${callId(x)}（已刪除）`;return c.type==='chain'?`串播：${callArg(x)||'（還沒指定特效）'}`:cmdLabel(c)}
+function cmdUses(id){let n=0;for(const ch of Object.values(CFG.characters))for(const a of Object.values(ch.actions))for(const f of a.frames)for(const x of f.calls||[])if(callId(x)===id)n++;return n}
 function buildCmds(){const tb=$('#cmdTbl tbody');tb.innerHTML='';const names=new Set();for(const ch of Object.values(CFG.characters))for(const k of Object.keys(ch.actions))names.add(k);
   $('#actNames').innerHTML='';for(const n of names){const o=document.createElement('option');o.value=n;$('#actNames').appendChild(o)}
   for(const c of CFG.commands){const tr=document.createElement('tr');
     const td=(cls)=>{const d=document.createElement('td');if(cls)d.className=cls;tr.appendChild(d);return d};
     td('id').textContent='#'+c.id;
+    if(c.type==='chain'){td().innerHTML='<b>串播</b>';td().textContent='內建';td().innerHTML='<span style="color:var(--mut)">同時播放一段特效（例如揮劍時播刀光）。特效名稱或編號在作用幀裡填，可以先空著。</span>';td('used').textContent=cmdUses(c.id)?cmdUses(c.id)+' 處':'—';td();tb.appendChild(tr);continue}
     const nm=document.createElement('input');nm.type='text';nm.value=c.name||'';nm.placeholder=c.type==='formula'?'公式名稱，例如 普通攻擊':'名稱，例如 刀光';nm.onchange=()=>{snap();c.name=nm.value.trim();syncCalls()};td().appendChild(nm);
     const ty=document.createElement('select');ty.innerHTML='<option value="formula">呼叫公式</option><option value="action">播放動作</option>';ty.value=c.type;ty.onchange=()=>{snap();c.type=ty.value;buildCmds();syncFrame()};td().appendChild(ty);
     const ct=document.createElement('input');ct.type='text';if(c.type==='formula'){ct.value=c.formula||'';ct.placeholder='公式內容，例如 傷害 = 攻擊力 × 1.5';ct.onchange=()=>{snap();c.formula=ct.value}}
     else{ct.value=c.action||'';ct.placeholder='要播放的動作名稱';ct.setAttribute('list','actNames');ct.onchange=()=>{snap();c.action=ct.value.trim();syncCalls()}}td().appendChild(ct);
     td('used').textContent=cmdUses(c.id)?cmdUses(c.id)+' 處':'—';
     const del=document.createElement('button');del.textContent='×';del.className='danger';del.title='刪除這條指令';del.onclick=()=>{const u=cmdUses(c.id);if(u&&!confirm(`#${c.id} 有 ${u} 處作用幀在用，刪掉會一起拿掉，確定？`))return;snap();CFG.commands=CFG.commands.filter(x=>x!==c);
-      for(const ch of Object.values(CFG.characters))for(const a of Object.values(ch.actions))for(const f of a.frames)if(f.calls){f.calls=f.calls.filter(x=>x!==c.id);if(!f.calls.length)delete f.calls}buildCmds();syncFrame();buildStrip()};td().appendChild(del);
+      for(const ch of Object.values(CFG.characters))for(const a of Object.values(ch.actions))for(const f of a.frames)if(f.calls){f.calls=f.calls.filter(x=>callId(x)!==c.id);if(!f.calls.length)delete f.calls}buildCmds();syncFrame();buildStrip()};td().appendChild(del);
     tb.appendChild(tr)}
   $('#cmdCount').textContent=`　${CFG.commands.length} / ${MAXCMD}`;$('#cmdAddF').disabled=$('#cmdAddA').disabled=CFG.commands.length>=MAXCMD}
 function addCmd(type){if(CFG.commands.length>=MAXCMD)return;snap();const id=CFG.commands.reduce((m,c)=>Math.max(m,c.id),0)+1;CFG.commands.push(type==='formula'?{id,name:'',type,formula:''}:{id,name:'',type,action:''});buildCmds();
   const rows=document.querySelectorAll('#cmdTbl tbody tr');const inp=rows[rows.length-1].querySelector('input');inp.focus();$('#cmdWrap').scrollTop=1e6}
 $('#cmdAddF').onclick=()=>addCmd('formula');$('#cmdAddA').onclick=()=>addCmd('action');
 function syncCalls(){const f=A().frames[sel],box=$('#calls'),pk=$('#callPick');box.innerHTML='';
-  pk.innerHTML=CFG.commands.length?CFG.commands.map(c=>`<option value="${c.id}"></option>`).join(''):'<option value="">（指令表是空的，先到下方指令表新增）</option>';
+  const keep=pk.value;pk.innerHTML=CFG.commands.map(c=>`<option value="${c.id}"></option>`).join('');if(keep&&cmdById(+keep))pk.value=keep;
   [...pk.options].forEach((o,i)=>{if(CFG.commands[i])o.textContent=cmdLabel(CFG.commands[i])});
   const calls=(f&&f.calls)||[];$('#callCnt').textContent=f?`${calls.length} / ${MAXCALL}`:'';
   $('#callAdd').disabled=!f||!CFG.commands.length||calls.length>=MAXCALL;pk.disabled=!f||!CFG.commands.length;
-  calls.forEach((id,i)=>{const c=cmdById(id),ch=document.createElement('span');ch.className='chip';const t=document.createElement('span');t.textContent=`${i+1}. `+(c?cmdLabel(c):`#${id}（已刪除）`);ch.appendChild(t);
+  const pc=cmdById(+pk.value);$('#callArg').style.display=pc&&pc.type==='chain'?'':'none';$('#callArg').disabled=!f;
+  calls.forEach((cl,i)=>{const c=cmdById(callId(cl)),ch=document.createElement('span');ch.className='chip';const t=document.createElement('span');t.textContent=`${i+1}. `+callLabel(cl);ch.appendChild(t);
+    if(c&&c.type==='chain'){t.style.cursor='pointer';t.title='點一下改特效名稱或編號';t.onclick=()=>{const v=prompt('串播的特效名稱或編號（可以空著）',callArg(cl));if(v==null)return;snap();calls[i]={id:c.id,arg:v.trim()};syncCalls();buildStrip()}}
     if(i>0){const up=document.createElement('button');up.textContent='←';up.title='往前';up.onclick=()=>{snap();[calls[i-1],calls[i]]=[calls[i],calls[i-1]];syncCalls();buildStrip()};ch.appendChild(up)}
     const x=document.createElement('button');x.textContent='×';x.title='拿掉';x.onclick=()=>{snap();calls.splice(i,1);if(!calls.length)delete f.calls;syncCalls();buildStrip();buildCmds()};ch.appendChild(x);box.appendChild(ch)})}
-$('#callAdd').onclick=()=>{const f=A().frames[sel],id=+$('#callPick').value;if(!f||!id)return;f.calls=f.calls||[];if(f.calls.length>=MAXCALL){say(`一張最多 ${MAXCALL} 條`,1);return}snap();f.calls.push(id);if(!f.hit){f.hit=true;say('已自動設為作用幀')}syncUI();buildCmds()};
+$('#callPick').onchange=e=>{e.target.blur();syncCalls()};
+$('#callAdd').onclick=()=>{const f=A().frames[sel],id=+$('#callPick').value,c=cmdById(id);if(!f||!c)return;f.calls=f.calls||[];if(f.calls.length>=MAXCALL){say(`一張最多 ${MAXCALL} 條`,1);return}snap();f.calls.push(c.type==='chain'?{id,arg:$('#callArg').value.trim()}:id);$('#callArg').value='';if(!f.hit){f.hit=true;say('已自動設為作用幀')}syncUI();buildCmds()};
 
 /* ---------- 時間軸 ---------- */
 const tl=$('#tl'),tg=tl.getContext('2d');let pvK=-1;
@@ -557,18 +599,30 @@ ed.addEventListener('wheel',e=>{e.preventDefault();const z=$('#zoom');z.value=Ma
 
 /* ---------- 預覽 ---------- */
 const pv=$('#pv'),pg=pv.getContext('2d');let pt=0,last=performance.now();
+let pvFx=[],pvLastK=-1;
+function findAct(name){if(!name)return null;let a=C().actions[name];if(a)return a;const i=name.indexOf('/');if(i>0){const ch=CFG.characters[name.slice(0,i)];a=ch&&ch.actions[name.slice(i+1)];if(a)return a}for(const ch of Object.values(CFG.characters))if(ch.actions[name])return ch.actions[name];return null}
 function frameAt(F,ms){const tot=F.reduce((s,f)=>s+(f.off?0:f.ms),0);if(!tot)return-1;let m=ms%tot,k=-1;for(let i=0;i<F.length;i++){if(F[i].off)continue;k=i;if(m<F[i].ms)return i;m-=F[i].ms}return k}
 function drawPv(now){const dt=(now-last)/1000;last=now;if(playing)pt+=dt;const W=pv.width,H=pv.height,c=C(),F=A().frames,Z=+$('#pz').value;
   pg.fillStyle='#2b2631';pg.fillRect(0,0,W,H);pg.save();pg.translate(W/2,H*.62);pg.scale(Z,Z);
   pg.strokeStyle='rgba(255,255,255,.12)';pg.lineWidth=1/Z;for(let i=-3;i<=3;i++){pg.beginPath();pg.moveTo(i*48-24,-200);pg.lineTo(i*48-24,200);pg.stroke();pg.beginPath();pg.moveTo(-200,i*48-24+15);pg.lineTo(200,i*48-24+15);pg.stroke()}
   pg.fillStyle='rgba(0,0,0,.4)';pg.beginPath();pg.ellipse(0,14,15,5,0,0,7);pg.fill();let k=-1;
-  k=F.length?(playing?frameAt(F,pt*1000):sel):-1;if(k>=0){const f=F[k],s=sheetOf(f.img),sc=c.scale,isRun=useOf(cur).some(([u])=>u==='run'||u==='urgent'),b=bob&&isRun?Math.sin(pt*11)*.8:0,ax=f.ax==null?.5:f.ax,ay=f.ay==null?1:f.ay;
+  k=F.length?(playing?frameAt(F,pt*1000):sel):-1;if(k>=0){const f=F[k],s=sheetOf(f.img),sc=c.scale,isRun=true,b=bob&&isRun?Math.sin(pt*11)*.8:0,ax=f.ax==null?.5:f.ax,ay=f.ay==null?1:f.ay;
     if(s){pg.save();pg.scale(flip?-1:1,1);pg.drawImage(s.cv,f.x,f.y,f.w,f.h,(-f.w*ax+f.dx)*sc,15+(-f.h*ay+f.dy)*sc+b,f.w*sc,f.h*sc);pg.restore()}
+    // 串播：播到作用幀時同時播放特效
+    if(playing&&k!==pvLastK){pvLastK=k;if(f.hit)for(const x of f.calls||[]){const c=cmdById(callId(x));if(c&&c.type==='chain'){const fa=findAct(callArg(x));if(fa&&fa.frames.length)pvFx.push({F:fa.frames,t0:pt})}}}
+    pvFx=pvFx.filter(fx=>{const tot=fx.F.reduce((a,q)=>a+(q.off?0:q.ms),0),e=(pt-fx.t0)*1000;if(!tot||e>=tot)return false;const q=fx.F[frameAt(fx.F,e)],s2=q&&sheetOf(q.img);
+      if(s2){const qx=q.ax==null?.5:q.ax,qy=q.ay==null?1:q.ay;pg.save();pg.scale(flip?-1:1,1);pg.drawImage(s2.cv,q.x,q.y,q.w,q.h,(-q.w*qx+q.dx)*sc,15+(-q.h*qy+q.dy)*sc,q.w*sc,q.h*sc);pg.restore()}return true})
     if(f.hit){pg.strokeStyle='rgba(255,80,90,.9)';pg.lineWidth=3/Z;pg.beginPath();pg.ellipse(0,14,26,9,0,0,7);pg.stroke()}}
-  pg.restore();pg.fillStyle='rgba(255,255,255,.6)';pg.font='22px sans-serif';pg.fillText(k>=0?`${k+1} / ${F.length}`:F.length?'全部都關閉了':'沒有圖',14,32);if(k>=0&&F[k].hit){pg.fillStyle='#ff5a64';pg.font='bold 30px sans-serif';pg.fillText('⚔ 作用幀',14,70);pg.font='20px sans-serif';(F[k].calls||[]).slice(0,8).forEach((id,i)=>{const c=cmdById(id);pg.fillText(c?cmdLabel(c):'#'+id,14,100+i*26)})}}
+  pg.restore();pg.fillStyle='rgba(255,255,255,.6)';pg.font='22px sans-serif';pg.fillText(k>=0?`${k+1} / ${F.length}`:F.length?'全部都關閉了':'沒有圖',14,32);if(k>=0&&F[k].hit){pg.fillStyle='#ff5a64';pg.font='bold 30px sans-serif';pg.fillText('⚔ 作用幀',14,70);pg.font='20px sans-serif';(F[k].calls||[]).slice(0,8).forEach((x,i)=>{pg.fillText(callLabel(x),14,100+i*26)})}}
 function loop(now){if(CFG){drawEd();drawPv(now);drawTl()}requestAnimationFrame(loop)}
 
 /* ---------- 控制項 ---------- */
+$('#chAdd').onclick=()=>{const n=(prompt('新角色名稱（中英文都可以）')||'').trim();if(!n)return;if(CFG.characters[n]){say('已經有「'+n+'」',1);return}snap();CFG.characters[n]={scale:C().scale||1,use:{},actions:{}};who=n;cur=null;sel=0;syncUI()};
+$('#chRen').onclick=()=>{const n=(prompt('角色「'+who+'」改名為',who)||'').trim();if(!n||n===who)return;if(CFG.characters[n]){say('已經有「'+n+'」',1);return}snap();const o={};for(const k of Object.keys(CFG.characters))o[k===who?n:k]=CFG.characters[k];CFG.characters=o;who=n;syncUI()};
+$('#chDel').onclick=()=>{if(Object.keys(CFG.characters).length<2)return;if(!confirm('刪除角色「'+who+'」和它所有的動作？'))return;snap();delete CFG.characters[who];who=Object.keys(CFG.characters)[0];cur=Object.keys(C().actions)[0]||null;syncUI()};
+$('#projName').onchange=e=>{const v=e.target.value.trim().replace(/\.json$/i,'');if(!v){e.target.value=CFG.name;return}snap();CFG.name=v};
+$('#states').onchange=e=>{snap();const seen=new Set();CFG.states=e.target.value.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.search(/[=＝:：]/);return i<0?{key:l,label:''}:{key:l.slice(0,i).trim(),label:l.slice(i+1).trim()}}).filter(x=>x.key&&!seen.has(x.key)&&seen.add(x.key));syncUI()};
+$('#newProj').onclick=()=>{if(!confirm('開新專案？目前的內容如果還沒存會不見（可以按復原找回）'))return;snap();CFG=emptyProj();DIR=null;BASE=null;SHEETS.length=0;POOL=[];libSel.clear();who='角色1';cur=null;sel=0;syncUI();syncSheetUI();buildCmds();say('已開新專案：先開圖片，再新增動作')};
 $('#who').onchange=e=>{e.target.blur();who=e.target.value;cur=Object.keys(C().actions)[0]||null;sel=0;stripSel.clear();syncUI()};
 $('#scale').onchange=e=>{snap();C().scale=Math.max(.05,(+e.target.value||70)/100);syncUI()};
 for(const id of['dx','dy']){$('#'+id).onchange=e=>{const f=A().frames[sel];if(!f)return;if(!numSnap)snap();numSnap=false;f[id]=Math.round(+e.target.value||0);buildStrip()};$('#'+id).oninput=e=>{const f=A().frames[sel];if(f&&e.target.value!==''&&!isNaN(+e.target.value)){if(!numSnap){snap();numSnap=true}f[id]=Math.round(+e.target.value)}}}
@@ -588,15 +642,18 @@ $('#undo').onclick=()=>{const s=hist.pop();undoLbl();if(s){const o=JSON.parse(s)
 function fmt(o){return JSON.stringify(o,null,1).replace(/\{\s*("img"[^{}]*?)\s*\}/g,(m,b)=>'{'+b.replace(/\s*\n\s*/g,' ')+'}')+'\n'}
 function cleanCfg(){return JSON.parse(JSON.stringify(CFG))}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-$('#dlJson').onclick=()=>{download(new Blob([fmt(cleanCfg())],{type:'application/json'}),'sprites.json');
-  const nl=[...usedPaths()].filter(p=>(sheetOf(p)||{}).local);say(nl.length?'已下載 sprites.json。注意：動作用到新的圖，請改用「下載 JSON＋圖」':'已下載 sprites.json：放進遊戲的 assets/ 覆蓋後推上 GitHub',nl.length)};
-var jsOf=t=>'// 由 tools/sprite-align.html 產生，內容和 sprites.json 一樣（讓直接用檔案打開的遊戲也讀得到）\nwindow.YESHI_SPRITES='+t.trimEnd()+';\n';
-$('#dlZip').onclick=async()=>{const jt=fmt(cleanCfg()),files=[{name:'assets/sprites.json',data:new TextEncoder().encode(jt)},{name:'assets/sprites.js',data:new TextEncoder().encode(jsOf(jt))}],b=await blobsFor(usedPaths());
-  for(const p in b)files.push({name:p,data:new Uint8Array(await b[p].arrayBuffer())});download(zip(files),'sprites.zip');say(`已下載 sprites.zip（${files.length} 個檔案）：解壓到遊戲資料夾（index.html 所在那一層）覆蓋，本機遊戲重新整理就會套用；推上 GitHub 後大家都會套用`)};
-$('#save').onclick=async()=>{try{const paths=new Set([...usedPaths(),...POOL.map(t=>t.path)]);await idbPut({json:cleanCfg(),pool:POOL.map(({id,...t})=>t),blobs:await blobsFor(paths),t:Date.now()});savedAt=JSON.stringify({c:CFG,p:POOL});say('已存到這個瀏覽器（含素材庫）：用同一個網址開的遊戲重新整理就會套用。直接開檔案或別的網址的遊戲讀不到，請用「下載 JSON＋圖（zip）」',0)}catch(e){say('存檔失敗：'+e,1)}};
-$('#clearLocal').onclick=async()=>{if(!confirm('刪掉這台電腦存的設定和素材庫？遊戲會改回 GitHub 上的 sprites.json。'))return;await idbPut(null);say('已清除。重新整理這一頁會載入 GitHub 上的設定')};
-$('#jsonIn').onchange=e=>{const fl=e.target.files[0];if(!fl)return;fl.text().then(async t=>{snap();CFG=normalize(JSON.parse(t));await Promise.all([...usedPaths()].map(ensureSheet));cur=Object.keys(C().actions)[0]||null;syncUI();syncSheetUI();buildCmds();
-  const miss=[...usedPaths()].filter(p=>!sheetOf(p));say('已匯入 '+fl.name+(miss.length?'；找不到圖：'+miss.join('、'):''),miss.length)}).catch(()=>say('這個檔案讀不懂',1));e.target.value=''};
+$('#dlJson').onclick=()=>{const nm=projFile();download(new Blob([fmt(cleanCfg())],{type:'application/json'}),nm+'.json');
+  const nl=[...usedPaths()].filter(p=>{const s=sheetOf(p);return s&&(s.local||s.bgOn)});say(nl.length?`已下載 ${nm}.json。注意：有新的或去背過的圖，請改用「下載 zip」或「存到資料夾」`:`已下載 ${nm}.json`,nl.length)};
+var jsOf=t=>{const nm=projFile();return`// 由角色動作對位工具產生，內容和 ${nm}.json 一樣（讓直接用檔案打開的網頁也讀得到）\nwindow.SPRITE_DATA=window.SPRITE_DATA||{};\nwindow.SPRITE_DATA[${JSON.stringify(nm)}]=`+t.trimEnd()+';\n'+(nm==='sprites'?'window.YESHI_SPRITES=window.SPRITE_DATA.sprites;\n':'')};
+$('#dlZip').onclick=async()=>{const nm=projFile(),jt=fmt(cleanCfg()),files=[{name:nm+'.json',data:new TextEncoder().encode(jt)},{name:nm+'.js',data:new TextEncoder().encode(jsOf(jt))}],b=await blobsFor(usedPaths(),true);
+  for(const p in b)files.push({name:p,data:new Uint8Array(await b[p].arrayBuffer())});download(zip(files),nm+'.zip');say(`已下載 ${nm}.zip（${files.length} 個檔案）：解壓到要放 ${nm}.json 的資料夾`)};
+$('#save').onclick=async()=>{try{await saveBrowser();say('已存到這個瀏覽器（含素材庫）。同一個網址開的網頁遊戲會直接讀；直接開檔案的遊戲請用「存到資料夾」或「下載 zip」')}catch(e){say('存檔失敗：'+e,1)}};
+$('#clearLocal').onclick=async()=>{if(!confirm('刪掉這個瀏覽器存的專案和素材庫？'))return;await idbPut(null);say('已清除')};
+$('#jsonIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';const jf=fs.find(f=>/\.json$/i.test(f.name)),imgs=fs.filter(f=>/^image\//.test(f.type));
+  if(jf){try{const j=JSON.parse(await jf.text());if(!j.characters){say(jf.name+' 不是這個工具的檔案',1);return}snap();CFG=normalize(j);if(!j.name)CFG.name=jf.name.replace(/\.json$/i,'');DIR=null;
+      SHEETS.length=0;POOL=[];libSel.clear();for(const f of imgs){const p=[...usedPaths()].find(p=>p.split('/').pop().toLowerCase()===f.name.toLowerCase());if(p&&!sheetOf(p))await sheetFromBlob(p,f.name,f,false,false)}
+      await loadProjectImages(true);if(![...usedPaths()].some(p=>!sheetOf(p)))say('已開啟 '+jf.name)}catch(err){say('這個檔案讀不懂',1)}}
+  else if(imgs.length)openFiles(imgs)};
 document.addEventListener('keydown',e=>{const tg=e.target,isText=tg.tagName==='TEXTAREA'||tg.tagName==='INPUT'&&tg.type==='text';
   if(!isText&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.code==='KeyZ'){e.preventDefault();if(tg.tagName==='INPUT')tg.blur();$('#undo').click();return}
   const offMode=tg.id==='dx'||tg.id==='dy'||tg===ed;
