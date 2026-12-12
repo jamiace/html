@@ -107,7 +107,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.18</small></h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.19</small></h1>
   <div class="grp"><span style="color:var(--mut)">角色</span><select id="who"></select><button id="chAdd" title="新增角色">＋</button><button id="chRen">改名</button><button id="chDel" class="danger">刪除</button></div>
   <div class="grp"><span style="color:var(--mut)">輸出檔名</span><input type="text" id="projName" style="width:110px" title="會輸出 檔名.json 和 檔名.js"><span style="color:var(--mut)">.json</span></div>
   <div class="grp" style="margin-left:auto">
@@ -117,7 +117,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
     <label class="btn" title="可以同時選 JSON 和它用到的圖片">開啟 JSON（＋圖）…<input type="file" id="jsonIn" accept=".json,.js,application/json,image/*" multiple></label>
     <button class="pri" id="saveDir" title="Ctrl+S。Chrome／Edge：直接寫進你選的資料夾（檔名.json、檔名.js 和用到的圖），按住 Shift 點可以換資料夾。Firefox：下載含 json、js 和圖的 zip">存檔（json）</button>
     <button id="dlZip" title="JSON、JS 和所有用到的圖打包成 zip">下載 zip</button>
-    <button id="dlJson">只下載 JSON</button>
+    <button id="dlJson" title="下載 檔名.json 和 檔名.js（不含圖）。直接開檔案的遊戲讀的是 .js，兩個都要放">只下載 JSON＋JS</button>
     <button id="save" title="只是備份在這個瀏覽器裡（含素材庫），換瀏覽器或換網址就看不到。要給遊戲用請按「存檔（json）」">瀏覽器備份</button>
     <button id="clearLocal" title="刪掉這個瀏覽器裡存的設定和素材庫">清除瀏覽器存檔</button>
   </div>
@@ -708,11 +708,13 @@ $('#undo').onclick=()=>{const s=hist.pop();undoLbl();if(s&&typeof s==='object'&&
 function fmt(o){return JSON.stringify(o,null,1).replace(/\{\s*("img"[^{}]*?)\s*\}/g,(m,b)=>'{'+b.replace(/\s*\n\s*/g,' ')+'}')+'\n'}
 function cleanCfg(){const o=JSON.parse(JSON.stringify(CFG));o.savedAt=Date.now();return o}
 // 下載：連結放進頁面再點（Firefox 需要），另外留一個可以手動點的下載連結，以防瀏覽器擋掉自動下載
-let lastDl=null;function download(blob,name){if(lastDl)URL.revokeObjectURL(lastDl);const u=lastDl=URL.createObjectURL(blob);
+let lastDl=[],dlBatch=0;function download(blob,name,keep){if(!keep){lastDl.forEach(u=>URL.revokeObjectURL(u));lastDl=[]}const u=URL.createObjectURL(blob);lastDl.push(u);
   const a=document.createElement('a');a.href=u;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);
-  const box=$('#dlBox');box.innerHTML='';box.style.display='';const l=document.createElement('a');l.href=u;l.download=name;l.textContent='⬇ 沒有跳出下載？點這裡下載 '+name+'（'+Math.ceil(blob.size/1024)+' KB）';l.style.cssText='color:var(--acc,#ffcf3f);font-weight:700';box.appendChild(l)}
-$('#dlJson').onclick=()=>{const nm=projFile();download(new Blob([fmt(cleanCfg())],{type:'application/json'}),nm+'.json');
-  const nl=[...usedPaths()].filter(p=>{const s=sheetOf(p);return s&&(s.local||s.bgOn||s.edited)});say(nl.length?`已下載 ${nm}.json。注意：有新的或去背過的圖，請改用「下載 zip」或「存到資料夾」`:`已下載 ${nm}.json`,nl.length)};
+  const box=$('#dlBox');if(!keep)box.innerHTML='';box.style.display='';const l=document.createElement('a');l.href=u;l.download=name;l.textContent='⬇ 沒有跳出下載？點這裡下載 '+name+'（'+Math.ceil(blob.size/1024)+' KB）';l.style.cssText='color:var(--acc,#ffcf3f);font-weight:700;display:block';box.appendChild(l)}
+$('#dlJson').onclick=()=>{const nm=projFile(),jt=fmt(cleanCfg());download(new Blob([jt],{type:'application/json'}),nm+'.json');
+  // 直接開檔案的遊戲讀的是 .js，所以一定一起給
+  setTimeout(()=>download(new Blob([jsOf(jt)],{type:'text/javascript'}),nm+'.js',true),400);
+  const nl=[...usedPaths()].filter(p=>{const s=sheetOf(p);return s&&(s.local||s.bgOn||s.edited)});say(nl.length?`已下載 ${nm}.json 和 ${nm}.js（兩個都要放進去）。注意：有新的或去背過的圖，請改用「下載 zip」或「存到資料夾」`:`已下載 ${nm}.json 和 ${nm}.js：兩個都放到同一個資料夾（遊戲是 assets\\）覆蓋舊檔`,nl.length)};
 var jsOf=t=>{const nm=projFile();return`// 由角色動作對位工具產生，內容和 ${nm}.json 一樣（讓直接用檔案打開的網頁也讀得到）\nwindow.SPRITE_DATA=window.SPRITE_DATA||{};\nwindow.SPRITE_DATA[${JSON.stringify(nm)}]=`+t.trimEnd()+';\n'+(nm==='sprites'?'window.YESHI_SPRITES=window.SPRITE_DATA.sprites;\n':'')};
 $('#dlZip').onclick=async()=>{try{say('正在打包…');const nm=projFile(),jt=fmt(cleanCfg()),files=[{name:nm+'.json',data:new TextEncoder().encode(jt)},{name:nm+'.js',data:new TextEncoder().encode(jsOf(jt))}],b=await blobsFor(usedPaths(),true);
   for(const p in b)files.push({name:p,data:new Uint8Array(await b[p].arrayBuffer())});download(zip(files),nm+'.zip');const bad=blobsFor.bad||[];say(`已下載 ${nm}.zip（${files.length} 個檔案）：解壓到要放 ${nm}.json 的資料夾`+(bad.length?`。這些圖沒能打包：${bad.join('、')}`:''),bad.length)}catch(err){console.error(err);say('打包 zip 失敗：'+(err&&err.message||err)+'。請把這行字截圖給我',1);throw err}};
