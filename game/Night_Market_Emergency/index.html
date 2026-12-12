@@ -332,7 +332,7 @@ setInterval(schedule,25);
 $('#muteBtn').onclick=()=>{initAudio();musicOn=!musicOn;if(musicG)musicG.gain.value=musicOn?.42:0;$('#muteBtn').textContent='音樂：'+(musicOn?'開':'關');$('#hMute').textContent=musicOn?'音樂':'靜音'};
 $('#hMute').onclick=()=>$('#muteBtn').click();
 // 版本號：每次推送都要加一
-const GAME_VERSION='v1.0.23';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
+const GAME_VERSION='v1.0.24';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
 
 /* ---------- 輸入 ---------- */
 const keys=new Set(),pressed=new Set();
@@ -659,8 +659,9 @@ function drawPlayer(p,t){const x=p.x,y=p.y,b=12+Math.min(1,p.f/100)*6,bob=Math.s
   cx.rotate(-wob*.04);
   if(p.stun>0&&!pim){cx.fillStyle='#ffe066';for(let i=0;i<3;i++){const a=t*6+i*2.1;cx.fillRect(Math.cos(a)*14-2,(pim?-70:-28)+Math.sin(a)*4-2,4,4)}}
   cx.globalAlpha=1;cx.font='700 22px "Noto Sans TC",sans-serif';cx.textAlign='center';const w=cx.measureText(p.name).width+12;cx.fillStyle='rgba(0,0,0,.6)';const LY=pim?-42:0;cx.fillRect(-w/2,-62+LY,w,28);cx.fillStyle=p.col;cx.fillRect(-w/2,-36+LY,w,3);cx.fillStyle='#fff';cx.fillText(p.name,0,-40+LY);
-  // 吃東西進度
-  const mine=!viewFocus||p===viewFocus;
+  cx.globalAlpha=1;cx.restore()}
+// 排隊條、開吃圈、提示文字：畫在攤位和臭雲上面，只畫給自己看
+function drawPlayerUI(p,t){if(viewFocus&&p!==viewFocus)return;const mine=true,pim=(SPR&&SPR.characters&&SPR.characters['player'+(p.i+1)])||ART['player'+(p.i+1)];cx.save();cx.translate(p.x,p.y);
   if(mine&&p.ph===1&&p.eat>=0&&p.ep>0){cx.font='900 26px "Noto Sans TC",sans-serif';cx.textAlign='center';cx.lineJoin='round';
     if(p.ep<EAT_WAIT){
       // 排隊：橫向進度條＋沙漏，不畫圈，避免跟開吃的圈搞混
@@ -707,6 +708,7 @@ function view(vx,vy,vw,vh,focus,t){viewFocus=focus;
   ds.sort((a,b)=>a.y-b.y);for(const d of ds)d.f();
   for(const c of clouds){const a=c.life/c.max;if(ART.cloud){cx.globalAlpha=a*.85;const R=c.r*(1.6-a*.6)*1.2;cx.drawImage(ART.cloud,c.x-R,c.y-R,R*2,R*2);cx.globalAlpha=1;continue}cx.fillStyle=c.big?`rgba(150,190,60,${a*.55})`:`rgba(170,200,110,${a*.45})`;cx.beginPath();cx.arc(c.x,c.y,c.r*(1.6-a*.6),0,7);cx.fill()}
   for(const p of players)if(hasBurst(p))drawPlayer(p,t); // 爆發圖畫在臭雲上面
+  for(const p of players)drawPlayerUI(p,t);
   cx.drawImage(lan,0,0);
   cx.restore();
   // 視窗外的對手箭頭
