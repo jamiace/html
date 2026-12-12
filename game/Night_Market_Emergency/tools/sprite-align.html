@@ -105,7 +105,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.10</small></h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.11</small></h1>
   <div class="grp"><span style="color:var(--mut)">角色</span><select id="who"></select><button id="chAdd" title="新增角色">＋</button><button id="chRen">改名</button><button id="chDel" class="danger">刪除</button></div>
   <div class="grp"><span style="color:var(--mut)">輸出檔名</span><input type="text" id="projName" style="width:110px" title="會輸出 檔名.json 和 檔名.js"><span style="color:var(--mut)">.json</span></div>
   <div class="grp" style="margin-left:auto">
@@ -164,9 +164,10 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
       <button id="onion" class="on">殘影：上一張</button>
       <button id="onionAll">殘影：全部</button>
       <button id="showCell" class="on">圖塊框</button>
+      <button id="eraser" title="快捷鍵 E。在對位畫面上塗抹，擦掉這張圖的像素（存檔時取代原本的圖，Ctrl+Z 可以復原）">🧽 橡皮擦</button><span style="color:var(--mut)">筆刷</span><input type="range" id="brush" min="1" max="60" step="1" value="6" style="width:90px"><output id="brushV">6</output>
       <span style="min-width:0;margin-left:auto;color:var(--mut)">縮放</span><input type="range" id="zoom" min="0.25" max="6" step="0.25" value="3">
     </div>
-    <p class="hint">在畫面上<b>拖曳</b>移動這一張；點一下對位畫面或 X/Y 欄位（會出現黃框）後，<span class="kbd">←↑→↓</span> 調偏移，一次 1 像素，加 <span class="kbd">Shift</span> 一次 10；其他時候 <span class="kbd">←</span>/<span class="kbd">→</span> 是上一張／下一張；<span class="kbd">A</span>/<span class="kbd">D</span> 換上一張／下一張；<span class="kbd">H</span> 切換作用幀；<span class="kbd">空白鍵</span> 播放／暫停；<span class="kbd">Ctrl+Z</span> 復原。黃色十字是腳底中心（遊戲裡影子的位置），橫線是地面。</p>
+    <p class="hint">在畫面上<b>拖曳</b>移動這一張；點一下對位畫面或 X/Y 欄位（會出現黃框）後，<span class="kbd">←↑→↓</span> 調偏移，一次 1 像素，加 <span class="kbd">Shift</span> 一次 10；其他時候 <span class="kbd">←</span>/<span class="kbd">→</span> 是上一張／下一張；<span class="kbd">A</span>/<span class="kbd">D</span> 換上一張／下一張；<span class="kbd">H</span> 切換作用幀；<span class="kbd">E</span> 橡皮擦（在畫面上塗抹擦掉像素，Esc 關閉）；<span class="kbd">空白鍵</span> 播放／暫停；<span class="kbd">Ctrl+Z</span> 復原。黃色十字是腳底中心（遊戲裡影子的位置），橫線是地面。</p>
   </section>
 
   <section class="pan">
@@ -403,7 +404,7 @@ $('#saveDir').onclick=async e=>{if(!window.showDirectoryPicker){try{await saveBr
     if(dir&&!(await okPerm(dir,'readwrite')))dir=null;
     if(!dir){say('請選要存檔的資料夾（JSON 會放在這裡，圖片放在裡面的 '+(imgDir()||'同一層')+'）');dir=await pickDir('readwrite');if(!dir)return;try{await idbPut(dir,'dir')}catch(e){}}
     DIR=dir;const nm=projFile(),jt=fmt(cleanCfg());await writeFile(dir,[nm+'.json'],jt);await writeFile(dir,[nm+'.js'],jsOf(jt));
-    let n=0;for(const p of usedPaths()){const sh=sheetOf(p);if(!sh)continue;if(sh.local||sh.bgOn||!(await exists(dir,p))){await writeFile(dir,p.split('/'),await exportBlob(sh));sh.local=false;n++}}
+    let n=0;for(const p of usedPaths()){const sh=sheetOf(p);if(!sh)continue;if(sh.local||sh.bgOn||sh.edited||!(await exists(dir,p))){await writeFile(dir,p.split('/'),await exportBlob(sh));sh.local=false;n++}}
     await saveBrowser();say(`已寫進「${dir.name}」：${nm}.json、${nm}.js${n?`、${n} 張圖`:''}。遊戲重新整理就會套用`)}
   catch(err){if(err&&err.name==='AbortError')say('取消了');else say('寫入失敗：'+err,1)}};
 $('#openDir').onclick=async()=>{try{const dir=await pickDir('readwrite');if(!dir)return;const js=[];for await(const [n,h] of dir.entries())if(h.kind==='file'&&/\.json$/i.test(n))js.push(n);
@@ -414,8 +415,8 @@ $('#openDir').onclick=async()=>{try{const dir=await pickDir('readwrite');if(!dir
   catch(err){if(err&&err.name==='AbortError')say('取消了');else say('開啟失敗：'+err,1)}};
 function usedPaths(){const u=new Set();for(const c of Object.values(CFG.characters))for(const a of Object.values(c.actions||{}))for(const f of a.frames||[])u.add(f.img);return u}
 function sheetBlob(s){return new Promise(ok=>s.cv.toBlob(ok,'image/png'))}
-async function exportBlob(s){return(!s.bgOn&&s.src&&/png/i.test(s.src.type||'png'))?s.src:await sheetBlob(s)}
-async function blobsFor(paths,all){const b={};for(const p of paths){const s=sheetOf(p);if(s&&(all||s.local||s.bgOn))b[p]=await exportBlob(s)}return b}
+async function exportBlob(s){return(!s.bgOn&&!s.edited&&s.src&&/png/i.test(s.src.type||'png'))?s.src:await sheetBlob(s)}
+async function blobsFor(paths,all){const b={};for(const p of paths){const s=sheetOf(p);if(s&&(all||s.local||s.bgOn||s.edited))b[p]=await exportBlob(s)}return b}
 function projFile(){return((CFG.name||'sprites').replace(/[\\/:*?"<>|]+/g,'_').trim())||'sprites'}
 async function saveBrowser(){const blobs=await blobsFor(new Set([...usedPaths(),...POOL.map(t=>t.path)]),true),old=await idbGet();if(old&&old.blobs)for(const p in old.blobs)if(!blobs[p]&&!sheetOf(p)&&usedPaths().has(p))blobs[p]=old.blobs[p];
   await idbPut({json:cleanCfg(),pool:POOL.map(({id,...t})=>t),blobs,t:Date.now()});savedAt=JSON.stringify({c:CFG,p:POOL})}
@@ -598,11 +599,28 @@ function drawEd(){const r=ed.getBoundingClientRect(),dpr=devicePixelRatio||1;if(
   if(f){const p=drawFrame(g,f,G,1);if(p&&$('#showCell').classList.contains('on')){g.setLineDash([6,5]);g.strokeStyle='rgba(123,224,160,.8)';g.lineWidth=1.5;g.strokeRect(p.x,p.y,p.w,p.h);g.setLineDash([])}}
   g.strokeStyle='rgba(255,207,63,.55)';g.lineWidth=1.5;g.beginPath();g.moveTo(0,G.oy);g.lineTo(G.W,G.oy);g.stroke();
   g.strokeStyle='#ffcf3f';g.lineWidth=2;g.beginPath();g.moveTo(G.ox-14,G.oy);g.lineTo(G.ox+14,G.oy);g.moveTo(G.ox,G.oy-14);g.lineTo(G.ox,G.oy+14);g.stroke();
-  const sc=G.z/C().scale;g.strokeStyle='rgba(255,255,255,.35)';g.setLineDash([4,4]);g.beginPath();g.ellipse(G.ox,G.oy-1*sc,15*sc,5*sc,0,0,7);g.stroke();g.setLineDash([])}
+  const sc=G.z/C().scale;g.strokeStyle='rgba(255,255,255,.35)';g.setLineDash([4,4]);g.beginPath();g.ellipse(G.ox,G.oy-1*sc,15*sc,5*sc,0,0,7);g.stroke();g.setLineDash([]);
+  if(ERASE&&edMouse&&f){const r=ed.getBoundingClientRect(),dpr=devicePixelRatio||1,R=Math.max(1,+$('#brush').value/2*G.z*(f.sc||1));g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc((edMouse.clientX-r.left)*dpr,(edMouse.clientY-r.top)*dpr,R,0,7);g.stroke();g.strokeStyle='#000';g.lineWidth=1;g.beginPath();g.arc((edMouse.clientX-r.left)*dpr,(edMouse.clientY-r.top)*dpr,R+1.5,0,7);g.stroke()}}
 let drag=null;
-ed.addEventListener('pointerdown',e=>{area='strip';ed.focus();const f=A().frames[sel];if(!f)return;ed.setPointerCapture(e.pointerId);ed.classList.add('drag');snap();drag={x:e.clientX,y:e.clientY,dx:f.dx,dy:f.dy}});
+let ERASE=false,erz=null,edMouse=null;
+function edToImg(e,f){const r=ed.getBoundingClientRect(),dpr=devicePixelRatio||1,G=edGeom(),k=f.sc||1,ax=f.ax==null?.5:f.ax,ay=f.ay==null?1:f.ay,x0=G.ox+(-f.w*k*ax+f.dx)*G.z,y0=G.oy+(-f.h*k*ay+f.dy)*G.z;
+  return{u:f.x+((e.clientX-r.left)*dpr-x0)/(G.z*k),v:f.y+((e.clientY-r.top)*dpr-y0)/(G.z*k)}}
+function eraseAt(e){const f=A().frames[sel],sh=f&&sheetOf(f.img);if(!sh||!erz)return;const {u,v}=edToImg(e,f),R=+$('#brush').value/2,pts=[];
+  const steps=erz.last?Math.max(1,Math.ceil(Math.hypot(u-erz.last.u,v-erz.last.v)/Math.max(1,R/2))):1;for(let i=1;i<=steps;i++)pts.push(erz.last?{u:erz.last.u+(u-erz.last.u)*i/steps,v:erz.last.v+(v-erz.last.v)*i/steps}:{u,v});erz.last={u,v};
+  let bx0=1e9,by0=1e9,bx1=-1,by1=-1;const W=sh.W,R2=R*R;
+  for(const p of pts){const xa=Math.max(f.x,Math.floor(p.u-R)),xb=Math.min(f.x+f.w-1,Math.ceil(p.u+R)),ya=Math.max(f.y,Math.floor(p.v-R)),yb=Math.min(f.y+f.h-1,Math.ceil(p.v+R));
+    for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const dx=x+.5-p.u,dy=y+.5-p.v;if(dx*dx+dy*dy>R2&&!(R<1&&Math.abs(dx)<=.5&&Math.abs(dy)<=.5))continue;const i=(y*W+x)*4+3;if(sh.data[i]||sh.orig.data[i]){sh.data[i]=0;sh.orig.data[i]=0;if(x<bx0)bx0=x;if(y<by0)by0=y;if(x>bx1)bx1=x;if(y>by1)by1=y}}}
+  if(bx1>=0){erz.hit=true;sh.edited=true;sh.cv.getContext('2d').putImageData(new ImageData(sh.data,sh.W,sh.H),0,0,bx0,by0,bx1-bx0+1,by1-by0+1)}}
+function setEraser(on){ERASE=on;$('#eraser').classList.toggle('on',on);ed.style.cursor=on?'none':''}
+$('#eraser').onclick=()=>setEraser(!ERASE);$('#brush').oninput=e=>$('#brushV').textContent=e.target.value;
+ed.addEventListener('pointermove',e=>{edMouse=e;if(erz)eraseAt(e)});ed.addEventListener('pointerleave',()=>edMouse=null);
+ed.addEventListener('pointerdown',e=>{area='strip';ed.focus();const f=A().frames[sel];if(!f)return;
+  if(ERASE){const sh=sheetOf(f.img);if(!sh)return;ed.setPointerCapture(e.pointerId);const n=f.w*f.h*4,o=new Uint8ClampedArray(n),d=new Uint8ClampedArray(n);
+    for(let y=0;y<f.h;y++){const a=((f.y+y)*sh.W+f.x)*4;o.set(sh.orig.data.subarray(a,a+f.w*4),y*f.w*4);d.set(sh.data.subarray(a,a+f.w*4),y*f.w*4)}
+    erz={px:{s:sh,x:f.x,y:f.y,w:f.w,h:f.h,o,d},hit:false,last:null};eraseAt(e);return}
+ed.setPointerCapture(e.pointerId);ed.classList.add('drag');snap();drag={x:e.clientX,y:e.clientY,dx:f.dx,dy:f.dy}});
 ed.addEventListener('pointermove',e=>{if(!drag)return;const f=A().frames[sel],k=(devicePixelRatio||1)/edGeom().z;f.dx=Math.round(drag.dx+(e.clientX-drag.x)*k);f.dy=Math.round(drag.dy+(e.clientY-drag.y)*k);$('#dx').value=f.dx;$('#dy').value=f.dy});
-const endDrag=()=>{if(!drag)return;const f=A().frames[sel];if(f&&f.dx===drag.dx&&f.dy===drag.dy){hist.pop();undoLbl()}drag=null;ed.classList.remove('drag');buildStrip()};
+const endDrag=()=>{if(erz){if(erz.hit){hist.push({px:erz.px});while(hist.length>MAXUNDO)hist.shift();undoLbl();buildStrip();drawSheet()}erz=null;return}if(!drag)return;const f=A().frames[sel];if(f&&f.dx===drag.dx&&f.dy===drag.dy){hist.pop();undoLbl()}drag=null;ed.classList.remove('drag');buildStrip()};
 ed.addEventListener('pointerup',endDrag);ed.addEventListener('pointercancel',endDrag);
 ed.addEventListener('wheel',e=>{e.preventDefault();const z=$('#zoom');z.value=Math.min(6,Math.max(.25,+z.value-Math.sign(e.deltaY)*.25))},{passive:false});
 
@@ -651,12 +669,13 @@ $('#showCell').onclick=e=>e.target.classList.toggle('on');
 $('#play').onclick=()=>{playing=!playing;$('#play').textContent=playing?'暫停':'播放';$('#play').classList.toggle('on',playing)};
 $('#flip').onclick=e=>{flip=!flip;e.target.classList.toggle('on',flip)};
 $('#bob').onclick=e=>{bob=!bob;e.target.classList.toggle('on',bob)};
-$('#undo').onclick=()=>{const s=hist.pop();undoLbl();if(s){const o=JSON.parse(s);CFG=o.c;POOL=o.p;setTimeout(buildCmds);for(const id of[...libSel])if(!POOL.some(t=>t.id===id))libSel.delete(id);stripSel.clear();syncUI();drawSheet();say('已復原')}};
+$('#undo').onclick=()=>{const s=hist.pop();undoLbl();if(s&&typeof s==='object'&&s.px){const q=s.px,sh=q.s;for(let y=0;y<q.h;y++){const a=((q.y+y)*sh.W+q.x)*4;sh.orig.data.set(q.o.subarray(y*q.w*4,(y+1)*q.w*4),a);sh.data.set(q.d.subarray(y*q.w*4,(y+1)*q.w*4),a)}sh.cv.getContext('2d').putImageData(new ImageData(sh.data,sh.W,sh.H),0,0,q.x,q.y,q.w,q.h);buildStrip();drawSheet();say('已復原擦除');return}
+  if(s){const o=JSON.parse(s);CFG=o.c;POOL=o.p;setTimeout(buildCmds);for(const id of[...libSel])if(!POOL.some(t=>t.id===id))libSel.delete(id);stripSel.clear();syncUI();drawSheet();say('已復原')}};
 function fmt(o){return JSON.stringify(o,null,1).replace(/\{\s*("img"[^{}]*?)\s*\}/g,(m,b)=>'{'+b.replace(/\s*\n\s*/g,' ')+'}')+'\n'}
 function cleanCfg(){return JSON.parse(JSON.stringify(CFG))}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 $('#dlJson').onclick=()=>{const nm=projFile();download(new Blob([fmt(cleanCfg())],{type:'application/json'}),nm+'.json');
-  const nl=[...usedPaths()].filter(p=>{const s=sheetOf(p);return s&&(s.local||s.bgOn)});say(nl.length?`已下載 ${nm}.json。注意：有新的或去背過的圖，請改用「下載 zip」或「存到資料夾」`:`已下載 ${nm}.json`,nl.length)};
+  const nl=[...usedPaths()].filter(p=>{const s=sheetOf(p);return s&&(s.local||s.bgOn||s.edited)});say(nl.length?`已下載 ${nm}.json。注意：有新的或去背過的圖，請改用「下載 zip」或「存到資料夾」`:`已下載 ${nm}.json`,nl.length)};
 var jsOf=t=>{const nm=projFile();return`// 由角色動作對位工具產生，內容和 ${nm}.json 一樣（讓直接用檔案打開的網頁也讀得到）\nwindow.SPRITE_DATA=window.SPRITE_DATA||{};\nwindow.SPRITE_DATA[${JSON.stringify(nm)}]=`+t.trimEnd()+';\n'+(nm==='sprites'?'window.YESHI_SPRITES=window.SPRITE_DATA.sprites;\n':'')};
 $('#dlZip').onclick=async()=>{const nm=projFile(),jt=fmt(cleanCfg()),files=[{name:nm+'.json',data:new TextEncoder().encode(jt)},{name:nm+'.js',data:new TextEncoder().encode(jsOf(jt))}],b=await blobsFor(usedPaths(),true);
   for(const p in b)files.push({name:p,data:new Uint8Array(await b[p].arrayBuffer())});download(zip(files),nm+'.zip');say(`已下載 ${nm}.zip（${files.length} 個檔案）：解壓到要放 ${nm}.json 的資料夾`)};
@@ -687,6 +706,8 @@ document.addEventListener('keydown',e=>{const tg=e.target,isText=tg.tagName==='T
   if(F.length&&(e.code==='KeyD'||e.key==='.')){sel=(sel+1)%F.length;stripSel.clear();syncFrame();return}
   if(f&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();removeFrames([...new Set([sel,...stripSel])]);return}
   if(e.code==='KeyH'&&f){e.preventDefault();toggleHit();return}
+  if(e.code==='KeyE'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();setEraser(!ERASE);return}
+  if(e.key==='Escape'&&ERASE){setEraser(false);return}
   if(e.code==='Space'){e.preventDefault();$('#play').click()}},true);
 // 按鈕被點過後會留著焦點，空白鍵會再按一次那個按鈕：點完就把焦點拿掉，空白鍵也不讓按鈕吃掉
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b)b.blur()},true);
