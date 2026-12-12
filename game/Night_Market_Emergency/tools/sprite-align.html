@@ -51,7 +51,7 @@ main{display:grid;grid-template-columns:250px minmax(420px,1fr) 300px;gap:12px;p
 .fr .x:hover{background:var(--red)}
 .fr.hit{border-color:var(--red)}
 .fr.hit.on{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--red)}
-.fr .hb{position:absolute;left:4px;top:4px;background:var(--red);color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:0 5px;pointer-events:none}
+.fr .hb{position:absolute;left:28px;top:4px;background:var(--red);color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:0 5px;pointer-events:none}
 #calls{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
 .chip{display:flex;align-items:center;gap:6px;background:#3a1d22;border:1px solid var(--red);border-radius:16px;padding:2px 4px 2px 10px;font-size:13px}
 .chip small{color:#ffb3b8}
@@ -65,6 +65,17 @@ main{display:grid;grid-template-columns:250px minmax(420px,1fr) 300px;gap:12px;p
 #cmdWrap{max-height:320px;overflow:auto}
 #tl{width:100%;height:46px;display:block;margin-top:6px;border-radius:8px;background:#1a1521;cursor:pointer}
 button.hitOn{background:#6b1f24;border-color:var(--red);color:#fff}
+#strip{user-select:none}
+.fr.dragging{opacity:.3}
+.fr .eye{position:absolute;left:2px;right:auto;top:2px;bottom:auto;width:24px;height:22px;padding:0;border-radius:6px;font-size:13px;line-height:1;background:#0009;border:none}
+.fr.off canvas{opacity:.18}
+.fr.off .n span{text-decoration:line-through}
+.fr.off::after{content:'不顯示';position:absolute;left:0;right:0;top:38px;text-align:center;font-size:12px;color:#ffb36b;pointer-events:none}
+.ph{flex:0 0 auto;width:96px;border:2px dashed var(--ok);border-radius:10px;background:#7be0a018}
+.ghost{position:fixed;z-index:50;width:80px;height:80px;margin:-40px 0 0 -40px;pointer-events:none;background:var(--chk);border:2px solid var(--sel);border-radius:10px;opacity:.9;box-shadow:0 8px 24px #000a}
+.ghost canvas{width:100%;height:100%;display:block}
+.ghost b{position:absolute;right:-10px;top:-10px;background:var(--sel);color:#fff;border-radius:12px;min-width:24px;height:24px;text-align:center;font-size:13px;line-height:24px;padding:0 5px}
+body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 #strip.over{outline:2px dashed var(--ok);outline-offset:2px}
 .bottom{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .bottom>.full{grid-column:1/-1}
@@ -93,7 +104,7 @@ button.hitOn{background:#6b1f24;border-color:var(--red);color:#fff}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具</h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.1</small></h1>
   <div class="grp"><select id="who"><option value="player1">玩家 1（紅）</option><option value="player2">玩家 2（藍）</option></select></div>
   <div class="grp" style="margin-left:auto">
     <button id="undo" title="Ctrl+Z">復原</button>
@@ -146,7 +157,7 @@ button.hitOn{background:#6b1f24;border-color:var(--red);color:#fff}
       <button id="showCell" class="on">圖塊框</button>
       <span style="min-width:0;margin-left:auto;color:var(--mut)">縮放</span><input type="range" id="zoom" min="1" max="6" step="0.25" value="3">
     </div>
-    <p class="hint">在畫面上<b>拖曳</b>移動這一張；<span class="kbd">←↑→↓</span> 一次 1 像素，加 <span class="kbd">Shift</span> 一次 10；<span class="kbd">A</span>/<span class="kbd">D</span> 換上一張／下一張；<span class="kbd">H</span> 切換作用幀；<span class="kbd">空白鍵</span> 播放／暫停；<span class="kbd">Ctrl+Z</span> 復原。黃色十字是腳底中心（遊戲裡影子的位置），橫線是地面。</p>
+    <p class="hint">在畫面上<b>拖曳</b>移動這一張；<span class="kbd">←↑→↓</span>（隨時都能用，只有在打字的欄位裡不會）一次 1 像素，加 <span class="kbd">Shift</span> 一次 10；<span class="kbd">A</span>/<span class="kbd">D</span> 換上一張／下一張；<span class="kbd">H</span> 切換作用幀；<span class="kbd">空白鍵</span> 播放／暫停；<span class="kbd">Ctrl+Z</span> 復原。黃色十字是腳底中心（遊戲裡影子的位置），橫線是地面。</p>
   </section>
 
   <section class="pan">
@@ -164,11 +175,11 @@ button.hitOn{background:#6b1f24;border-color:var(--red);color:#fff}
 
   <div class="bottom">
     <section class="pan full">
-      <h2 id="stripTitle">播放順序</h2>
+      <div class="row" style="margin:0 0 6px"><h2 id="stripTitle" style="margin:0">播放順序</h2><button id="cpBtn" style="margin-left:auto" title="Ctrl+C">複製選取的圖</button><button id="psBtn" title="Ctrl+V">貼到最後</button></div>
       <div id="strip"></div>
       <canvas id="tl"></canvas>
       <p class="hint"><b>時間軸</b>：每一格的寬度＝播放時間，<b style="color:var(--red)">紅色 ⚔</b> 是作用幀（攻擊、特效、計算傷害從這一張開始），白線是預覽播到的位置；點時間軸選那一張，點兩下切換作用幀。一個動作可以設好幾張作用幀（多段傷害）。</p>
-      <p class="hint">從素材庫把圖<b>拖進來</b>才會加入這個動作（放在哪一張上就插在它前面，放在空白處接在最後；選了好幾張會一起拖進來）。<b>拖曳</b>這裡的小圖改順序；點小圖選取來對位，<span class="kbd">Ctrl</span>／<span class="kbd">Shift</span>＋點可以複選；<span class="kbd">Delete</span> 移除選取的。同一張可以重複放（例如 1-2-3-2）。</p>
+      <p class="hint">從素材庫把圖<b>拖進來</b>才會加入這個動作（放在哪一張上就插在它前面，放在空白處接在最後；選了好幾張會一起拖進來）。<b>拖曳</b>這裡的小圖改順序（拖的時候插入位置會空出來）；小圖左下 👁 可以關閉那一張（播放時跳過，遊戲裡也是）；<span class="kbd">Ctrl+C</span>／<span class="kbd">Ctrl+V</span> 複製選取的圖、貼到最後面；點小圖選取來對位，<span class="kbd">Ctrl</span>／<span class="kbd">Shift</span>＋點可以複選；<span class="kbd">Delete</span> 移除選取的。同一張可以重複放（例如 1-2-3-2）。</p>
     </section>
     <section class="pan">
       <details id="libBox" open>
@@ -284,7 +295,7 @@ function syncPool(s){// 讓素材庫裡這張圖「自動切出」的圖塊跟�
 function poolHas(path,b){return POOL.some(t=>t.path===path&&t.x===b.x&&t.y===b.y&&t.w===b.w&&t.h===b.h)}
 function tileCanvas(t,size){const c=document.createElement('canvas');c.width=c.height=size;const s=sheetOf(t.path||t.img);if(s){const g=c.getContext('2d'),k=Math.min((size-8)/t.w,(size-8)/t.h);g.drawImage(s.cv,t.x,t.y,t.w,t.h,(size-t.w*k)/2,(size-t.h*k)/2,t.w*k,t.h*k)}return c}
 function buildLib(){const L=$('#lib'),keep=L.scrollTop,F=A().frames;L.innerHTML='';
-  POOL.forEach((t,i)=>{const d=document.createElement('div');d.className='tile'+(F.some(f=>sameRect(f,t.path,t))?' used':'')+(libSel.has(t.id)?' sel':'');d.draggable=true;d.dataset.id=t.id;
+  POOL.forEach((t,i)=>{const d=document.createElement('div');d.className='tile'+(F.some(f=>sameRect(f,t.path,t))?' used':'')+(libSel.has(t.id)?' sel':'');d.dataset.id=t.id;
     d.title=(sheetOf(t.path)||{label:t.path}).label+`（${t.w}×${t.h}）`;d.appendChild(tileCanvas(t,148));const n=document.createElement('i');n.textContent=i+1;d.appendChild(n);L.appendChild(d)});
   const m=document.createElement('div');m.id='marq';L.appendChild(m);L.scrollTop=keep;
   $('#libCount').textContent=`${POOL.length} / ${MAXLIB}`+(libSel.size?`・已選 ${libSel.size}`:'');
@@ -292,13 +303,42 @@ function buildLib(){const L=$('#lib'),keep=L.scrollTop,F=A().frames;L.innerHTML=
 function paintLibSel(){document.querySelectorAll('#lib .tile').forEach(d=>d.classList.toggle('sel',libSel.has(+d.dataset.id)));$('#libCount').textContent=`${POOL.length} / ${MAXLIB}`+(libSel.size?`・已選 ${libSel.size}`:'');
   $('#libDel').disabled=$('#libAdd').disabled=!libSel.size;$('#libDel').textContent=libSel.size?`移除選取（${libSel.size}）`:'移除選取'}
 function removeSelected(){if(!libSel.size)return;snap();const n=libSel.size;for(const t of POOL)if(libSel.has(t.id)){const s=sheetOf(t.path);if(s)s.removed.add(bkey(t))}POOL=POOL.filter(t=>!libSel.has(t.id));libSel.clear();buildLib();drawSheet();say(`已從素材庫移除 ${n} 個（動作裡已經用到的不受影響）`)}
-let dragItems=null,dragFrom=-1;
+/* ---------- 拖曳（素材庫 → 動作串、動作串內換位置）：拖的時候插入位置會空出來，後面的圖往右移 ---------- */
+let pd=null,justDragged=false;const PH=$('#strip');
+function stripFrames(){return[...PH.querySelectorAll('.fr')]}
+function ghostFor(items){const g=document.createElement('div');g.className='ghost';const c=tileCanvas(items[0],140);g.appendChild(c);if(items.length>1){const b=document.createElement('b');b.textContent=items.length;g.appendChild(b)}document.body.appendChild(g);return g}
+function insIndex(x){const fr=stripFrames(),ph=PH.querySelector('.ph'),phw=ph?ph.getBoundingClientRect().width+8:0;let phAt=ph?[...PH.children].indexOf(ph):-1,n=0;
+  fr.forEach((el,j)=>{const r=el.getBoundingClientRect();let c=r.left+r.width/2;if(phAt>=0&&[...PH.children].indexOf(el)>phAt)c-=phw;if(c<x)n++});return n}
+function showPh(i){let ph=PH.querySelector('.ph');if(!ph){ph=document.createElement('div');ph.className='ph'}const fr=stripFrames();if(fr[i])PH.insertBefore(ph,fr[i]);else PH.appendChild(ph);ph._i=i}
+function hidePh(){const ph=PH.querySelector('.ph');if(ph)ph.remove()}
+let asT=0;
+document.addEventListener('pointermove',e=>{if(!pd)return;if(!pd.on){if(Math.hypot(e.clientX-pd.x0,e.clientY-pd.y0)<6)return;
+    pd.on=true;if(marq){marq=null;const m=$('#marq');if(m)m.style.display='none'}
+    if(pd.kind==='lib'){const t=POOL.find(t=>t.id===pd.id);if(t&&!libSel.has(t.id)){libSel.clear();libSel.add(t.id);paintLibSel()}pd.items=POOL.filter(t=>libSel.has(t.id))}
+    else{pd.items=[A().frames[pd.from]];const el=stripFrames()[pd.from];if(el)el.classList.add('dragging')}
+    if(!pd.items.length||!pd.items[0]){pd=null;return}pd.g=ghostFor(pd.items);document.body.classList.add('dragging-now')}
+  pd.g.style.left=e.clientX+'px';pd.g.style.top=e.clientY+'px';
+  const r=PH.getBoundingClientRect();if(e.clientY>r.top-40&&e.clientY<r.bottom+40&&e.clientX>r.left-20&&e.clientX<r.right+20){showPh(insIndex(e.clientX));PH.classList.add('over');
+    clearInterval(asT);if(e.clientX<r.left+50)asT=setInterval(()=>PH.scrollLeft-=14,16);else if(e.clientX>r.right-50)asT=setInterval(()=>PH.scrollLeft+=14,16)}
+  else{hidePh();PH.classList.remove('over');clearInterval(asT)}});
+function endPd(drop){clearInterval(asT);if(!pd)return;const d=pd;pd=null;if(!d.on)return;justDragged=true;setTimeout(()=>justDragged=false,50);
+  d.g.remove();document.body.classList.remove('dragging-now');PH.classList.remove('over');const ph=PH.querySelector('.ph'),at=ph?ph._i:-1;hidePh();
+  stripFrames().forEach(el=>el.classList.remove('dragging'));if(!drop||at<0)return;
+  if(d.kind==='lib'){insertItems(d.items,at);return}
+  let to=at;if(to>d.from)to--;if(to===d.from)return;snap();const F=A().frames,[m]=F.splice(d.from,1);F.splice(to,0,m);sel=to;stripSel.clear();syncUI()}
+document.addEventListener('pointerup',()=>endPd(true));document.addEventListener('pointercancel',()=>endPd(false));
+window.addEventListener('blur',()=>endPd(false));
+/* ---------- 複製／貼上動作串裡的圖 ---------- */
+let CLIP=[];
+function toggleOff(i){const F=A().frames;if(!F[i])return;snap();const idx=stripSel.has(i)?[...new Set([i,...stripSel])]:[i],v=!F[i].off;for(const k of idx)if(F[k]){if(v)F[k].off=true;else delete F[k].off}syncUI();say(v?'已關閉顯示，播放時會跳過':'已恢復顯示')}
+function copyFrames(){const F=A().frames,idx=[...new Set([sel,...stripSel])].filter(i=>F[i]).sort((a,b)=>a-b);if(!idx.length)return;CLIP=idx.map(i=>JSON.parse(JSON.stringify(F[i])));say(`已複製 ${CLIP.length} 張，按 Ctrl+V 或「貼到最後」貼到動作串最後面`)}
+function pasteFrames(){if(!CLIP.length){say('還沒有複製任何圖',1);return}if(!cur){say('先新增一個動作',1);return}snap();const F=A().frames;F.push(...CLIP.map(f=>JSON.parse(JSON.stringify(f))));sel=F.length-1;stripSel.clear();syncUI();$('#strip').scrollLeft=1e6;say(`貼上 ${CLIP.length} 張到最後面`)}
 const lib=$('#lib');let marq=null;
 lib.addEventListener('pointerdown',e=>{area='lib';const tile=e.target.closest('.tile');if(tile){const id=+tile.dataset.id,ids=POOL.map(t=>t.id);
     if(e.shiftKey&&libAnchor!=null&&ids.includes(libAnchor)){const a=ids.indexOf(libAnchor),b=ids.indexOf(id);if(!(e.ctrlKey||e.metaKey))libSel.clear();for(let i=Math.min(a,b);i<=Math.max(a,b);i++)libSel.add(ids[i])}
     else if(e.ctrlKey||e.metaKey){libSel.has(id)?libSel.delete(id):libSel.add(id);libAnchor=id}
     else{if(!libSel.has(id)){libSel.clear();libSel.add(id)}else tile._maybeSingle=true;libAnchor=id}
-    paintLibSel();return}
+    paintLibSel();if(e.button===0&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey||libSel.has(id))pd={kind:'lib',x0:e.clientX,y0:e.clientY,id};return}
   if(e.button!==0)return;const r=lib.getBoundingClientRect();marq={x0:e.clientX-r.left+lib.scrollLeft,y0:e.clientY-r.top+lib.scrollTop,add:e.ctrlKey||e.metaKey||e.shiftKey,base:new Set(libSel)};marq.x1=marq.x0;marq.y1=marq.y0;lib.setPointerCapture(e.pointerId)});
 lib.addEventListener('pointermove',e=>{if(!marq)return;const r=lib.getBoundingClientRect();marq.x1=e.clientX-r.left+lib.scrollLeft;marq.y1=e.clientY-r.top+lib.scrollTop;
   if(e.clientY>r.bottom-20)lib.scrollTop+=12;else if(e.clientY<r.top+20)lib.scrollTop-=12;
@@ -308,11 +348,6 @@ lib.addEventListener('pointermove',e=>{if(!marq)return;const r=lib.getBoundingCl
 const endMarq=()=>{if(!marq)return;const m=$('#marq');if(m)m.style.display='none';if(Math.abs(marq.x1-marq.x0)<3&&Math.abs(marq.y1-marq.y0)<3&&!marq.add){libSel.clear();paintLibSel()}marq=null};
 lib.addEventListener('pointerup',e=>{endMarq();const tile=e.target.closest&&e.target.closest('.tile');if(tile&&tile._maybeSingle&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){libSel.clear();libSel.add(+tile.dataset.id);paintLibSel()}if(tile)tile._maybeSingle=false});
 lib.addEventListener('pointercancel',endMarq);
-lib.addEventListener('dragstart',e=>{const tile=e.target.closest('.tile');if(!tile)return;tile._maybeSingle=false;const id=+tile.dataset.id;if(!libSel.has(id)){libSel.clear();libSel.add(id);paintLibSel()}
-  dragItems=POOL.filter(t=>libSel.has(t.id));dragFrom=-1;e.dataTransfer.effectAllowed='copy';e.dataTransfer.setData('text/plain','tiles');
-  if(dragItems.length>1){const c=document.createElement('canvas');c.width=c.height=90;const g=c.getContext('2d');g.drawImage(tileCanvas(dragItems[0],80),6,6);g.fillStyle='#5ab0ff';g.beginPath();g.arc(72,18,16,0,7);g.fill();g.fillStyle='#fff';g.font='bold 16px sans-serif';g.textAlign='center';g.fillText(dragItems.length,72,24);
-    document.body.appendChild(c);c.style.cssText='position:fixed;left:-200px;top:0';e.dataTransfer.setDragImage(c,40,40);setTimeout(()=>c.remove())}});
-lib.addEventListener('dragend',()=>{dragItems=null});
 lib.addEventListener('dblclick',e=>{const tile=e.target.closest('.tile');if(!tile)return;const items=libSel.has(+tile.dataset.id)&&libSel.size>1?POOL.filter(t=>libSel.has(t.id)):POOL.filter(t=>t.id===+tile.dataset.id);insertItems(items,A().frames.length)});
 $('#libAll').onclick=()=>{POOL.forEach(t=>libSel.add(t.id));paintLibSel()};
 $('#libNone').onclick=()=>{libSel.clear();paintLibSel()};
@@ -346,7 +381,7 @@ async function boot(){let src='預設值';const rec=await idbGet();
 /* ---------- 動作清單 ---------- */
 function useOf(name){const u=C().use||{};return SLOTS.filter(([s])=>u[s]===name)}
 function syncActs(){const c=C(),box=$('#anims');box.innerHTML='';
-  for(const name of Object.keys(c.actions)){const a=c.actions[name],tot=a.frames.reduce((s,f)=>s+(+f.ms||0),0),b=document.createElement('button');b.className='anim'+(name===cur?' on':'');
+  for(const name of Object.keys(c.actions)){const a=c.actions[name],tot=a.frames.reduce((s,f)=>s+(f.off?0:+f.ms||0),0),b=document.createElement('button');b.className='anim'+(name===cur?' on':'');
     const t=document.createElement('div');t.className='t';const sp=document.createElement('span');sp.textContent=name;const sm=document.createElement('small');const hn=a.frames.filter(f=>f.hit).length;sm.textContent=`${a.frames.length} 張・${(tot/1000).toFixed(2)} 秒`+(hn?`・⚔${hn}`:'');t.append(sp,sm);b.appendChild(t);
     for(const [,nm] of useOf(name)){const u=document.createElement('span');u.className='use';u.textContent='遊戲：'+nm;b.appendChild(document.createTextNode(' '));b.appendChild(u)}
     b.onclick=()=>{cur=name;sel=0;stripSel.clear();syncUI()};box.appendChild(b)}
@@ -376,23 +411,18 @@ function syncFrame(){const F=A().frames,f=F[sel];
   $('#dx').value=f?f.dx:0;$('#dy').value=f?f.dy:0;$('#ms').value=f?f.ms:'';const hb=$('#hitBtn');hb.classList.toggle('hitOn',!!(f&&f.hit));hb.textContent=f&&f.hit?'⚔ 是作用幀（點一下取消）':'⚔ 設為作用幀';hb.disabled=!f;syncCalls();
   document.querySelectorAll('.fr').forEach((e,i)=>{e.classList.toggle('on',i===sel);e.classList.toggle('ms',stripSel.has(i))});drawSheet()}
 function buildStrip(){const st=$('#strip');st.innerHTML='';
-  A().frames.forEach((f,i)=>{const d=document.createElement('div');d.className='fr'+(i===sel?' on':'')+(stripSel.has(i)?' ms':'')+(f.hit?' hit':'');d.draggable=true;
+  A().frames.forEach((f,i)=>{const d=document.createElement('div');d.className='fr'+(i===sel?' on':'')+(stripSel.has(i)?' ms':'')+(f.hit?' hit':'')+(f.off?' off':'');
     d.appendChild(tileCanvas(f,168));if(f.hit){const hb=document.createElement('span');hb.className='hb';hb.textContent='⚔ 作用'+(f.calls&&f.calls.length?' ·'+f.calls.length:'');d.appendChild(hb)}
     const n=document.createElement('div');n.className='n';n.innerHTML=`<b>${i+1}</b><span>${f.ms}ms${f.dx||f.dy?' ✥':''}</span>`;d.appendChild(n);
+    const ey=document.createElement('button');ey.className='eye x';ey.textContent=f.off?'🚫':'👁';ey.title=f.off?'目前不顯示，播放會跳過；點一下恢復':'點一下關閉這一張（播放時跳過）';ey.onclick=e=>{e.stopPropagation();toggleOff(i)};d.appendChild(ey);
     const x=document.createElement('button');x.className='x';x.textContent='×';x.title='從動作移除這一張';x.onclick=e=>{e.stopPropagation();removeFrames([i])};d.appendChild(x);
-    d.onclick=e=>{area='strip';if(e.ctrlKey||e.metaKey){stripSel.has(i)?stripSel.delete(i):stripSel.add(i);stripSel.add(sel)}else if(e.shiftKey){for(let k=Math.min(sel,i);k<=Math.max(sel,i);k++)stripSel.add(k)}else stripSel.clear();sel=i;syncFrame()};
-    d.ondragstart=e=>{dragFrom=i;dragItems=null;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',''+i)};
-    d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');
-    d.ondrop=e=>{e.preventDefault();e.stopPropagation();d.classList.remove('over');st.classList.remove('over');
-      if(dragItems){const it=dragItems;dragItems=null;insertItems(it,i);return}
-      if(dragFrom<0||dragFrom===i)return;snap();const F=A().frames,[m]=F.splice(dragFrom,1);F.splice(i,0,m);sel=i;dragFrom=-1;stripSel.clear();syncUI()};
+    d.onclick=e=>{if(justDragged)return;area='strip';if(e.ctrlKey||e.metaKey){stripSel.has(i)?stripSel.delete(i):stripSel.add(i);stripSel.add(sel)}else if(e.shiftKey){for(let k=Math.min(sel,i);k<=Math.max(sel,i);k++)stripSel.add(k)}else stripSel.clear();sel=i;syncFrame()};
+    d.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('.x'))return;pd={kind:'strip',from:i,x0:e.clientX,y0:e.clientY}});
     st.appendChild(d)})}
-{const st=$('#strip');st.addEventListener('dragover',e=>{if(dragItems||dragFrom>=0){e.preventDefault();st.classList.add('over')}});st.addEventListener('dragleave',e=>{if(e.target===st)st.classList.remove('over')});
-  st.addEventListener('drop',e=>{st.classList.remove('over');e.preventDefault();if(dragItems){const it=dragItems;dragItems=null;insertItems(it,A().frames.length)}else if(dragFrom>=0){snap();const F=A().frames,[m]=F.splice(dragFrom,1);F.push(m);sel=F.length-1;dragFrom=-1;syncUI()}})}
 function removeFrames(idx){if(!idx.length)return;snap();const del=new Set(idx);const c=C();c.actions[cur].frames=A().frames.filter((_,i)=>!del.has(i));stripSel.clear();sel=Math.max(0,Math.min(sel,A().frames.length-1));syncUI()}
 
 function toggleHit(){const F=A().frames;if(!F[sel])return;snap();const idx=[...new Set([sel,...stripSel])].filter(i=>F[i]),v=!F[sel].hit;for(const i of idx){if(v)F[i].hit=true;else delete F[i].hit}syncUI();say(v?`第 ${idx.map(i=>i+1).join('、')} 張設為作用幀`:'已取消作用幀')}
-$('#hitBtn').onclick=toggleHit;
+$('#hitBtn').onclick=toggleHit;$('#cpBtn').onclick=copyFrames;$('#psBtn').onclick=pasteFrames;
 /* ---------- 指令表與作用參數 ---------- */
 const MAXCMD=256,MAXCALL=16,TYPE={formula:'呼叫公式',action:'播放動作'};
 const cmdById=id=>CFG.commands.find(c=>c.id===id);
@@ -428,13 +458,13 @@ $('#callAdd').onclick=()=>{const f=A().frames[sel],id=+$('#callPick').value;if(!
 /* ---------- 時間軸 ---------- */
 const tl=$('#tl'),tg=tl.getContext('2d');let pvK=-1;
 function drawTl(){const r=tl.getBoundingClientRect(),dpr=devicePixelRatio||1;if(tl.width!==Math.round(r.width*dpr)||tl.height!==Math.round(r.height*dpr)){tl.width=Math.round(r.width*dpr);tl.height=Math.round(r.height*dpr)}
-  const W=tl.width,H=tl.height,F=A().frames,tot=F.reduce((s,f)=>s+f.ms,0);tg.clearRect(0,0,W,H);if(!tot)return;
+  const W0=tl.width,H=tl.height,F=A().frames,OW=16*dpr,nOff=F.filter(f=>f.off).length,W=W0-nOff*OW,tot=F.reduce((s,f)=>s+(f.off?0:f.ms),0);tg.clearRect(0,0,W0,H);if(!F.length)return;
   let x=0;tg.font=`${12*dpr}px sans-serif`;tg.textBaseline='middle';
-  F.forEach((f,i)=>{const w=f.ms/tot*W;tg.fillStyle=f.hit?'#c8323c':(i%2?'#3a3046':'#30283b');tg.fillRect(x+1,4*dpr,w-2,H-8*dpr);
+  F.forEach((f,i)=>{const w=f.off?OW:(tot?f.ms/tot*W:0);tg.fillStyle=f.off?'#1f1a26':f.hit?'#c8323c':(i%2?'#3a3046':'#30283b');tg.fillRect(x+1,4*dpr,w-2,H-8*dpr);
     if(i===sel){tg.strokeStyle='#ffcf3f';tg.lineWidth=2*dpr;tg.strokeRect(x+2,5*dpr,w-4,H-10*dpr)}
-    tg.fillStyle='#fff';const lab=(f.hit?'⚔':'')+(i+1)+(f.hit&&f.calls&&f.calls.length?` (${f.calls.length})`:'');if(w>tg.measureText(lab).width+4)tg.fillText(lab,x+4*dpr,H/2);x+=w});
-  if(playing&&F.length){const m=(pt*1000)%tot;const px=m/tot*W;tg.fillStyle='#fff';tg.fillRect(px-1*dpr,0,2*dpr,H)}}
-function tlIndex(e){const r=tl.getBoundingClientRect(),F=A().frames,tot=F.reduce((s,f)=>s+f.ms,0);let m=(e.clientX-r.left)/r.width*tot;for(let i=0;i<F.length;i++){if(m<F[i].ms)return i;m-=F[i].ms}return F.length-1}
+    tg.fillStyle='#fff';const lab=f.off?'':(f.hit?'⚔':'')+(i+1)+(f.hit&&f.calls&&f.calls.length?` (${f.calls.length})`:'');if(w>tg.measureText(lab).width+4)tg.fillText(lab,x+4*dpr,H/2);x+=w});
+  if(playing&&tot){let m=(pt*1000)%tot,px=0;for(const f of F){if(f.off){px+=OW;continue}if(m<f.ms){px+=m/tot*W;break}m-=f.ms;px+=f.ms/tot*W}tg.fillStyle='#fff';tg.fillRect(px-1*dpr,0,2*dpr,H)}}
+function tlIndex(e){const r=tl.getBoundingClientRect(),F=A().frames,OW=16,nOff=F.filter(f=>f.off).length,W=r.width-nOff*OW,tot=F.reduce((s,f)=>s+(f.off?0:f.ms),0);let x=e.clientX-r.left;for(let i=0;i<F.length;i++){const w=F[i].off?OW:(tot?F[i].ms/tot*W:0);if(x<w)return i;x-=w}return F.length-1}
 tl.addEventListener('click',e=>{if(!A().frames.length)return;sel=tlIndex(e);stripSel.clear();syncFrame()});
 tl.addEventListener('dblclick',e=>{if(!A().frames.length)return;sel=tlIndex(e);stripSel.clear();toggleHit()});
 
@@ -506,21 +536,21 @@ ed.addEventListener('wheel',e=>{e.preventDefault();const z=$('#zoom');z.value=Ma
 
 /* ---------- 預覽 ---------- */
 const pv=$('#pv'),pg=pv.getContext('2d');let pt=0,last=performance.now();
-function frameAt(F,ms){const tot=F.reduce((s,f)=>s+f.ms,0);if(!tot)return 0;let m=ms%tot;for(let i=0;i<F.length;i++){if(m<F[i].ms)return i;m-=F[i].ms}return 0}
+function frameAt(F,ms){const tot=F.reduce((s,f)=>s+(f.off?0:f.ms),0);if(!tot)return-1;let m=ms%tot,k=-1;for(let i=0;i<F.length;i++){if(F[i].off)continue;k=i;if(m<F[i].ms)return i;m-=F[i].ms}return k}
 function drawPv(now){const dt=(now-last)/1000;last=now;if(playing)pt+=dt;const W=pv.width,H=pv.height,c=C(),F=A().frames,Z=+$('#pz').value;
   pg.fillStyle='#2b2631';pg.fillRect(0,0,W,H);pg.save();pg.translate(W/2,H*.62);pg.scale(Z,Z);
   pg.strokeStyle='rgba(255,255,255,.12)';pg.lineWidth=1/Z;for(let i=-3;i<=3;i++){pg.beginPath();pg.moveTo(i*48-24,-200);pg.lineTo(i*48-24,200);pg.stroke();pg.beginPath();pg.moveTo(-200,i*48-24+15);pg.lineTo(200,i*48-24+15);pg.stroke()}
   pg.fillStyle='rgba(0,0,0,.4)';pg.beginPath();pg.ellipse(0,14,15,5,0,0,7);pg.fill();let k=-1;
-  if(F.length){k=playing?frameAt(F,pt*1000):sel;const f=F[k],s=sheetOf(f.img),sc=c.scale,isRun=useOf(cur).some(([u])=>u==='run'||u==='urgent'),b=bob&&isRun?Math.sin(pt*11)*.8:0,ax=f.ax==null?.5:f.ax,ay=f.ay==null?1:f.ay;
+  k=F.length?(playing?frameAt(F,pt*1000):sel):-1;if(k>=0){const f=F[k],s=sheetOf(f.img),sc=c.scale,isRun=useOf(cur).some(([u])=>u==='run'||u==='urgent'),b=bob&&isRun?Math.sin(pt*11)*.8:0,ax=f.ax==null?.5:f.ax,ay=f.ay==null?1:f.ay;
     if(s){pg.save();pg.scale(flip?-1:1,1);pg.drawImage(s.cv,f.x,f.y,f.w,f.h,(-f.w*ax+f.dx)*sc,15+(-f.h*ay+f.dy)*sc+b,f.w*sc,f.h*sc);pg.restore()}
     if(f.hit){pg.strokeStyle='rgba(255,80,90,.9)';pg.lineWidth=3/Z;pg.beginPath();pg.ellipse(0,14,26,9,0,0,7);pg.stroke()}}
-  pg.restore();pg.fillStyle='rgba(255,255,255,.6)';pg.font='22px sans-serif';pg.fillText(F.length?`${k+1} / ${F.length}`:'沒有圖',14,32);if(k>=0&&F[k].hit){pg.fillStyle='#ff5a64';pg.font='bold 30px sans-serif';pg.fillText('⚔ 作用幀',14,70);pg.font='20px sans-serif';(F[k].calls||[]).slice(0,8).forEach((id,i)=>{const c=cmdById(id);pg.fillText(c?cmdLabel(c):'#'+id,14,100+i*26)})}}
+  pg.restore();pg.fillStyle='rgba(255,255,255,.6)';pg.font='22px sans-serif';pg.fillText(k>=0?`${k+1} / ${F.length}`:F.length?'全部都關閉了':'沒有圖',14,32);if(k>=0&&F[k].hit){pg.fillStyle='#ff5a64';pg.font='bold 30px sans-serif';pg.fillText('⚔ 作用幀',14,70);pg.font='20px sans-serif';(F[k].calls||[]).slice(0,8).forEach((id,i)=>{const c=cmdById(id);pg.fillText(c?cmdLabel(c):'#'+id,14,100+i*26)})}}
 function loop(now){if(CFG){drawEd();drawPv(now);drawTl()}requestAnimationFrame(loop)}
 
 /* ---------- 控制項 ---------- */
 $('#who').onchange=e=>{who=e.target.value;cur=Object.keys(C().actions)[0]||null;sel=0;stripSel.clear();syncUI()};
 $('#scale').onchange=e=>{snap();C().scale=Math.max(.05,(+e.target.value||70)/100);syncUI()};
-for(const id of['dx','dy'])$('#'+id).onchange=e=>{const f=A().frames[sel];if(!f)return;snap();f[id]=Math.round(+e.target.value||0);buildStrip()};
+for(const id of['dx','dy']){$('#'+id).onchange=e=>{const f=A().frames[sel];if(!f)return;snap();f[id]=Math.round(+e.target.value||0);buildStrip()};$('#'+id).oninput=e=>{const f=A().frames[sel];if(f&&e.target.value!==''&&!isNaN(+e.target.value))f[id]=Math.round(+e.target.value)}}
 $('#ms').onchange=e=>{const f=A().frames[sel];if(!f)return;snap();const v=Math.max(16,Math.round(+e.target.value||100));for(const i of new Set([sel,...stripSel]))if(A().frames[i])A().frames[i].ms=v;syncUI()};
 $('#msAll').onclick=()=>{const f=A().frames[sel];if(!f)return;snap();for(const o of A().frames)o.ms=f.ms;syncUI();say('播放時間已套用到整個動作')};
 $('#zero').onclick=()=>{const f=A().frames[sel];if(!f)return;snap();f.dx=f.dy=0;syncFrame();buildStrip()};
@@ -544,7 +574,10 @@ $('#save').onclick=async()=>{try{const paths=new Set([...usedPaths(),...POOL.map
 $('#clearLocal').onclick=async()=>{if(!confirm('刪掉這台電腦存的設定和素材庫？遊戲會改回 GitHub 上的 sprites.json。'))return;await idbPut(null);say('已清除。重新整理這一頁會載入 GitHub 上的設定')};
 $('#jsonIn').onchange=e=>{const fl=e.target.files[0];if(!fl)return;fl.text().then(async t=>{snap();CFG=normalize(JSON.parse(t));await Promise.all([...usedPaths()].map(ensureSheet));cur=Object.keys(C().actions)[0]||null;syncUI();syncSheetUI();buildCmds();
   const miss=[...usedPaths()].filter(p=>!sheetOf(p));say('已匯入 '+fl.name+(miss.length?'；找不到圖：'+miss.join('、'):''),miss.length)}).catch(()=>say('這個檔案讀不懂',1));e.target.value=''};
-document.addEventListener('keydown',e=>{const tg=e.target;if(tg.tagName==='INPUT'&&tg.type!=='range'&&tg.type!=='checkbox'||tg.tagName==='SELECT'||tg.tagName==='TEXTAREA')return;
+document.addEventListener('keydown',e=>{const tg=e.target,isText=tg.tagName==='TEXTAREA'||tg.tagName==='INPUT'&&tg.type==='text';
+  if(!isText&&/^Arrow/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const f=A().frames[sel];if(f){e.preventDefault();const st=e.shiftKey?10:1,mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];if(!e.repeat)snap();f.dx+=mv[0];f.dy+=mv[1];$('#dx').value=f.dx;$('#dy').value=f.dy;clearTimeout(kT);kT=setTimeout(buildStrip,250);if(tg.tagName==='SELECT'||tg.type==='range'||tg.type==='number')tg.blur();return}}
+  if(!isText&&(e.ctrlKey||e.metaKey)&&area==='strip'&&tg.tagName!=='INPUT'){if(e.code==='KeyC'){e.preventDefault();copyFrames();return}if(e.code==='KeyV'){e.preventDefault();pasteFrames();return}}
+  if(tg.tagName==='INPUT'&&tg.type!=='range'&&tg.type!=='checkbox'||tg.tagName==='SELECT'||tg.tagName==='TEXTAREA')return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('#undo').click();return}
   if(area==='lib'){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){e.preventDefault();POOL.forEach(t=>libSel.add(t.id));paintLibSel();return}
     if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();removeSelected();return}

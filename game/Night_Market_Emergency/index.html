@@ -322,7 +322,7 @@ setInterval(schedule,25);
 $('#muteBtn').onclick=()=>{initAudio();musicOn=!musicOn;if(musicG)musicG.gain.value=musicOn?.42:0;$('#muteBtn').textContent='音樂：'+(musicOn?'開':'關');$('#hMute').textContent=musicOn?'音樂':'靜音'};
 $('#hMute').onclick=()=>$('#muteBtn').click();
 // 版本號：每次推送都要加一
-const GAME_VERSION='v1.0.0';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
+const GAME_VERSION='v1.0.1';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
 
 /* ---------- 輸入 ---------- */
 const keys=new Set(),pressed=new Set();
@@ -590,7 +590,7 @@ function sprHit(p,action,fi,f,t){for(const id of f.calls||[]){const c=SPR&&SPR._
 function sprUse(j,blobs){if(!j||!j.characters)return false;const urls={};
   for(const ch of Object.values(j.characters))for(const A of Object.values(ch.actions||{})){let tot=0;
     for(const f of A.frames||[]){let src=f.img;if(blobs&&blobs[src])src=urls[src]||(urls[src]=URL.createObjectURL(blobs[src]));
-      if(!SPRIMG[src]){const im=new Image();im.src=src;SPRIMG[src]=im}f._im=SPRIMG[src];f.ms=Math.max(16,+f.ms||100);tot+=f.ms}A._tot=tot}
+      if(!SPRIMG[src]){const im=new Image();im.src=src;SPRIMG[src]=im}f._im=SPRIMG[src];f.ms=Math.max(16,+f.ms||100);if(!f.off)tot+=f.ms}A._tot=tot}
   j._cmd={};for(const c of j.commands||[])j._cmd[c.id]=c;SPR=j;return true}
 function sprIdb(){return new Promise(ok=>{try{const r=indexedDB.open('yeshi-sprites',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
   r.onsuccess=()=>{try{const q=r.result.transaction('kv','readonly').objectStore('kv').get('cfg');q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)}catch(e){ok(null)}};r.onerror=()=>ok(null)}catch(e){ok(null)}})}
@@ -610,7 +610,7 @@ function drawPlayer(p,t){const x=p.x,y=p.y,b=12+Math.min(1,p.f/100)*6,bob=Math.s
     const by=mv?bob*.4:0;cx.save();cx.scale(p.face<0?-1:1,1);
     if(SC){const U=SC.use||{},act=k=>{const n=U[k]!=null?U[k]:k,a=SC.actions[n];return a&&a._tot?[n,a]:null};let [an,A]=act(ak)||act('idle')||[null,null],clk=(mv&&(ak==='run'||ak==='urgent')?p.walk/11:t)*1000;
       if(p._play){const P=SC.actions[p._play.n],e=(t-p._play.t0)*1000;if(P&&P._tot&&e>=0&&e<P._tot){an=p._play.n;A=P;clk=e}else p._play=null}
-      if(A&&A._tot){let m=clk%A._tot,fi=0;for(;fi<A.frames.length-1;fi++){if(m<A.frames[fi].ms)break;m-=A.frames[fi].ms}const f=A.frames[fi];
+      if(A&&A._tot){let m=clk%A._tot,fi=-1;for(let i=0;i<A.frames.length;i++){const q=A.frames[i];if(q.off)continue;fi=i;if(m<q.ms)break;m-=q.ms}const f=A.frames[fi];
         const hk=an+'#'+fi+'#'+(p._play?p._play.t0:0);if(p._hk!==hk){p._hk=hk;if(f.hit)sprHit(p,an,fi,f,t)}
         const s=SC.scale||.7,ax=f.ax==null?.5:f.ax,ay=f.ay==null?1:f.ay;
         if(f._im&&f._im.complete&&f._im.naturalWidth)cx.drawImage(f._im,f.x,f.y,f.w,f.h,(-f.w*ax+(f.dx||0))*s,15+(-f.h*ay+(f.dy||0))*s+by,f.w*s,f.h*s)}}
