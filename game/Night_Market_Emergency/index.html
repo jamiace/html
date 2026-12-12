@@ -59,6 +59,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 #hud .who b{font-size:20px;font-weight:900}
 #hud .who span{font-size:17px;font-weight:700;color:var(--yel);font-variant-numeric:tabular-nums}
 #hOpp{font-size:14px;color:var(--mut);text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .hr{display:flex;align-items:center;gap:6px}.ver{font-size:12px;color:var(--mut);opacity:.8;font-variant-numeric:tabular-nums;white-space:nowrap}
 #hMute{min-height:36px;padding:4px 10px;font-size:13px;border-radius:10px}
 #hud .meter{grid-column:1/-1;position:relative;height:30px;border-radius:9px;background:#0b080d;border:2px solid #ffffff22;overflow:hidden}
 #hFill{position:absolute;inset:0 auto 0 0;width:0;background:var(--yel);transition:width .15s}
@@ -81,8 +82,8 @@ footer{padding:6px 14px;font-size:13px;color:var(--mut);background:#1a0c12;borde
 </head>
 <body>
 <div id="app">
-<header><h1>夜市急急便</h1><span id="net">連線中…</span><button id="muteBtn" title="背景音樂開關">音樂：開</button></header>
-<div id="hud" class="hidden"><div class="who"><i id="hDot"></i><b id="hName"></b><span id="hTime"></span></div><div id="hOpp"></div><button id="hMute">音樂</button><div class="meter"><div id="hFill"></div><span id="hLabel"></span></div><small id="hHint"></small></div>
+<header><h1>夜市急急便</h1><span id="net">連線中…</span><small class="ver"></small><button id="muteBtn" title="背景音樂開關">音樂：開</button></header>
+<div id="hud" class="hidden"><div class="who"><i id="hDot"></i><b id="hName"></b><span id="hTime"></span></div><div id="hOpp"></div><span class="hr"><small class="ver"></small><button id="hMute">音樂</button></span><div class="meter"><div id="hFill"></div><span id="hLabel"></span></div><small id="hHint"></small></div>
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="title" class="ov"><div id="tWrap"><img src="assets/title.png" alt="夜市急急便"><button id="startBtn" aria-label="遊戲開始"></button></div></div>
@@ -320,6 +321,8 @@ function schedule(){if(!ac)return;const sp=60/bpm/4;if(nextT<ac.currentTime-.2)n
 setInterval(schedule,25);
 $('#muteBtn').onclick=()=>{initAudio();musicOn=!musicOn;if(musicG)musicG.gain.value=musicOn?.42:0;$('#muteBtn').textContent='音樂：'+(musicOn?'開':'關');$('#hMute').textContent=musicOn?'音樂':'靜音'};
 $('#hMute').onclick=()=>$('#muteBtn').click();
+// 版本號：每次推送都要加一
+const GAME_VERSION='v1.0.0';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
 
 /* ---------- 輸入 ---------- */
 const keys=new Set(),pressed=new Set();
@@ -368,7 +371,7 @@ function readInput(ctrl){let x=0,y=0,f=false;const K=k=>keys.has(k),P=k=>pressed
 let state='menu',mode='solo',players=[],gt=0,clouds=[],seed=1,round=0,overShown=false,endTimer=0,openIdx=[];
 const COLORS=['#ff5a5f','#3fa9f5'];
 const EAT_WAIT=3,EAT_TIME=6;
-function mkP(i,name,ctrl){return{i,name,col:COLORS[i],ctrl,x:SPAWN.x+(i?26:-26),y:SPAWN.y,vx:0,vy:0,f:0,u:0,ph:1,res:null,stun:0,inv:3,dash:0,cd:0,fc:0,fx:0,fy:0,spd:0,stink:0,eaten:new Set(),eat:-1,ep:0,known:new Set(),face:1,walk:0,el:0,msgs:[],slipT:0,fall:0,nearMsg:0,remote:false,tx:0,ty:0,fr:120}}
+function mkP(i,name,ctrl){return{i,name,col:COLORS[i],ctrl,x:SPAWN.x+(i?26:-26),y:SPAWN.y,vx:0,vy:0,f:0,u:0,ph:1,res:null,stun:0,inv:3,spawnInv:true,dash:0,cd:0,fc:0,fx:0,fy:0,spd:0,stink:0,eaten:new Set(),eat:-1,ep:0,known:new Set(),face:1,walk:0,el:0,msgs:[],slipT:0,fall:0,nearMsg:0,remote:false,tx:0,ty:0,fr:120}}
 function say(p,text,col){p.msgs.push({text,life:2.2,col:col||'#fff4e0'})}
 function startGame(s,m){seed=s;mode=m;const r=rng(seed);genMap(s);buildStatic(seed);
   const idx=toilets.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
@@ -593,7 +596,7 @@ function sprIdb(){return new Promise(ok=>{try{const r=indexedDB.open('yeshi-spri
   r.onsuccess=()=>{try{const q=r.result.transaction('kv','readonly').objectStore('kv').get('cfg');q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)}catch(e){ok(null)}};r.onerror=()=>ok(null)}catch(e){ok(null)}})}
 sprIdb().then(rec=>{if(rec&&sprUse(rec.json,rec.blobs))return;return fetch('assets/sprites.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>sprUse(j))}).catch(()=>{});
 function drawPlayer(p,t){const x=p.x,y=p.y,b=12+Math.min(1,p.f/100)*6,bob=Math.sin(p.walk)*2;cx.save();cx.translate(x,y);
-  if(p.inv>0&&!p.stun&&Math.floor(t*12)%2&&p.el<3.5)cx.globalAlpha=.5;
+  if(p.inv>0&&!p.stun&&!p.spawnInv&&Math.floor(t*12)%2)cx.globalAlpha=.5;if(p.spawnInv&&p.inv<=0)p.spawnInv=false;
   if(p.fall>0){if(Math.floor(t*10)%2)cx.globalAlpha=.35;const k=p.fall>2.6?1-(3-p.fall)/0.4*.45:p.fall<.3?1-p.fall/.3*.45:.55;cx.scale(k,k)}
   cx.fillStyle='rgba(0,0,0,.4)';cx.beginPath();cx.ellipse(0,14,b,5,0,0,7);cx.fill();
   if(p.dash>0){cx.fillStyle='rgba(170,210,90,.5)';cx.beginPath();cx.arc(-p.vx*.06,-p.vy*.06,b,0,7);cx.fill()}
