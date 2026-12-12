@@ -105,7 +105,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.1</small></h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.2</small></h1>
   <div class="grp"><select id="who"><option value="player1">玩家 1（紅）</option><option value="player2">玩家 2（藍）</option></select></div>
   <div class="grp" style="margin-left:auto">
     <button id="undo" title="Ctrl+Z">復原</button>
@@ -396,7 +396,7 @@ function addAction(){const n=$('#newName').value.trim();if(!n){$('#newName').foc
 $('#addAct').onclick=addAction;$('#newName').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)addAction()});
 $('#actName').onchange=e=>{const n=e.target.value.trim(),c=C();if(!n||n===cur){e.target.value=cur;return}if(c.actions[n]){say('已經有叫「'+n+'」的動作',1);e.target.value=cur;return}
   snap();const acts={};for(const k of Object.keys(c.actions))acts[k===cur?n:k]=c.actions[k];c.actions=acts;for(const s in c.use||{})if(c.use[s]===cur)c.use[s]=n;for(const cm of CFG.commands)if(cm.type==='action'&&cm.action===cur)cm.action=n;cur=n;syncUI();buildCmds()};
-$('#actUse').onchange=e=>{const c=C();snap();c.use=c.use||{};for(const s in c.use)if(c.use[s]===cur)delete c.use[s];if(e.target.value)c.use[e.target.value]=cur;syncUI()};
+$('#actUse').onchange=e=>{e.target.blur();const c=C();snap();c.use=c.use||{};for(const s in c.use)if(c.use[s]===cur)delete c.use[s];if(e.target.value)c.use[e.target.value]=cur;syncUI()};
 $('#dupAct').onclick=()=>{if(!cur)return;const c=C();let n=cur+' 副本',i=2;while(c.actions[n])n=cur+' 副本'+i++;snap();c.actions[n]=JSON.parse(JSON.stringify(c.actions[cur]));cur=n;syncUI()};
 $('#delAct').onclick=()=>{if(!cur||!confirm(`刪除動作「${cur}」？（素材庫的圖不會被刪）`))return;const c=C();snap();delete c.actions[cur];for(const s in c.use||{})if(c.use[s]===cur)delete c.use[s];cur=Object.keys(c.actions)[0]||null;sel=0;syncUI()};
 
@@ -503,7 +503,7 @@ sh.addEventListener('contextmenu',e=>{const s=S(),b=hitBox(s,sheetPt(e));if(!b||
 function tight(s,r){let x0=1e9,y0=1e9,x1=-1,y1=-1;const d=s.data;for(let y=Math.max(0,r.y);y<Math.min(s.H,r.y+r.h);y++)for(let x=Math.max(0,r.x);x<Math.min(s.W,r.x+r.w);x++)if(d[(y*s.W+x)*4+3]>16){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   return x1<0?null:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}}
 function reproc(s){process(s);if(s.inPool)syncPool(s);syncSheetUI();buildStrip();buildLib()}
-$('#sheetSel').onchange=e=>{sheetIdx=+e.target.value;syncSheetUI()};
+$('#sheetSel').onchange=e=>{e.target.blur();sheetIdx=+e.target.value;syncSheetUI()};
 $('#bgOn').onchange=e=>{const s=S();s.bgOn=e.target.checked;reproc(s)};
 $('#bgAll').onchange=e=>{const s=S();s.bgAll=e.target.checked;reproc(s)};
 $('#bgCol').onchange=e=>{const s=S(),v=e.target.value;s.bgCol=[1,3,5].map(i=>parseInt(v.slice(i,i+2),16));reproc(s)};
@@ -549,7 +549,7 @@ function drawPv(now){const dt=(now-last)/1000;last=now;if(playing)pt+=dt;const W
 function loop(now){if(CFG){drawEd();drawPv(now);drawTl()}requestAnimationFrame(loop)}
 
 /* ---------- 控制項 ---------- */
-$('#who').onchange=e=>{who=e.target.value;cur=Object.keys(C().actions)[0]||null;sel=0;stripSel.clear();syncUI()};
+$('#who').onchange=e=>{e.target.blur();who=e.target.value;cur=Object.keys(C().actions)[0]||null;sel=0;stripSel.clear();syncUI()};
 $('#scale').onchange=e=>{snap();C().scale=Math.max(.05,(+e.target.value||70)/100);syncUI()};
 for(const id of['dx','dy']){$('#'+id).onchange=e=>{const f=A().frames[sel];if(!f)return;snap();f[id]=Math.round(+e.target.value||0);buildStrip()};$('#'+id).oninput=e=>{const f=A().frames[sel];if(f&&e.target.value!==''&&!isNaN(+e.target.value))f[id]=Math.round(+e.target.value)}}
 $('#ms').onchange=e=>{const f=A().frames[sel];if(!f)return;snap();const v=Math.max(16,Math.round(+e.target.value||100));for(const i of new Set([sel,...stripSel]))if(A().frames[i])A().frames[i].ms=v;syncUI()};
@@ -580,7 +580,10 @@ document.addEventListener('keydown',e=>{const tg=e.target,isText=tg.tagName==='T
   if(!isText&&!offMode&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const F=A().frames;if(F.length){e.preventDefault();sel=(sel+(e.key==='ArrowLeft'?-1:1)+F.length)%F.length;stripSel.clear();syncFrame();const el=document.querySelectorAll('#strip .fr')[sel];if(el)el.scrollIntoView({block:'nearest',inline:'nearest'});if(tg.tagName==='SELECT'||tg.type==='range')tg.blur()}return}
   if(!isText&&offMode&&/^Arrow/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const f=A().frames[sel];if(f){e.preventDefault();const st=e.shiftKey?10:1,mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];if(!e.repeat)snap();f.dx+=mv[0];f.dy+=mv[1];$('#dx').value=f.dx;$('#dy').value=f.dy;clearTimeout(kT);kT=setTimeout(buildStrip,250);return}}
   if(!isText&&(e.ctrlKey||e.metaKey)&&area==='strip'&&tg.tagName!=='INPUT'){if(e.code==='KeyC'){e.preventDefault();copyFrames();return}if(e.code==='KeyV'){e.preventDefault();pasteFrames();return}}
-  if(tg.tagName==='INPUT'&&tg.type!=='range'&&tg.type!=='checkbox'||tg.tagName==='SELECT'||tg.tagName==='TEXTAREA')return;
+  // 只有在打字的欄位裡不攔快捷鍵；數字欄位只讓數字、刪除、Enter、Tab 照常輸入
+  if(isText||e.isComposing)return;
+  if(tg.tagName==='INPUT'&&tg.type==='number'&&(e.key==='Delete'||e.key==='Backspace'||/^[0-9.\-]$/.test(e.key)||e.key==='Enter'||e.key==='Tab'||e.ctrlKey||e.metaKey))return;
+  if(tg.tagName==='SELECT'||tg.tagName==='BUTTON'||tg.tagName==='INPUT'&&tg.type!=='text'){if(['KeyA','KeyD','KeyH','Space'].includes(e.code)||e.key===','||e.key==='.')tg.blur()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('#undo').click();return}
   if(area==='lib'){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){e.preventDefault();POOL.forEach(t=>libSel.add(t.id));paintLibSel();return}
     if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();removeSelected();return}
@@ -590,7 +593,10 @@ document.addEventListener('keydown',e=>{const tg=e.target,isText=tg.tagName==='T
   if(F.length&&(e.code==='KeyD'||e.key==='.')){sel=(sel+1)%F.length;stripSel.clear();syncFrame();return}
   if(f&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();removeFrames([...new Set([sel,...stripSel])]);return}
   if(e.code==='KeyH'&&f){e.preventDefault();toggleHit();return}
-  if(e.code==='Space'){e.preventDefault();$('#play').click()}});
+  if(e.code==='Space'){e.preventDefault();$('#play').click()}},true);
+// 按鈕被點過後會留著焦點，空白鍵會再按一次那個按鈕：點完就把焦點拿掉，空白鍵也不讓按鈕吃掉
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b)b.blur()},true);
+document.addEventListener('keyup',e=>{if(e.code==='Space'&&e.target.tagName==='BUTTON')e.preventDefault()},true);
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#lib')&&!e.target.closest('#libBox .row'))area='strip'},true);
 let kT=0,savedAt=null;
 window.addEventListener('resize',()=>drawSheet());
