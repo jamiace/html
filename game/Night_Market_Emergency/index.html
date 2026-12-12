@@ -120,7 +120,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const dist=(a,b,c,d)=>Math.hypot(a-c,b-d);
 
 /* ---------- 地圖：每局依種子產生，有些路被封住、有死巷，要自己找路 ---------- */
-const FOODS=[{id:'chicken',n:'雞排',v:30,c:'#f2a33a'},{id:'boba',n:'珍珠奶茶',v:18,c:'#c8956a',fx:'speed'},{id:'stinkytofu',n:'臭豆腐',v:22,c:'#9b7a3c',fx:'stink'},{id:'oyster',n:'蚵仔煎',v:24,c:'#e0794a'},{id:'sausage',n:'大腸包小腸',v:28,c:'#d2553f'},{id:'sweetpotato',n:'地瓜球',v:14,c:'#f5c542'},{id:'corn',n:'烤玉米',v:20,c:'#e8c23a'},{id:'luwei',n:'滷味',v:22,c:'#b5523a'},{id:'tanghulu',n:'糖葫蘆',v:12,c:'#ff4060'}];
+const FOODS=[{id:'chicken',n:'雞排',v:30,c:'#f2a33a'},{id:'boba',n:'珍珠奶茶',v:18,c:'#c8956a',fx:'speed'},{id:'stinkytofu',n:'臭豆腐',v:22,c:'#9b7a3c',fx:'stink'},{id:'oyster',n:'蚵仔煎',v:24,c:'#e0794a',fx:'stink'},{id:'sausage',n:'大腸包小腸',v:28,c:'#d2553f'},{id:'sweetpotato',n:'地瓜球',v:14,c:'#f5c542'},{id:'corn',n:'烤玉米',v:20,c:'#e8c23a'},{id:'luwei',n:'滷味',v:22,c:'#b5523a',fx:'stink'},{id:'tanghulu',n:'糖葫蘆',v:12,c:'#ff4060'}];
 let grid=[],stalls=[],toilets=[],DOGP=[],SCOOT=[];
 function connected(){const sx=Math.floor(SPAWN.x/T),sy=Math.floor(SPAWN.y/T),seen=new Set([sy*MW+sx]),q=[[sx,sy]];let n=0;
   while(q.length){const[x,y]=q.pop();n++;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=MW||Y>=MH||grid[Y][X]!==0||seen.has(Y*MW+X))continue;seen.add(Y*MW+X);q.push([X,Y])}}
@@ -307,10 +307,15 @@ const me=()=>players.find(p=>!p.remote&&p.ctrl==='any')||players[0];
 function doFart(p){p.cd=2.2;p.dash=.35;p.fc++;p.fx=p.x;p.fy=p.y;p.fr=p.stink>0?200:140;
   if(p.ph===2)p.u=Math.min(100,p.u+1.875);
   addCloud(p.x,p.y,p.fr,p.stink>0);(p.stink>0?sfx.bigFart:sfx.fart)(panOf(p));
-  for(const o of players)if(o!==p&&!o.remote)fartHit(o,p.x,p.y,p.fr,p.name)}
+  for(const o of players)if(o!==p&&!o.remote)fartHit(o,p.x,p.y,p.fr,p.name);
+  if(p.stink>0&&stunDogs(p.x,p.y,p.fr))say(p,'野狗被薰暈了！','#b6e36b')}
 function fartHit(o,x,y,r,who){if(o.res||o.inv>0||o.dash>0)return;if(dist(o.x,o.y,x,y)<r){if(o.ctrl==='any')buzz(150);o.stun=1.1;o.inv=1.6;say(o,'被 '+who+' 臭暈了','#b6e36b')}}
 function addCloud(x,y,r,big){for(let i=0;i<(big?14:9);i++){const a=Math.random()*7,d=Math.random()*r*.55;clouds.push({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,r:10+Math.random()*16,life:1.2+Math.random()*.6,max:1.8,big})}}
 function panOf(p){const m=me();return mode==='local'?(p.i?.5:-.5):clamp((p.x-m.x)/500,-1,1)}
+// 野狗被臭屁薰暈：凍結牠的時間軸
+function dogT(d){if(d.su&&gt>=d.su){d.off=(d.off||0)+(d.su-d.s0);d.su=0}return d.su?d.s0-(d.off||0):gt-(d.off||0)}
+function stunDogs(x,y,r){let n=0;for(const d of DOGP){const q=dogPos(d,dogT(d));if(dist(q.x,q.y,x,y)<r){if(!d.su)d.s0=gt;d.su=gt+DOG_STUN;n++}}return n}
+const DOG_STUN=4;
 function dogPos(d,t){const[x1,y1,x2,y2,ph,sp]=d;const L=Math.hypot(x2-x1,y2-y1)*T,s=((t*sp)+ph*L*2)%(2*L),k=(s<L?s:2*L-s)/L,dirn=s<L?1:-1;
   const ux=(x2-x1)/(L/T),uy=(y2-y1)/(L/T);const w=Math.sin(t*1.3+ph*9)*T*.75;
   return{x:(x1+.5+(x2-x1)*k)*T-uy*w,y:(y1+.5+(y2-y1)*k)*T+ux*w,fx:(ux||.0001)*dirn,vy:uy*dirn}}
@@ -333,7 +338,7 @@ function updateP(p,dt){
   if(p.ph===1){let near=-1;stalls.forEach((s,i)=>{if(!p.eaten.has(i)&&dist(p.x,p.y,s.cx,s.cy)<T*.85)near=i});
     if(near!==p.eat){p.eat=near;p.ep=0}
     if(near>=0&&p.stun<=0){const was=p.ep;p.ep+=dt;if(was<EAT_WAIT&&p.ep>=EAT_WAIT)say(p,'開吃！','#ffcf3f');if(p.ep>=EAT_WAIT+EAT_TIME){const s=stalls[near];p.eaten.add(near);p.f+=s.k.v;p.eat=-1;p.ep=0;sfx.eat();say(p,s.k.n+' +'+s.k.v,'#ffcf3f');
-      if(s.k.fx==='speed'){p.spd=6;say(p,'珍奶加速！','#9ee6ff')}if(s.k.fx==='stink'){p.stink=12;p.cd=0;say(p,'臭味加成！屁變大','#b6e36b')}
+      if(s.k.fx==='speed'){p.spd=6;say(p,'珍奶加速！','#9ee6ff')}if(s.k.fx==='stink'){p.stink=12;p.cd=0;say(p,s.k.id==='stinkytofu'?'臭味加成！屁變大，連狗都薰得倒':'吃到蛋！屁變大，連狗都薰得倒','#b6e36b')}
       if(p.f>=100){p.ph=2;p.u=25;sfx.gurgle();say(p,'吃太飽了…要拉了！快找廁所！','#ff8a8f')}}}}
   else{p.u+=dt*2.325;if(p.u>=100){p.u=100;p.res='boom';p.end=p.el;sfx.boom();addCloud(p.x,p.y,200,true);addCloud(p.x,p.y,140,true);return}}
   // 廁所
@@ -344,7 +349,7 @@ function updateP(p,dt){
   if(p.res)return;
   // 野狗、機車
   if(p.inv<=0&&p.dash<=0){
-    for(const d of DOGP){const q=dogPos(d,gt);if(dist(p.x,p.y,q.x,q.y)<32){hurt(p,q.x,q.y,.9,7,8);sfx.bark();say(p,'野狗！','#ffb36b');break}}
+    for(const d of DOGP){if(d.su&&gt<d.su)continue;const q=dogPos(d,dogT(d));if(dist(p.x,p.y,q.x,q.y)<32){hurt(p,q.x,q.y,.9,7,8);sfx.bark();say(p,'野狗！','#ffb36b');break}}
     for(const s of SCOOT){const q=scootPos(s,gt);if(q.vis&&Math.abs(p.x-q.x)<(q.hz?36:24)&&Math.abs(p.y-q.y)<(q.hz?24:36)){hurt(p,q.x,q.y,1.5,10,6);sfx.horn();say(p,'被機車叭！','#ffb36b');break}}}}
 function hurt(p,x,y,st,du,df){if(p.ctrl==='any')buzz(st>1?[80,40,120]:90);p.stun=st;p.inv=st+.9;const a=Math.atan2(p.y-y,p.x-x);p.vx=Math.cos(a)*420;p.vy=Math.sin(a)*420;
   // 被撞時還是會往後滑一點
@@ -425,7 +430,7 @@ function onRoom(){const o=opp();
     op.tx=+g.x||0;op.ty=+g.y||0;op.f=+g.f||0;op.u=+g.u||0;op.ph=g.ph===2?2:1;op.face=g.d<0?-1:1;op.stun=g.s?.5:0;op.fall=+g.fl||0;op.mv=+g.m||0;op.eating=!!g.ea;
     if(!op.res&&(g.r==='win'||g.r==='boom')){op.res=g.r;op.end=+g.e||0}
     if(lastOppFc<0)lastOppFc=g.fc|0;
-    if((g.fc|0)>lastOppFc){lastOppFc=g.fc|0;const fr=clamp(+g.fr||140,60,210);addCloud(+g.fx,+g.fy,fr,fr>150);sfx.fart(panOf(op));fartHit(me(),+g.fx,+g.fy,fr,op.name)}}}
+    if((g.fc|0)>lastOppFc){lastOppFc=g.fc|0;const fr=clamp(+g.fr||140,60,210);addCloud(+g.fx,+g.fy,fr,fr>150);if(fr>150)stunDogs(+g.fx,+g.fy,fr);sfx.fart(panOf(op));fartHit(me(),+g.fx,+g.fy,fr,op.name)}}}
 function updateLobby(){if(state!=='lobby')return;const o=opp();
   $('#lobbyTxt').textContent=o?`對手：${String(o.presence.nm).slice(0,8)}　${(o.presence.rd|0)>round?'已準備':'還沒準備'}${myReady>round?'，你已準備，等對方…':''}`:'把邀請連結傳給朋友，或請對方輸入上面的房間碼。等待對手中…';
   $('#readyBtn').disabled=myReady>round}
@@ -472,7 +477,8 @@ function fillOver(){const m=me(),w=players.find(p=>p.res==='win');let T1='',P=''
 let DPR=1,VW=0,VH=0;
 function resize(){DPR=Math.min(2,devicePixelRatio||1);const r=stage.getBoundingClientRect();VW=r.width;VH=r.height;cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR)}
 new ResizeObserver(resize).observe(stage);resize();
-function drawDog(q,t){cx.save();cx.translate(q.x,q.y);cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(0,10,16,5,0,0,7);cx.fill();
+function drawDog(q,t){if(q.st){cx.save();cx.translate(q.x,q.y);cx.fillStyle='#ffe066';for(let i=0;i<3;i++){const a=t*6+i*2.1;cx.beginPath();cx.arc(Math.cos(a)*16,-40+Math.sin(a)*5,3.5,0,7);cx.fill()}cx.restore();t=0}
+  cx.save();cx.translate(q.x,q.y);cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(0,10,16,5,0,0,7);cx.fill();
   cx.scale(q.fx<0?-1:1,1);if(ART.dog){const fw=ART.dog.width/4,fh=ART.dog.height,fr=Math.floor(t*10)%4;const dh=44,dw=dh*fw/fh;cx.drawImage(ART.dog,fr*fw,0,fw,fh,-dw/2,12-dh,dw,dh);cx.restore();return}const l=Math.sin(t*14)*4;cx.strokeStyle='#5a3a1a';cx.lineWidth=3;cx.beginPath();cx.moveTo(-8,4);cx.lineTo(-8+l,11);cx.moveTo(7,4);cx.lineTo(7-l,11);cx.stroke();
   cx.strokeStyle='#8a5a2b';cx.lineWidth=3;cx.beginPath();cx.moveTo(-14,-2);cx.lineTo(-21,-8+Math.sin(t*20)*4);cx.stroke();
   cx.fillStyle='#9a6632';cx.beginPath();cx.ellipse(0,0,15,8,0,0,7);cx.fill();cx.beginPath();cx.arc(13,-5,8,0,7);cx.fill();
@@ -527,7 +533,7 @@ function view(vx,vy,vw,vh,focus,t){
   // 依腳底 y 排序：越下面越上層
   const L0=camX-T*3,L1=camX+vw/s+T*3,U0=camY-T*3,U1=camY+vh/s+T*4,ds=[];
   stalls.forEach((st,i)=>{const im=ART['stall_'+st.k.id];if(!im)return;const X=st.x*T,Y=st.y*T;if(X<L0||X>L1||Y<U0||Y>U1)return;ds.push({y:Y+T*(st.dn?1.35:1.0),f:()=>drawStallArt(st,im,focus.eaten.has(i))})});
-  for(const d of DOGP){const q=dogPos(d,gt);ds.push({y:q.y,f:()=>drawDog(q,t)})}
+  for(const d of DOGP){const q=dogPos(d,dogT(d));q.st=d.su&&gt<d.su;ds.push({y:q.y,f:()=>drawDog(q,t)})}
   for(const sc of SCOOT){const q=scootPos(sc,gt);if(q.vis)ds.push({y:q.y,f:()=>drawScoot(q)})}
   for(const p of players)ds.push({y:p.y+15,f:()=>drawPlayer(p,t)});
   ds.sort((a,b)=>a.y-b.y);for(const d of ds)d.f();
