@@ -105,7 +105,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.9</small></h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.10</small></h1>
   <div class="grp"><span style="color:var(--mut)">角色</span><select id="who"></select><button id="chAdd" title="新增角色">＋</button><button id="chRen">改名</button><button id="chDel" class="danger">刪除</button></div>
   <div class="grp"><span style="color:var(--mut)">輸出檔名</span><input type="text" id="projName" style="width:110px" title="會輸出 檔名.json 和 檔名.js"><span style="color:var(--mut)">.json</span></div>
   <div class="grp" style="margin-left:auto">
@@ -150,6 +150,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
       <button id="copyPrev" title="把上一張的偏移套到這一張">同上一張</button>
       <button id="applyAll" title="把這一張的偏移套到這個動作所有張">偏移套用到整個動作</button>
     </div>
+    <div class="row"><span>這張縮放</span><input type="number" id="fsc" min="1" max="1000" step="1" style="width:80px" title="這一張圖自己的大小（100 = 原尺寸，小於 100 是縮小）"> %<button id="fscAll">縮放套用到整個動作</button><small style="color:var(--mut)">以腳底中心為準縮放；和下面畫面的「縮放」不同，那個只是看圖用的放大鏡</small></div>
     <div class="row">
       <span>播放時間</span><input type="number" id="ms" step="10" min="16"> 毫秒
       <button id="msAll">時間套用到整個動作</button>
@@ -163,7 +164,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
       <button id="onion" class="on">殘影：上一張</button>
       <button id="onionAll">殘影：全部</button>
       <button id="showCell" class="on">圖塊框</button>
-      <span style="min-width:0;margin-left:auto;color:var(--mut)">縮放</span><input type="range" id="zoom" min="1" max="6" step="0.25" value="3">
+      <span style="min-width:0;margin-left:auto;color:var(--mut)">縮放</span><input type="range" id="zoom" min="0.25" max="6" step="0.25" value="3">
     </div>
     <p class="hint">在畫面上<b>拖曳</b>移動這一張；點一下對位畫面或 X/Y 欄位（會出現黃框）後，<span class="kbd">←↑→↓</span> 調偏移，一次 1 像素，加 <span class="kbd">Shift</span> 一次 10；其他時候 <span class="kbd">←</span>/<span class="kbd">→</span> 是上一張／下一張；<span class="kbd">A</span>/<span class="kbd">D</span> 換上一張／下一張；<span class="kbd">H</span> 切換作用幀；<span class="kbd">空白鍵</span> 播放／暫停；<span class="kbd">Ctrl+Z</span> 復原。黃色十字是腳底中心（遊戲裡影子的位置），橫線是地面。</p>
   </section>
@@ -176,7 +177,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
       <button id="flip">往左看</button>
       <button id="bob">跑步彈跳</button>
     </div>
-    <div class="row"><span>預覽放大</span><input type="range" id="pz" min="1" max="4" step="0.25" value="2.5"></div>
+    <div class="row"><span>預覽放大</span><input type="range" id="pz" min="0.25" max="4" step="0.25" value="2.5"></div>
     <p class="hint">遊戲裡的大小乘上放大倍數，含遊戲的影子；灰框是 1 格地圖。用在跑步的動作，遊戲裡會跟著跑速加快或變慢（正常速度＝這裡的速度）。</p>
     <div id="msg"></div>
   </section>
@@ -474,7 +475,7 @@ function syncUI(){const c=C();syncWho();$('#scale').value=Math.round(c.scale*100
 function syncFrame(){const F=A().frames,f=F[sel];
   $('#edTitle').textContent=!cur?'對位（先在左邊新增一個動作）':f?`對位：${cur}　第 ${sel+1} / ${F.length} 張（${f.img.split('/').pop()}）`:`對位：${cur}（還沒有圖，從素材庫拖進播放順序）`;
   $('#stripTitle').textContent=cur?`播放順序：${cur}`:'播放順序';
-  $('#dx').value=f?f.dx:0;$('#dy').value=f?f.dy:0;$('#ms').value=f?f.ms:'';const hb=$('#hitBtn');hb.classList.toggle('hitOn',!!(f&&f.hit));hb.textContent=f&&f.hit?'⚔ 是作用幀（點一下取消）':'⚔ 設為作用幀';hb.disabled=!f;syncCalls();
+  $('#dx').value=f?f.dx:0;$('#dy').value=f?f.dy:0;$('#fsc').value=f?Math.round((f.sc||1)*1000)/10:100;$('#ms').value=f?f.ms:'';const hb=$('#hitBtn');hb.classList.toggle('hitOn',!!(f&&f.hit));hb.textContent=f&&f.hit?'⚔ 是作用幀（點一下取消）':'⚔ 設為作用幀';hb.disabled=!f;syncCalls();
   document.querySelectorAll('.fr').forEach((e,i)=>{e.classList.toggle('on',i===sel);e.classList.toggle('ms',stripSel.has(i))});drawSheet()}
 function buildStrip(){const st=$('#strip');st.innerHTML='';
   A().frames.forEach((f,i)=>{const d=document.createElement('div');d.className='fr'+(i===sel?' on':'')+(stripSel.has(i)?' ms':'')+(f.hit?' hit':'')+(f.off?' off':'');
@@ -588,8 +589,8 @@ pan.addEventListener('dragleave',()=>pan.classList.remove('drop'));pan.addEventL
 /* ---------- 對位畫面 ---------- */
 const ed=$('#ed'),eg=ed.getContext('2d');ed.tabIndex=0;
 function edGeom(){const dpr=devicePixelRatio||1;return{W:ed.width,H:ed.height,z:+$('#zoom').value*dpr/1.5,ox:ed.width/2,oy:ed.height*.8}}
-function drawFrame(g,f,G,alpha){const s=sheetOf(f.img);if(!s)return null;const ax=f.ax==null?.5:f.ax,ay=f.ay==null?1:f.ay,x=G.ox+(-f.w*ax+f.dx)*G.z,y=G.oy+(-f.h*ay+f.dy)*G.z;
-  g.save();g.globalAlpha=alpha;g.imageSmoothingEnabled=G.z<2;g.drawImage(s.cv,f.x,f.y,f.w,f.h,x,y,f.w*G.z,f.h*G.z);g.restore();return{x,y,w:f.w*G.z,h:f.h*G.z}}
+function drawFrame(g,f,G,alpha){const s=sheetOf(f.img);if(!s)return null;const ax=f.ax==null?.5:f.ax,ay=f.ay==null?1:f.ay,k=f.sc||1,x=G.ox+(-f.w*k*ax+f.dx)*G.z,y=G.oy+(-f.h*k*ay+f.dy)*G.z,w=f.w*k*G.z,h=f.h*k*G.z;
+  g.save();g.globalAlpha=alpha;g.imageSmoothingEnabled=G.z*k<2;g.drawImage(s.cv,f.x,f.y,f.w,f.h,x,y,w,h);g.restore();return{x,y,w,h}}
 function drawEd(){const r=ed.getBoundingClientRect(),dpr=devicePixelRatio||1;if(ed.width!==Math.round(r.width*dpr)||ed.height!==Math.round(r.height*dpr)){ed.width=Math.round(r.width*dpr);ed.height=Math.round(r.height*dpr)}
   const G=edGeom(),g=eg,F=A().frames,f=F[sel];g.clearRect(0,0,G.W,G.H);
   g.strokeStyle='rgba(255,255,255,.05)';g.lineWidth=1;const step=10*G.z;for(let x=G.ox%step;x<G.W;x+=step){g.beginPath();g.moveTo(x,0);g.lineTo(x,G.H);g.stroke()}for(let y=G.oy%step;y<G.H;y+=step){g.beginPath();g.moveTo(0,y);g.lineTo(G.W,y);g.stroke()}
@@ -603,7 +604,7 @@ ed.addEventListener('pointerdown',e=>{area='strip';ed.focus();const f=A().frames
 ed.addEventListener('pointermove',e=>{if(!drag)return;const f=A().frames[sel],k=(devicePixelRatio||1)/edGeom().z;f.dx=Math.round(drag.dx+(e.clientX-drag.x)*k);f.dy=Math.round(drag.dy+(e.clientY-drag.y)*k);$('#dx').value=f.dx;$('#dy').value=f.dy});
 const endDrag=()=>{if(!drag)return;const f=A().frames[sel];if(f&&f.dx===drag.dx&&f.dy===drag.dy){hist.pop();undoLbl()}drag=null;ed.classList.remove('drag');buildStrip()};
 ed.addEventListener('pointerup',endDrag);ed.addEventListener('pointercancel',endDrag);
-ed.addEventListener('wheel',e=>{e.preventDefault();const z=$('#zoom');z.value=Math.min(6,Math.max(1,+z.value-Math.sign(e.deltaY)*.25))},{passive:false});
+ed.addEventListener('wheel',e=>{e.preventDefault();const z=$('#zoom');z.value=Math.min(6,Math.max(.25,+z.value-Math.sign(e.deltaY)*.25))},{passive:false});
 
 /* ---------- 預覽 ---------- */
 const pv=$('#pv'),pg=pv.getContext('2d');let pt=0,last=performance.now();
@@ -615,11 +616,11 @@ function drawPv(now){const dt=(now-last)/1000;last=now;if(playing)pt+=dt;const W
   pg.strokeStyle='rgba(255,255,255,.12)';pg.lineWidth=1/Z;for(let i=-3;i<=3;i++){pg.beginPath();pg.moveTo(i*48-24,-200);pg.lineTo(i*48-24,200);pg.stroke();pg.beginPath();pg.moveTo(-200,i*48-24+15);pg.lineTo(200,i*48-24+15);pg.stroke()}
   pg.fillStyle='rgba(0,0,0,.4)';pg.beginPath();pg.ellipse(0,14,15,5,0,0,7);pg.fill();let k=-1;
   k=F.length?(playing?frameAt(F,pt*1000):sel):-1;if(k>=0){const f=F[k],s=sheetOf(f.img),sc=c.scale,isRun=true,b=bob&&isRun?Math.sin(pt*11)*.8:0,ax=f.ax==null?.5:f.ax,ay=f.ay==null?1:f.ay;
-    if(s){pg.save();pg.scale(flip?-1:1,1);pg.drawImage(s.cv,f.x,f.y,f.w,f.h,(-f.w*ax+f.dx)*sc,15+(-f.h*ay+f.dy)*sc+b,f.w*sc,f.h*sc);pg.restore()}
+    if(s){pg.save();pg.scale(flip?-1:1,1);const fk=f.sc||1;pg.drawImage(s.cv,f.x,f.y,f.w,f.h,(-f.w*fk*ax+f.dx)*sc,15+(-f.h*fk*ay+f.dy)*sc+b,f.w*fk*sc,f.h*fk*sc);pg.restore()}
     // 串播：播到作用幀時同時播放特效
     if(playing&&k!==pvLastK){pvLastK=k;if(f.hit)for(const x of f.calls||[]){const c=cmdById(callId(x));if(c&&c.type==='chain'){const fa=findAct(callArg(x));if(fa&&fa.frames.length)pvFx.push({F:fa.frames,t0:pt})}}}
     pvFx=pvFx.filter(fx=>{const tot=fx.F.reduce((a,q)=>a+(q.off?0:q.ms),0),e=(pt-fx.t0)*1000;if(!tot||e>=tot)return false;const q=fx.F[frameAt(fx.F,e)],s2=q&&sheetOf(q.img);
-      if(s2){const qx=q.ax==null?.5:q.ax,qy=q.ay==null?1:q.ay;pg.save();pg.scale(flip?-1:1,1);pg.drawImage(s2.cv,q.x,q.y,q.w,q.h,(-q.w*qx+q.dx)*sc,15+(-q.h*qy+q.dy)*sc,q.w*sc,q.h*sc);pg.restore()}return true})
+      if(s2){const qx=q.ax==null?.5:q.ax,qy=q.ay==null?1:q.ay;pg.save();pg.scale(flip?-1:1,1);const qk=q.sc||1;pg.drawImage(s2.cv,q.x,q.y,q.w,q.h,(-q.w*qk*qx+q.dx)*sc,15+(-q.h*qk*qy+q.dy)*sc,q.w*qk*sc,q.h*qk*sc);pg.restore()}return true})
     if(f.hit){pg.strokeStyle='rgba(255,80,90,.9)';pg.lineWidth=3/Z;pg.beginPath();pg.ellipse(0,14,26,9,0,0,7);pg.stroke()}}
   pg.restore();pg.fillStyle='rgba(255,255,255,.6)';pg.font='22px sans-serif';pg.fillText(k>=0?`${k+1} / ${F.length}`:F.length?'全部都關閉了':'沒有圖',14,32);if(k>=0&&F[k].hit){pg.fillStyle='#ff5a64';pg.font='bold 30px sans-serif';pg.fillText('⚔ 作用幀',14,70);pg.font='20px sans-serif';(F[k].calls||[]).slice(0,8).forEach((x,i)=>{pg.fillText(callLabel(x),14,100+i*26)})}}
 function loop(now){if(CFG){drawEd();drawPv(now);drawTl()}requestAnimationFrame(loop)}
@@ -635,6 +636,10 @@ $('#who').onchange=e=>{e.target.blur();who=e.target.value;cur=Object.keys(C().ac
 $('#scale').onchange=e=>{snap();C().scale=Math.max(.05,(+e.target.value||70)/100);syncUI()};
 for(const id of['dx','dy']){$('#'+id).onchange=e=>{const f=A().frames[sel];if(!f)return;if(!numSnap)snap();numSnap=false;f[id]=Math.round(+e.target.value||0);buildStrip()};$('#'+id).oninput=e=>{const f=A().frames[sel];if(f&&e.target.value!==''&&!isNaN(+e.target.value)){if(!numSnap){snap();numSnap=true}f[id]=Math.round(+e.target.value)}}}
 let numSnap=false;
+function setSc(f,v){v=Math.max(1,Math.min(1000,+v))/100;if(v===1)delete f.sc;else f.sc=Math.round(v*1000)/1000}
+$('#fsc').oninput=e=>{const f=A().frames[sel];if(f&&e.target.value!==''&&!isNaN(+e.target.value)&&+e.target.value>0){if(!numSnap){snap();numSnap=true}setSc(f,e.target.value)}};
+$('#fsc').onchange=e=>{const f=A().frames[sel];if(!f)return;if(!numSnap)snap();numSnap=false;setSc(f,+e.target.value||100);$('#fsc').value=Math.round((f.sc||1)*1000)/10;buildStrip()};
+$('#fscAll').onclick=()=>{const f=A().frames[sel];if(!f)return;snap();for(const o of A().frames)setSc(o,(f.sc||1)*100);say('縮放已套用到整個動作')};
 $('#ms').onchange=e=>{const f=A().frames[sel];if(!f)return;snap();const v=Math.max(16,Math.round(+e.target.value||100));for(const i of new Set([sel,...stripSel]))if(A().frames[i])A().frames[i].ms=v;syncUI()};
 $('#msAll').onclick=()=>{const f=A().frames[sel];if(!f)return;snap();for(const o of A().frames)o.ms=f.ms;syncUI();say('播放時間已套用到整個動作')};
 $('#zero').onclick=()=>{const f=A().frames[sel];if(!f)return;snap();f.dx=f.dy=0;syncFrame();buildStrip()};
