@@ -70,3 +70,7 @@
 - 取樣：[jeroenjanssens/beatbox-samples](https://github.com/jeroenjanssens/beatbox-samples) by Jeroen Janssens
 - 授權：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，需要標示出處（遊戲選單與玩法說明頁底部已標示）
 - 遊戲中的跑步背景音樂和其他小音效，仍是 Web Audio 即時合成的屁聲 B-box。
+
+`assets/sfx/poop.mp3`（解放中循環）、`relief.mp3`（解放完的「啊～」）也是用上面的 beatbox-samples 剪輯的；「啊～」是把真人喊的「Oh yeah」拉長做成的。
+
+`assets/sfx/boom.mp3`（爆發時的爆炸聲，音量比 B-box 小）：混合 [Kenney Sci-fi Sounds](https://kenney.nl/assets/sci-fi-sounds) 的 `lowFrequency_explosion_000` 和 `explosionCrunch_000`，授權 CC0（不需標示，仍在選單與說明頁註明）。

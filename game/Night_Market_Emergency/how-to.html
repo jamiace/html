@@ -61,7 +61,7 @@ footer a{color:var(--mut)}
 <main>
 <img class="hero" src="assets/title.png" alt="夜市急急便">
 <h1>吃飽了，然後呢？</h1>
-<p class="lead">在夜市吃到撐，再跟對手比誰先衝進廁所。<br>先到的贏，憋不住的……社會性死亡。</p>
+<p class="lead">在夜市吃到撐，再衝進廁所【解放】。<br>最先完成 <b>3 次「吃飽＋解放」</b>的人獲勝，最多 4 人一起搶。</p>
 
 <section>
 <h2><span class="n">1</span>一局怎麼玩</h2>
@@ -69,7 +69,8 @@ footer a{color:var(--mut)}
   <div class="step"><span class="spr p1" style="background-position:0% 100%"></span><b>逛夜市</b>到處走，找攤位</div>
   <div class="step"><span class="spr p1" style="background-position:40% 75%"></span><b>吃到 100%</b>站在攤位前就會開吃</div>
   <div class="step"><span class="spr p1" style="background-position:40% 25%"></span><b>開始內急</b>便意一直往上衝</div>
-  <div class="step"><img src="assets/toilet.png" alt="" style="width:62px;display:block;margin:0 auto 6px"><b>衝進廁所</b>先到的人贏</div>
+  <div class="step"><img src="assets/toilet.png" alt="" style="width:62px;display:block;margin:0 auto 6px"><b>解放 10 秒</b>算完成 1 次，飽腹次數 +1</div>
+  <div class="step"><b style="font-size:30px">×3</b><b>先滿 3 次</b>的人獲勝</div>
 </div>
 </section>
 
@@ -101,7 +102,12 @@ footer a{color:var(--mut)}
   <div class="food"><img src="assets/stall_sweetpotato.png" alt=""><b>地瓜球</b>+14%</div>
   <div class="food"><img src="assets/stall_tanghulu.png" alt=""><b>糖葫蘆</b>+12%</div>
 </div>
-<p class="mut" style="margin-top:10px">吃得越大份，越快吃飽。可是吃飽的那一刻內急就開始了，要先想好廁所在哪。</p>
+<p class="mut" style="margin-top:10px">吃得越大份，越快吃飽。可是吃飽的那一刻內急就開始了，要先想好廁所在哪。每完成一次解放，吃過的攤位會重新開放。</p>
+<div class="row" style="margin-top:12px"><img src="assets/stall_chicken.png" alt="" style="width:90px;filter:drop-shadow(0 0 10px #ffd54a) drop-shadow(0 0 4px #ffd54a)"><div>
+<p><span class="tag" style="background:#ffd54a;color:#000">傳說攤販</span> 某一攤會發出<b>金光</b>，頭上寫著「傳說攤販 直接吃飽！」，畫面邊緣有金色箭頭指方向。</p>
+<p>在這裡吃完，<b>肚子直接 100%</b>，馬上進入內急。每次出現<b>只賣 2 份</b>，先吃完的先算。</p>
+<p class="mut">開局約 25 秒後第一次出現。每次只停 <b>60 秒</b>（頭上有倒數），時間到就換到隨機別的攤位；如果剛好有人在排隊或開吃，會等他吃完才換。2 份賣完的話，至少等 60 秒才會再出現。</p>
+</div></div>
 </section>
 
 <section>
@@ -109,16 +115,26 @@ footer a{color:var(--mut)}
 <div class="row"><span class="spr p1" style="background-position:20% 25%"></span><div>
 <p>肚子一到 100%，畫面上方的條變成紅色<b>「便意」</b>，從 25% 開始一直上升。</p>
 <div class="bar"><i style="width:78%;background:var(--red)"></i><span>便意 78%</span></div>
-<p><b>便意到 100% 就會爆發</b>，直接輸掉。什麼都不做的話，大約 30 秒就撐不住了。</p>
+<p><b>便意到 100% 就會爆發</b>：便意瞬間歸零，你會<b>原地社死 5 秒</b>，接著肚子快速清空到 0，然後重新去吃。這一輪白吃了，但不會出局。</p>
+<p class="mut">什麼都不做的話，大約 30 秒就撐不住了。</p>
 </div></div>
 </section>
 
 <section>
 <h2><span class="n">5</span>找廁所</h2>
 <div class="row"><img src="assets/toilet.png" alt="" style="width:90px"><div>
-<p>地圖上有好幾間廁所，但<b>只有 2 間是開著的</b>，每局位置都不一樣。</p>
-<p>走近廁所會看到牌子：<span class="sign" style="background:var(--teal)">空的！</span> 可以進去，<span class="sign" style="background:var(--red)">清潔中</span> 不能用，趕快換下一間。</p>
-<p class="mut">看過的廁所會記住，之後遠遠也看得到牌子。有些路被紅白路障封住，要自己繞路。</p>
+<p>地圖上有好幾間廁所，同時最多 4 間能用、最少 2 間。<b>每 60 秒會重新洗牌</b>，哪間開著會換。</p>
+<p>走到能用的廁所門口就會<b>走進去【解放中】</b>：人會消失在廁所裡，不能動、也不會被狗或機車撞到，倒數結束才從門口出來，算完成一次。</p>
+</div></div>
+<table style="margin-top:10px">
+<tr><td><span class="sign" style="background:var(--teal)">空的！ 10秒</span></td><td>一般廁所，解放 <b>10 秒</b>。</td></tr>
+<tr><td><span class="sign" style="background:#ffd54a;color:#000">優質廁所 瞬間解放！</span></td><td>冒<b>金光</b>，進去<b>馬上完成</b>，不用等。全場同時只有 1 間，遠遠就看得到。</td></tr>
+<tr><td><span class="sign" style="background:#8a4fd0">年久失修 20秒</span></td><td>冒<b>紫色瘴氣</b>，可以用但要解放 <b>20 秒</b>。全場同時只有 1 間。</td></tr>
+<tr><td><span class="sign" style="background:var(--red)">清潔中</span></td><td>不能用，趕快換下一間。</td></tr>
+<tr><td><span class="sign" style="background:#555">使用中</span></td><td>有人在裡面，<b>他出來之前別人不能進去</b>。</td></tr>
+</table>
+<div><div>
+<p class="mut" style="margin-top:8px">看過的廁所會記住，之後遠遠也看得到牌子。有些路被紅白路障封住，要自己繞路。</p>
 </div></div>
 </section>
 
@@ -149,23 +165,24 @@ footer a{color:var(--mut)}
 <section>
 <h2><span class="n">8</span>輸贏</h2>
 <div class="ends">
-  <div><img src="assets/win.png" alt="勝利"><p><b>勝利：</b>第一個衝進「空的」廁所。</p></div>
-  <div><img src="assets/lose.png" alt="失敗"><p><b>失敗：</b>便意爆到 100%，或對手先上到廁所。</p></div>
+  <div><img src="assets/win.png" alt="勝利"><p><b>勝利：</b>最先完成 3 次「吃飽＋解放」的人。畫面上方的<b>飽腹次數</b>會顯示每個人的進度。</p></div>
 </div>
-<p><b>撐到最後也算贏：</b>有人半路爆掉後，如果場上只剩你一個還沒爆，就算你還沒吃飽，也直接獲勝。</p>
+<p><b>爆掉不會輸</b>，只是浪費時間：社死 5 秒、肚子清空、重新吃。</p>
 <div class="row" style="justify-content:center"><img src="assets/burst1.png" alt="" style="width:120px"><img src="assets/burst2.png" alt="" style="width:120px"></div>
-<p class="mut" style="text-align:center">爆發的人會當場現形 2.5 秒……全夜市都看到了。</p>
+<p class="mut" style="text-align:center">爆發的人會當場現形 5 秒……全夜市都看到了。</p>
 </section>
 
 <section>
 <h2><span class="n">9</span>遊戲模式</h2>
 <table>
-<tr><td>建立房間</td><td>拿到 4 碼房間碼，按「複製邀請連結」傳給朋友。對方點開連結會自動填好房間碼。</td></tr>
-<tr><td>加入房間</td><td>輸入朋友給的房間碼，按加入。兩邊都按「我準備好了」就開始。</td></tr>
-<tr><td>同一台雙人</td><td>同一台電腦、同一個鍵盤，畫面左右分割。</td></tr>
-<tr><td>單人練習</td><td>自己跑一圈，挑戰最快上到廁所的紀錄。</td></tr>
+<tr><td>自動配對</td><td>自動加入一間還有空位的公開房間；找不到就幫你開一間新的等人。</td></tr>
+<tr><td>房間列表</td><td>列出目前的公開房間和人數，點一間加入。</td></tr>
+<tr><td>用密碼加入</td><td>輸入朋友給的房間密碼，按加入。</td></tr>
+<tr><td>建立房間</td><td>拿到房間密碼，按「複製邀請連結」傳給朋友。勾「公開」會出現在房間列表。<b>最多 4 人</b>，所有人都按「我準備好了」就開始。</td></tr>
+<tr><td>同一台雙人</td><td>同一台電腦、同一個鍵盤，畫面左右分割。一台電腦最多 2 人，4 人要用線上。</td></tr>
+<tr><td>單人練習</td><td>可以選擇加入 <b>0～3 位電腦對手</b>。電腦會吃、會找廁所，但反應慢、會走錯、會迷路、也會被狗咬，不是超強。不加電腦就是挑戰自己最快完成 3 次的紀錄。</td></tr>
 </table>
-<p class="mut">線上對戰兩邊是同一張地圖。右上角會顯示連線方式：「直連」或「伺服器轉送」，哪種通就用哪種。</p>
+<p class="mut">玩家顏色：P1 紅、P2 藍、P3 綠、P4 蛋黃。線上對戰大家是同一張地圖。右上角會顯示連線方式：「直連」或「伺服器轉送」，哪種通就用哪種。</p>
 </section>
 
 <section class="tip">
@@ -173,13 +190,15 @@ footer a{color:var(--mut)}
 <ul>
 <li>吃東西時先記住沿路廁所的位置，吃飽後才不會亂跑。</li>
 <li>最後一口挑離廁所近的攤位吃。</li>
+<li>看到金光的傳說攤販，能搶就搶，一口吃飽省超多時間。</li>
+<li>優質廁所會換位置，吃飽前先看一下金光在哪。</li>
 <li>珍奶加速很適合吃飽前最後一份。</li>
 <li>對手在排隊或開吃時靠過去放個屁，把他臭暈就能拖慢他。</li>
 <li>帶著臭屁加強去走有野狗的路，狗會被薰暈，可以直接穿過去。</li>
 </ul>
 </section>
 
-<footer>音效取樣：<a href="https://github.com/jeroenjanssens/beatbox-samples">beatbox-samples</a> by Jeroen Janssens（CC BY 4.0），經剪輯、變調與混音。</footer>
+<footer>音效取樣：<a href="https://github.com/jeroenjanssens/beatbox-samples">beatbox-samples</a> by Jeroen Janssens（CC BY 4.0），經剪輯、變調與混音。爆炸聲：Kenney Sci-fi Sounds（CC0）。</footer>
 </main>
 <script>/* 在遊戲暫停選單裡打開時：「回遊戲」和 Esc 都只是關掉說明 */
 if(window.top!==window){const c=()=>parent.postMessage('yeshi-closeHow','*');document.querySelectorAll('a[href="./"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();c()}));addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();c()}})}
