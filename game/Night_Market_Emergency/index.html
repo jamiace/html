@@ -34,6 +34,14 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(12,8,14,.62);backdrop-filter:blur(2px)}
 .hidden{display:none!important}
+#title{background:#0b0910;padding:0;z-index:5}
+#tWrap{position:relative;flex:0 0 auto}#tWrap img{display:block;width:100%;height:100%}
+#startBtn{position:absolute;left:22.2%;top:87.1%;width:53.5%;height:9.3%;border:0;border-radius:999px;background:transparent;cursor:pointer;padding:0}
+#startBtn:active{background:#fff3}#startBtn:focus-visible{outline:3px solid #fff}
+#over{flex-direction:column;gap:10px}
+#overImg{display:block;width:min(560px,94%);max-height:42%;object-fit:contain;filter:drop-shadow(0 10px 30px #000a);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+#over .card{padding:14px 18px}
 .card{width:min(460px,100%);background:#1e1622f2;border:2px solid #ffcf3f55;border-radius:20px;padding:22px;box-shadow:0 20px 60px #000a;max-height:100%;overflow:auto}
 .card h2{margin:0 0 6px;font-size:34px;font-weight:900;line-height:1.05;color:var(--yel);text-wrap:balance}
 .card p{margin:6px 0 14px;color:#e8d9cc;font-size:15px}
@@ -77,7 +85,8 @@ footer{padding:6px 14px;font-size:13px;color:var(--mut);background:#1a0c12;borde
 <div id="hud" class="hidden"><div class="who"><i id="hDot"></i><b id="hName"></b><span id="hTime"></span></div><div id="hOpp"></div><button id="hMute">音樂</button><div class="meter"><div id="hFill"></div><span id="hLabel"></span></div><small id="hHint"></small></div>
 <div id="stage">
   <canvas id="cv"></canvas>
-  <div id="menu" class="ov"><div class="card">
+  <div id="title" class="ov"><div id="tWrap"><img src="assets/title.png" alt="夜市急急便"><button id="startBtn" aria-label="遊戲開始"></button></div></div>
+  <div id="menu" class="ov hidden"><div class="card">
     <h2>吃飽了，然後呢？</h2>
     <p>先逛夜市把肚子吃到 100%，肚子一飽就開始內急。跟對手比賽誰先衝進「開著的」廁所，有些廁所在清潔中。小心野狗跟機車，放屁可以衝刺、還能把附近的對手臭暈。</p>
     <label for="nameIn">你的名字</label>
@@ -95,7 +104,7 @@ footer{padding:6px 14px;font-size:13px;color:var(--mut);background:#1a0c12;borde
     <div class="row"><input id="linkOut" readonly><button id="copyBtn" style="flex:0 0 auto">複製邀請連結</button></div>
     <p class="small">把邀請連結傳給朋友，對方打開就會自動填好房間碼。遊戲會同時試「直連」和「伺服器轉送」兩種連線，哪個通就用哪個，右上角會顯示目前用哪一種。</p>
   </div></div>
-  <div id="over" class="ov hidden"><div class="card">
+  <div id="over" class="ov hidden"><img id="overImg" alt=""><div class="card">
     <h2 id="overT">結果</h2>
     <p id="overP"></p>
     <div class="row"><button class="go" id="againBtn">再來一局</button><button id="backBtn">回選單</button></div>
@@ -161,7 +170,7 @@ let oil=[],seedR=null;
 
 /* ---------- 自訂美術：assets/ 裡有圖就用圖，沒有就用程式畫的 ---------- */
 const ART={};let artTimer=0,curSeed=1;
-const ART_FILES=['player1','player2','dog','scooter','street','building','building2','toilet','lantern','cloud','manhole',...FOODS.map(f=>'stall_'+f.id)];
+const ART_FILES=['player1','player2','burst1','burst2','dog','scooter','street','building','building2','toilet','lantern','cloud','manhole',...FOODS.map(f=>'stall_'+f.id)];
 for(const n of ART_FILES){const im=new Image();im.onload=()=>{ART[n]=im;clearTimeout(artTimer);artTimer=setTimeout(()=>buildStatic(curSeed),80)};im.src='assets/'+n+'.png'}
 /* ---------- 靜態圖層 ---------- */
 const base=document.createElement('canvas'),lan=document.createElement('canvas');
@@ -215,7 +224,8 @@ function buildStatic(seed){curSeed=seed;
 }
 
 /* ---------- 聲音：全部是 B-box 屁聲 ---------- */
-let ac=null,master,musicG,noiseBuf,musicOn=true,musicPlaying=false,step=0,nextT=0,bpm=96,urgentMusic=false;
+let ac=null,master,musicG,noiseBuf,musicOn=true,musicPlaying=true,step=0,nextT=0,bpm=128,urgentMusic=false,musicMode='menu';
+function setMusic(m){if(musicMode!==m||m==='win'||m==='lose'){musicMode=m;step=0}musicPlaying=true;bpm=m==='menu'?128:m==='win'?144:m==='lose'?96:96}
 function initAudio(){if(ac){if(ac.state!=='running')ac.resume();return}
   try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
   master=ac.createGain();master.gain.value=.75;const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination);
@@ -241,18 +251,63 @@ const sfx={
   gurgle:()=>{if(!ac)return;const t=ac.currentTime;fart({t,d:1.2,f0:70,f1:150,r:9,rr:3,v:.7,nz:.3});fart({t:t+1.1,d:.5,f0:180,f1:60,r:30,v:.6})},
   locked:()=>fart({d:.3,f0:220,f1:110,r:38,v:.45}),
   win:()=>{if(!ac)return;const t=ac.currentTime;[392,494,587,784].forEach((f,i)=>fart({t:t+i*.16,d:.15,f0:f,f1:f*.98,r:45,v:.45,lp:3000,w:'square',nz:.05}));fart({t:t+.7,d:1.6,f0:180,f1:45,r:20,rr:.4,v:.75,nz:.4})},
-  boom:()=>fart({d:2.4,f0:120,f1:32,r:22,rr:.3,v:.95,nz:.85,lp:1500,nf:500}),
+  boom:()=>{if(!ac)return;const t=ac.currentTime;
+    // 先憋住的高音哀號 → 爆開的大噴發 → 一串濕濕的噴濺餘韻
+    fart({t,d:.35,f0:520,f1:900,r:60,rr:1.4,v:.4,lp:3200,w:'square',nz:.05});
+    fart({t:t+.32,d:2.6,f0:110,f1:30,r:22,rr:.25,v:1,nz:.95,lp:1600,nf:450});
+    fart({t:t+.34,d:1.2,f0:60,f1:35,r:12,v:.8,nz:.5,lp:400,w:'square'});
+    for(let i=0;i<9;i++)fart({t:t+1.1+i*.16+Math.random()*.05,d:.09+Math.random()*.08,f0:160+Math.random()*120,f1:70,r:50+Math.random()*30,v:.45-i*.03,nz:.9,nf:900+Math.random()*900,lp:2200});
+    fart({t:t+2.7,d:.6,f0:140,f1:50,r:30,rr:.3,v:.5,nz:.6})},
+  lose:()=>{if(!ac)return;const t=ac.currentTime;[[392,370],[370,349],[349,330]].forEach(([a,b],i)=>fart({t:t+i*.42,d:.38,f0:a,f1:b,r:14,v:.5,lp:1400,nz:.08}));fart({t:t+1.3,d:1.3,f0:330,f1:110,r:10,rr:.4,v:.6,lp:1200,nz:.15})},
   click:()=>fart({d:.08,f0:300,f1:240,r:60,v:.25,lp:2000,nz:.1}),
   slip:()=>{if(!ac)return;const t=ac.currentTime;fart({t,d:.9,f0:700,f1:90,r:45,rr:.3,v:.45,lp:3000,w:'square',nz:.05});fart({t:t+.95,d:.35,f0:90,f1:40,r:30,v:.8,nz:.6})}};
 const BASS=[55,49,58.3,65.4];
+// 標題／房間共用（30 秒循環）、勝利（10 秒）、失敗（10 秒），全部用屁聲 B-box
+const BB={
+  K:(t,v=.95)=>fart({t,d:.15,f0:100,f1:40,r:40,v,nz:.12,lp:480},musicG),            // 低音鼓：噗
+  S:(t,v=.55)=>fart({t,d:.13,f0:250,f1:170,r:58,v,nz:.95,nf:2000,lp:2500},musicG),   // 小鼓：嘶噗
+  H:(t,v=.1)=>fart({t,d:.04,f0:980,f1:780,r:85,v,nz:.6,nf:6800,lp:5400,w:'square'},musicG), // 鈸：ts
+  R:(t)=>fart({t,d:.05,f0:600,f1:420,r:90,v:.22,nz:.3,nf:3000,lp:3500,w:'square'},musicG),   // 彈舌
+  B:(t,f,d=.2)=>fart({t,d,f0:f*2,f1:f*1.95,r:17,v:.42,nz:.04,lp:650},musicG),        // 人聲貝斯
+  M:(t,f,d=.13,v=.2)=>fart({t,d,f0:f,f1:f*.97,r:48,v,lp:2800,w:'square',nz:.03},musicG), // 哼旋律
+  Z:(t,f0,f1,d=.35)=>fart({t,d,f0,f1,r:70,rr:1.6,v:.2,nz:.5,nf:2500,lp:3000,w:'square'},musicG) // 刷碟
+};
+const MENU_A={0:523,3:659,6:784,8:659,10:587,12:523,14:587,16:659,19:784,22:880,24:784,26:659,28:587,30:523,32:440,35:523,38:587,40:523,42:440,44:392,48:392,51:440,54:523,56:587,58:659,60:587,62:523};
+const MENU_B={0:784,2:784,4:880,6:784,8:659,12:587,16:659,18:659,20:784,22:659,24:587,28:523,32:587,34:587,36:659,38:587,40:523,44:440,48:392,50:440,52:523,54:587,56:659,58:784,60:880};
+const MENU_CH=[65.4,55,43.65,49];
+const WIN_M={0:392,2:494,4:587,6:784,10:784,12:880,14:988,16:784,18:988,20:1175,22:988,24:1175,28:1568,
+  32:784,34:880,36:988,38:784,40:880,42:988,44:1175,48:1175,50:988,52:1175,54:1319,56:1568,64:1568,67:1568,70:1568,72:1760,76:1568,80:1568};
+const LOSE_M={4:392,10:370,20:349,26:330,36:330,40:294,44:277,52:262};
+function musicStep(st,t){const m=musicMode;
+  if(m==='menu'){const L=256,i=st%L,bar=i>>4,s=i%16,ch=MENU_CH[bar%4];
+    // 16 小節 ＝ 30 秒（128 BPM）：前奏 2 / A 4 / B 4 / 間奏 2 / A 4
+    const sec=bar<2?'in':bar<6?'A':bar<10?'B':bar<12?'br':'A2';
+    if(sec!=='br'){if(s===0||s===8||(s===11&&sec!=='in'))BB.K(t);if(s===4||s===12)BB.S(t);if(s%4===2||(sec==='B'&&s%2===1))BB.H(t)}
+    else{if(s===0)BB.K(t);if(s===10)BB.K(t,.7);if(s%4===0&&s)BB.R(t);if(s===6)BB.Z(t,300,900);if(s===14&&bar===11)BB.Z(t,900,250,.25)}
+    if(sec==='in'){if(bar===1&&(s===12||s===14))BB.S(t,.4);return}
+    if(s===0||s===6||s===10)BB.B(t,ch);
+    if(sec==='A'||sec==='A2'){const n=MENU_A[(bar-(sec==='A'?2:12))*16%64+s];if(n)BB.M(t,n)}
+    else if(sec==='B'){const n=MENU_B[(bar-6)*16+s];if(n)BB.M(t,n,.14,.22)}}
+  else if(m==='win'){const i=st;if(i>=96){musicPlaying=false;return}const bar=i>>4,s=i%16;
+    // 6 小節 ＝ 10 秒（144 BPM），最後一拍收在大屁
+    if(bar<5){if(s%4===0)BB.K(t);if(s===4||s===12)BB.S(t,.6);if(s%2===1)BB.H(t);if(s%4===0||s%4===3)BB.B(t,[49,65.4,73.4,49,65.4][bar],.16)}
+    else{if(s===0){BB.K(t);BB.S(t,.6);fart({t,d:1.8,f0:200,f1:45,r:20,rr:.35,v:.75,nz:.4},musicG)}}
+    const n=WIN_M[i];if(n)BB.M(t,n,.12,.22)}
+  else if(m==='lose'){const i=st;if(i>=64){musicPlaying=false;return}const bar=i>>4,s=i%16;
+    // 4 小節 ＝ 10 秒（96 BPM），一路洩氣
+    if(s===0)BB.K(t,.85);if(s===8&&bar<3)BB.S(t,.3);if(s===12&&bar<3)BB.R(t);
+    if(s===0)fart({t,d:1.9,f0:[55,49,43.65,41.2][bar]*2,f1:[55,49,43.65,41.2][bar]*1.8,r:8,rr:.6,v:.36,nz:.05,lp:500},musicG);
+    const n=LOSE_M[i];if(n)fart({t,d:.55,f0:n,f1:n*.93,r:12,rr:.5,v:.24,lp:1300,nz:.06},musicG);
+    if(i===56)fart({t,d:1.3,f0:300,f1:70,r:9,rr:.35,v:.32,lp:1100,nz:.15},musicG)}}
 function schedule(){if(!ac)return;const sp=60/bpm/4;if(nextT<ac.currentTime-.2)nextT=ac.currentTime+.02;
   while(nextT<ac.currentTime+.12){const s=step%16,bar=(step>>4)%4,t=nextT;
-    if(musicOn&&musicPlaying){
+    if(musicOn&&musicPlaying&&musicMode==='game'){
       if([0,7,8,10].includes(s))fart({t,d:.15,f0:95,f1:42,r:40,v:.95,nz:.12,lp:480},musicG);
       if(s===4||s===12)fart({t,d:.13,f0:240,f1:170,r:58,v:.55,nz:.95,nf:1900,lp:2300},musicG);
       if(s%2===1||urgentMusic&&s%2===0&&s%4)fart({t,d:.045,f0:950,f1:760,r:85,v:.1,nz:.6,nf:6500,lp:5200,w:'square'},musicG);
       if([0,3,6,10,13].includes(s)){const b=BASS[bar]*(s===6||s===13?1.5:1);fart({t,d:.19,f0:b*2,f1:b*1.92,r:17,v:.42,nz:.04,lp:650},musicG)}
       if(urgentMusic&&(s===2||s===14)){fart({t,d:.12,f0:BASS[bar]*8,f1:BASS[bar]*7,r:40,v:.18,lp:2600,w:'square',nz:0},musicG)}}
+    else if(musicOn&&musicPlaying)musicStep(step,t);
     nextT+=sp;step++}}
 setInterval(schedule,25);
 $('#muteBtn').onclick=()=>{initAudio();musicOn=!musicOn;$('#muteBtn').textContent='音樂：'+(musicOn?'開':'關');$('#hMute').textContent=musicOn?'音樂':'靜音'};
@@ -298,7 +353,7 @@ function startGame(s,m){seed=s;mode=m;const r=rng(seed);genMap(s);buildStatic(se
   if(m==='solo')players=[mkP(0,nm,'any')];
   else if(m==='local')players=[mkP(0,'P1','k1'),mkP(1,'P2','k2')];
   else{const mine=isHost()?0:1;const me=mkP(mine,nm,'any');const op=mkP(1-mine,oppName(),'none');op.remote=true;op.tx=op.x;op.ty=op.y;players=mine===0?[me,op]:[op,me]}
-  gt=0;clouds=[];overShown=false;endTimer=0;state='play';bpm=96;urgentMusic=false;musicPlaying=true;
+  gt=0;clouds=[];overShown=false;endTimer=0;state='play';urgentMusic=false;setMusic('game');
   for(const id of['#menu','#lobby','#over'])$(id).classList.add('hidden');
   $('#pad').classList.toggle('hidden',!(isTouch&&m!=='local'));
   for(const p of players)if(!p.remote)say(p,'先去吃東西！');sfx.fart()}
@@ -440,11 +495,11 @@ $('#copyBtn').onclick=async()=>{const i=$('#linkOut');try{await navigator.clipbo
 $('#joinBtn').onclick=()=>{const c=$('#codeIn').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==4){$('#netNote').textContent='房間碼是 4 個字。';return}enterRoom(c,false)};
 $('#codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#joinBtn').click()});
 $('#readyBtn').onclick=()=>{initAudio();sfx.click();myReady=round+1;nr&&nr.presence({rd:myReady});updateLobby();onRoom()};
-$('#leaveBtn').onclick=()=>{sfx.click();if(nr){nr.leave();nr=null}peersNow=[];state='menu';$('#lobby').classList.add('hidden');$('#menu').classList.remove('hidden')};
+$('#leaveBtn').onclick=()=>{sfx.click();setMusic('menu');if(nr){nr.leave();nr=null}peersNow=[];state='menu';$('#lobby').classList.add('hidden');$('#menu').classList.remove('hidden')};
 $('#localBtn').onclick=()=>{initAudio();startGame((Math.random()*1e9)|0,'local')};
 $('#soloBtn').onclick=()=>{initAudio();startGame((Math.random()*1e9)|0,'solo')};
-$('#againBtn').onclick=()=>{initAudio();sfx.click();if(mode==='online'){state='lobby';$('#over').classList.add('hidden');$('#lobby').classList.remove('hidden');myReady=round+1;nr&&nr.presence({rd:myReady,g:null});musicPlaying=false;updateLobby();onRoom()}else startGame((Math.random()*1e9)|0,mode)};
-$('#backBtn').onclick=()=>{sfx.click();musicPlaying=false;if(nr){nr.leave();nr=null}peersNow=[];state='menu';players=[];$('#over').classList.add('hidden');$('#menu').classList.remove('hidden');$('#pad').classList.add('hidden')};
+$('#againBtn').onclick=()=>{initAudio();sfx.click();if(mode==='online'){state='lobby';$('#over').classList.add('hidden');$('#lobby').classList.remove('hidden');myReady=round+1;nr&&nr.presence({rd:myReady,g:null});setMusic('menu');updateLobby();onRoom()}else startGame((Math.random()*1e9)|0,mode)};
+$('#backBtn').onclick=()=>{sfx.click();setMusic('menu');if(nr){nr.leave();nr=null}peersNow=[];state='menu';players=[];$('#over').classList.add('hidden');$('#menu').classList.remove('hidden');$('#pad').classList.add('hidden')};
 try{const n=localStorage.getItem('yeshi-name');if(n)$('#nameIn').value=n}catch(e){}
 $('#nameIn').addEventListener('change',()=>{try{localStorage.setItem('yeshi-name',myName())}catch(e){}});
 
@@ -458,11 +513,12 @@ function updateHud(t){const on=state==='play'&&mode!=='local'&&players.length>0;
   setH('hHint','text',urg?'快找開著的 WC！放屁可以衝刺，但會更急':'在攤位前站一下就會開吃，吃到 100% 就要找廁所');
   setH('hOpp','text',o?(o.res==='win'?o.name+' 已上廁所':o.res==='boom'?o.name+' 炸裂了':o.name+'　'+(o.ph===2?'便意 '+Math.floor(o.u):'肚子 '+Math.floor(o.f))+'%'):'');
   const fb=document.getElementById('fartBtn');fb.classList.toggle('cool',m.cd>0);setH('fartCd','text',m.cd>0?'充氣 '+m.cd.toFixed(1):'衝刺！')}
+function overDelay(){const m=me();if(mode==='local'){return players.some(p=>p.res==='win')?.3:2}return m.res==='win'?.3:m.res==='boom'?2:1}
 function checkEnd(dt){const w=players.find(p=>p.res==='win');
   if(w)for(const p of players)if(!p.res&&!p.remote){p.res='lose';p.end=p.el}
   const m=me();let done;
   if(mode==='online')done=!!m.res;else done=players.every(p=>p.res)||!!w;
-  if(done){endTimer+=dt;if(endTimer>1.4&&!overShown){overShown=true;$('#over').classList.remove('hidden');$('#pad').classList.add('hidden');musicPlaying=false}}
+  if(done){endTimer+=dt;if(endTimer>overDelay()&&!overShown){overShown=true;$('#over').classList.remove('hidden');$('#pad').classList.add('hidden');const won=mode==='local'?players.some(p=>p.res==='win'):me().res==='win';setMusic(won?'win':'lose')}}
   if(overShown)fillOver()}
 function fillOver(){const m=me(),w=players.find(p=>p.res==='win');let T1='',P='';const sec=v=>(v||0).toFixed(1)+' 秒';
   if(mode==='solo'){if(m.res==='win'){let best=null;try{best=+localStorage.getItem('yeshi-best')||null;if(!best||m.end<best){localStorage.setItem('yeshi-best',m.end);best=m.end}}catch(e){}T1='趕上了！';P=`你在 ${sec(m.end)} 衝進廁所。${best?'最佳紀錄 '+sec(best)+'。':''}`}else{T1='夜市炸裂';P='你沒撐到廁所，整條街都聞到了。多吃點珍奶跑快一點吧。'}}
@@ -471,12 +527,18 @@ function fillOver(){const m=me(),w=players.find(p=>p.res==='win');let T1='',P=''
     if(m.res==='win'){T1='你搶到廁所了！';P=`用時 ${sec(m.end)}。${o&&o.name} 只能在門外跳腳。`}
     else if(m.res==='lose'){T1=(o?o.name:'對手')+' 先上了';P=`對手用了 ${sec(o&&o.end)}，你還在外面夾緊。`}
     else if(m.res==='boom'){if(o&&o.res==='win'){T1='你炸裂了';P=`${o.name} 也已經上完廁所了。`}else if(o&&o.res==='boom'){T1='兩個都炸了';P='平手，夜市今晚收攤了。'}else{T1='你炸裂了';P='等對手看他撐不撐得到廁所…'}}}
+  const won=mode==='local'?!!w:m.res==='win',oi=$('#overImg'),src='assets/'+(won?'win':'lose')+'.png';if(oi.dataset.s!==src){oi.dataset.s=src;oi.src=src}
   $('#overT').textContent=T1;$('#overP').textContent=P}
 
 /* ---------- 畫面 ---------- */
 let DPR=1,VW=0,VH=0;
 function resize(){DPR=Math.min(2,devicePixelRatio||1);const r=stage.getBoundingClientRect();VW=r.width;VH=r.height;cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR)}
 new ResizeObserver(resize).observe(stage);resize();
+function fitTitle(){const r=stage.getBoundingClientRect(),k=Math.min(r.width/811,r.height/869)*.97,w=document.getElementById('tWrap');w.style.width=811*k+'px';w.style.height=869*k+'px'}
+new ResizeObserver(fitTitle).observe(stage);fitTitle();
+addEventListener('pointerdown',()=>initAudio(),{once:true});addEventListener('keydown',()=>initAudio(),{once:true});
+document.getElementById('startBtn').onclick=()=>{initAudio();try{sfx.click()}catch(e){}document.getElementById('title').classList.add('hidden');document.getElementById('menu').classList.remove('hidden');const ci=document.getElementById('codeIn');if(ci&&ci.value)document.getElementById('joinBtn').focus()};
+addEventListener('keydown',e=>{if(e.key==='Enter'&&!document.getElementById('title').classList.contains('hidden')){e.preventDefault();document.getElementById('startBtn').click()}},true);
 function drawDog(q,t){if(q.st){cx.save();cx.translate(q.x,q.y);cx.fillStyle='#ffe066';for(let i=0;i<3;i++){const a=t*6+i*2.1;cx.beginPath();cx.arc(Math.cos(a)*16,-40+Math.sin(a)*5,3.5,0,7);cx.fill()}cx.restore();t=0}
   cx.save();cx.translate(q.x,q.y);cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(0,10,16,5,0,0,7);cx.fill();
   cx.scale(q.fx<0?-1:1,1);if(ART.dog){const fw=ART.dog.width/4,fh=ART.dog.height,fr=Math.floor(t*10)%4;const dh=44,dw=dh*fw/fh;cx.drawImage(ART.dog,fr*fw,0,fw,fh,-dw/2,12-dh,dw,dh);cx.restore();return}const l=Math.sin(t*14)*4;cx.strokeStyle='#5a3a1a';cx.lineWidth=3;cx.beginPath();cx.moveTo(-8,4);cx.lineTo(-8+l,11);cx.moveTo(7,4);cx.lineTo(7-l,11);cx.stroke();
@@ -494,7 +556,8 @@ function drawPlayer(p,t){const x=p.x,y=p.y,b=12+Math.min(1,p.f/100)*6,bob=Math.s
   cx.fillStyle='rgba(0,0,0,.4)';cx.beginPath();cx.ellipse(0,14,b,5,0,0,7);cx.fill();
   if(p.dash>0){cx.fillStyle='rgba(170,210,90,.5)';cx.beginPath();cx.arc(-p.vx*.06,-p.vy*.06,b,0,7);cx.fill()}
   const wob=p.ph===2?Math.sin(t*(8+p.u/8))*(1+p.u/40):0;cx.rotate(wob*.04);
-  const pim=ART['player'+(p.i+1)];
+  const pim=ART['player'+(p.i+1)],bim=p.res==='boom'&&ART['burst'+(p.i+1)];
+  if(bim){cx.rotate(-wob*.04);const dh=150,dw=dh*bim.width/bim.height,sh=Math.sin(t*40)*2;cx.drawImage(bim,-dw/2+sh,15-dh,dw,dh);cx.globalAlpha=1;cx.restore();return}
   if(pim){const fw=pim.width/6,fh=pim.height/5,mv=Math.hypot(p.vx,p.vy)>20||(p.remote&&(p.mv||0)>20);
     const eating=p.remote?!!p.eating:(p.ph===1&&p.eat>=0&&p.ep>=EAT_WAIT&&p.stun<=0);
     // 列：0一般跑 1內急跑 2暈眩 3開吃 4原地等待（每列格數 5,5,4,4,6）
@@ -535,9 +598,10 @@ function view(vx,vy,vw,vh,focus,t){
   stalls.forEach((st,i)=>{const im=ART['stall_'+st.k.id];if(!im)return;const X=st.x*T,Y=st.y*T;if(X<L0||X>L1||Y<U0||Y>U1)return;ds.push({y:Y+T*(st.dn?1.35:1.0),f:()=>drawStallArt(st,im,focus.eaten.has(i))})});
   for(const d of DOGP){const q=dogPos(d,dogT(d));q.st=d.su&&gt<d.su;ds.push({y:q.y,f:()=>drawDog(q,t)})}
   for(const sc of SCOOT){const q=scootPos(sc,gt);if(q.vis)ds.push({y:q.y,f:()=>drawScoot(q)})}
-  for(const p of players)ds.push({y:p.y+15,f:()=>drawPlayer(p,t)});
+  for(const p of players)if(!(p.res==='boom'&&ART['burst'+(p.i+1)]))ds.push({y:p.y+15,f:()=>drawPlayer(p,t)});
   ds.sort((a,b)=>a.y-b.y);for(const d of ds)d.f();
   for(const c of clouds){const a=c.life/c.max;if(ART.cloud){cx.globalAlpha=a*.85;const R=c.r*(1.6-a*.6)*1.2;cx.drawImage(ART.cloud,c.x-R,c.y-R,R*2,R*2);cx.globalAlpha=1;continue}cx.fillStyle=c.big?`rgba(150,190,60,${a*.55})`:`rgba(170,200,110,${a*.45})`;cx.beginPath();cx.arc(c.x,c.y,c.r*(1.6-a*.6),0,7);cx.fill()}
+  for(const p of players)if(p.res==='boom'&&ART['burst'+(p.i+1)])drawPlayer(p,t); // 爆發圖畫在臭雲上面
   cx.drawImage(lan,0,0);
   cx.restore();
   // 視窗外的對手箭頭
@@ -558,7 +622,7 @@ function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;const t=no
   cx.setTransform(DPR,0,0,DPR,0,0);
   if(state==='play'||state==='over'&&players.length){
     if(state==='play'){gt+=dt;for(const p of players){if(p.remote){const k=Math.min(1,dt*12);const ox=p.x;p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;p.walk+=Math.abs(p.x-ox)*.08+(p.mv||0)*dt*.05;p.el+=p.res?0:dt}else updateP(p,dt)}
-      const m=me();const anyU=players.some(p=>!p.remote&&p.ph===2&&!p.res);urgentMusic=anyU;bpm=anyU?124:96;
+      const m=me();const anyU=players.some(p=>!p.remote&&p.ph===2&&!p.res);urgentMusic=anyU;if(musicMode==='game')bpm=anyU?124:96;
       if(mode==='online'&&nr&&now-lastSend>66){lastSend=now;nr.presence({g:{n:round,x:Math.round(m.x),y:Math.round(m.y),f:Math.round(m.f),u:Math.round(m.u),ph:m.ph,d:m.face,s:m.stun>0?1:0,ea:(m.ph===1&&m.eat>=0&&m.ep>=EAT_WAIT&&m.stun<=0)?1:0,fl:m.fall>0?+m.fall.toFixed(1):0,m:Math.round(Math.hypot(m.vx,m.vy)),fc:m.fc,fx:Math.round(m.fx),fy:Math.round(m.fy),fr:m.fr,r:m.res==='win'||m.res==='boom'?m.res:null,e:m.end?+m.end.toFixed(2):0}}).catch(()=>{})}
       checkEnd(dt)}
     for(const p of players)for(const m of p.msgs)m.life-=dt;for(const p of players)p.msgs=p.msgs.filter(m=>m.life>0).slice(-3);
