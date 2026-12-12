@@ -323,7 +323,7 @@ setInterval(schedule,25);
 $('#muteBtn').onclick=()=>{initAudio();musicOn=!musicOn;if(musicG)musicG.gain.value=musicOn?.42:0;$('#muteBtn').textContent='音樂：'+(musicOn?'開':'關');$('#hMute').textContent=musicOn?'音樂':'靜音'};
 $('#hMute').onclick=()=>$('#muteBtn').click();
 // 版本號：每次推送都要加一
-const GAME_VERSION='v1.0.18';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
+const GAME_VERSION='v1.0.19';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
 
 /* ---------- 輸入 ---------- */
 const keys=new Set(),pressed=new Set();
@@ -572,7 +572,11 @@ document.getElementById('startBtn').onclick=()=>{initAudio();try{sfx.click()}cat
 addEventListener('keydown',e=>{if(e.key==='Enter'&&!document.getElementById('title').classList.contains('hidden')){e.preventDefault();document.getElementById('startBtn').click()}},true);
 function drawDog(q,t){if(q.st){cx.save();cx.translate(q.x,q.y);cx.fillStyle='#ffe066';for(let i=0;i<3;i++){const a=t*6+i*2.1;cx.beginPath();cx.arc(Math.cos(a)*16,-40+Math.sin(a)*5,3.5,0,7);cx.fill()}cx.restore();t=0}
   cx.save();cx.translate(q.x,q.y);cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(0,10,16,5,0,0,7);cx.fill();
-  cx.scale(q.fx<0?-1:1,1);if(ART.dog){const fw=ART.dog.width/4,fh=ART.dog.height,fr=Math.floor(t*10)%4;const dh=44,dw=dh*fw/fh;cx.drawImage(ART.dog,fr*fw,0,fw,fh,-dw/2,12-dh,dw,dh);cx.restore();return}const l=Math.sin(t*14)*4;cx.strokeStyle='#5a3a1a';cx.lineWidth=3;cx.beginPath();cx.moveTo(-8,4);cx.lineTo(-8+l,11);cx.moveTo(7,4);cx.lineTo(7-l,11);cx.stroke();
+  cx.scale(q.fx<0?-1:1,1);
+  {const DC=SPR&&SPR.characters&&SPR.characters['野狗'],A=DC&&((DC.use&&DC.actions[DC.use.run])||DC.actions['跑步']||Object.values(DC.actions||{})[0]);
+   if(A&&A._tot){const f=sprFrame(A,t*1000),s=DC.scale||.7,fk=f.sc||1,ax=f.ax==null?.5:f.ax,ay=f.ay==null?1:f.ay;
+     if(f._im&&f._im.complete&&f._im.naturalWidth){cx.drawImage(f._im,f.x,f.y,f.w,f.h,(-f.w*fk*ax+(f.dx||0))*s,12+(-f.h*fk*ay+(f.dy||0))*s,f.w*fk*s,f.h*fk*s);cx.restore();return}}}
+  if(ART.dog){const fw=ART.dog.width/4,fh=ART.dog.height,fr=Math.floor(t*10)%4;const dh=44,dw=dh*fw/fh;cx.drawImage(ART.dog,fr*fw,0,fw,fh,-dw/2,12-dh,dw,dh);cx.restore();return}const l=Math.sin(t*14)*4;cx.strokeStyle='#5a3a1a';cx.lineWidth=3;cx.beginPath();cx.moveTo(-8,4);cx.lineTo(-8+l,11);cx.moveTo(7,4);cx.lineTo(7-l,11);cx.stroke();
   cx.strokeStyle='#8a5a2b';cx.lineWidth=3;cx.beginPath();cx.moveTo(-14,-2);cx.lineTo(-21,-8+Math.sin(t*20)*4);cx.stroke();
   cx.fillStyle='#9a6632';cx.beginPath();cx.ellipse(0,0,15,8,0,0,7);cx.fill();cx.beginPath();cx.arc(13,-5,8,0,7);cx.fill();
   cx.fillStyle='#6b4220';cx.beginPath();cx.moveTo(10,-11);cx.lineTo(14,-17);cx.lineTo(16,-9);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(20,-4,2,0,7);cx.fill();cx.fillStyle='#fff';cx.fillRect(14,-7,2,2);cx.restore()}
@@ -603,20 +607,24 @@ const sprJs=()=>(window.SPRITE_DATA&&window.SPRITE_DATA.sprites)||window.YESHI_S
 sprIdb().then(rec=>fetch('assets/sprites.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{if(!j)j=sprJs();
   // 用比較新的那份：瀏覽器備份（rec.t）或檔案（savedAt）
   const okRec=rec&&rec.json&&(!rec.json.name||rec.json.name==='sprites');if(okRec&&!(j&&j.savedAt&&j.savedAt>(rec.t||0))&&sprUse(rec.json,rec.blobs))return;if(!sprUse(j)&&sprJs())sprUse(sprJs())})).catch(()=>{if(sprJs())sprUse(sprJs())});
+// 社死（內急爆發）：優先用對位工具裡角色的「社死」動作，沒有才用舊的 burst 圖
+function sprBurst(p){const SC=SPR&&SPR.characters&&SPR.characters['player'+(p.i+1)];if(!SC)return null;const n=(SC.use&&SC.use.burst)||'社死',a=SC.actions&&SC.actions[n];return a&&a._tot?[n,a]:null}
+function hasBurst(p){return p.res==='boom'&&(!!sprBurst(p)||!!ART['burst'+(p.i+1)])}
+function sprFrame(A,clk){let m=clk%A._tot,fi=-1;for(let i=0;i<A.frames.length;i++){const q=A.frames[i];if(q.off)continue;fi=i;if(m<q.ms)break;m-=q.ms}return A.frames[fi]}
 function drawPlayer(p,t){const x=p.x,y=p.y,b=12+Math.min(1,p.f/100)*6,bob=Math.sin(p.walk)*2;cx.save();cx.translate(x,y);
   if(p.inv>0&&!p.stun&&!p.spawnInv&&Math.floor(t*12)%2)cx.globalAlpha=.5;if(p.spawnInv&&p.inv<=0)p.spawnInv=false;
   if(p.fall>0){if(Math.floor(t*10)%2)cx.globalAlpha=.35;const k=p.fall>2.6?1-(3-p.fall)/0.4*.45:p.fall<.3?1-p.fall/.3*.45:.55;cx.scale(k,k)}
   cx.fillStyle='rgba(0,0,0,.4)';cx.beginPath();cx.ellipse(0,14,b,5,0,0,7);cx.fill();
   if(p.dash>0){cx.fillStyle='rgba(170,210,90,.5)';cx.beginPath();cx.arc(-p.vx*.06,-p.vy*.06,b,0,7);cx.fill()}
   const wob=p.ph===2?Math.sin(t*(8+p.u/8))*(1+p.u/40):0;cx.rotate(wob*.04);
-  const SC=SPR&&SPR.characters&&SPR.characters['player'+(p.i+1)],pim=SC||ART['player'+(p.i+1)],bim=p.res==='boom'&&ART['burst'+(p.i+1)];
+  const SC=SPR&&SPR.characters&&SPR.characters['player'+(p.i+1)],pim=SC||ART['player'+(p.i+1)],bim=p.res==='boom'&&!sprBurst(p)&&ART['burst'+(p.i+1)];
   if(bim){cx.rotate(-wob*.04);const dh=150,dw=dh*bim.width/bim.height,sh=Math.sin(t*40)*2;cx.drawImage(bim,-dw/2+sh,15-dh,dw,dh);cx.globalAlpha=1;cx.restore();return}
   if(pim){const mv=Math.hypot(p.vx,p.vy)>20||(p.remote&&(p.mv||0)>20);
     const eating=p.remote?!!p.eating:(p.ph===1&&p.eat>=0&&p.ep>=EAT_WAIT&&p.stun<=0);
     // 動作：run 一般跑、urgent 內急跑、dizzy 暈眩、eat 開吃、idle 原地等待／排隊
-    let ak;if(p.stun>0||p.fall>0)ak='dizzy';else if(eating)ak='eat';else if(mv)ak=p.ph===2?'urgent':'run';else if(p.ph===2)ak='urgent';else ak='idle';
+    let ak;if(p.res==='boom'&&sprBurst(p))ak='burst';else if(p.stun>0||p.fall>0)ak='dizzy';else if(eating)ak='eat';else if(mv)ak=p.ph===2?'urgent':'run';else if(p.ph===2)ak='urgent';else ak='idle';
     const by=mv?bob*.4:0;cx.save();cx.scale(p.face<0?-1:1,1);
-    if(SC){const U=SC.use||{},act=k=>{const n=U[k]!=null?U[k]:k,a=SC.actions[n];return a&&a._tot?[n,a]:null};let [an,A]=act(ak)||act('idle')||[null,null],clk=(mv&&(ak==='run'||ak==='urgent')?p.walk/11:t)*1000;
+    if(SC){const U=SC.use||{},act=k=>{if(k==='burst')return sprBurst(p);const n=U[k]!=null?U[k]:k,a=SC.actions[n];return a&&a._tot?[n,a]:null};let [an,A]=act(ak)||act('idle')||[null,null],clk=(mv&&(ak==='run'||ak==='urgent')?p.walk/11:t)*1000;
       if(p._play){const P=SC.actions[p._play.n],e=(t-p._play.t0)*1000;if(P&&P._tot&&e>=0&&e<P._tot){an=p._play.n;A=P;clk=e}else p._play=null}
       if(A&&A._tot){let m=clk%A._tot,fi=-1;for(let i=0;i<A.frames.length;i++){const q=A.frames[i];if(q.off)continue;fi=i;if(m<q.ms)break;m-=q.ms}const f=A.frames[fi];
         const hk=an+'#'+fi+'#'+(p._play?p._play.t0:0);if(p._hk!==hk){p._hk=hk;if(f.hit)sprHit(p,an,fi,f,t)}
@@ -679,10 +687,10 @@ function view(vx,vy,vw,vh,focus,t){
   stalls.forEach((st,i)=>{const im=ART['stall_'+st.k.id];if(!im)return;const X=st.x*T,Y=st.y*T;if(X<L0||X>L1||Y<U0||Y>U1)return;ds.push({y:Y+T*(st.dn?1.35:1.0),f:()=>drawStallArt(st,im,focus.eaten.has(i),t)})});
   for(const d of DOGP){const q=dogPos(d,dogT(d));q.st=d.su&&gt<d.su;ds.push({y:q.y,f:()=>drawDog(q,t)})}
   for(const sc of SCOOT){const q=scootPos(sc,gt);if(q.vis)ds.push({y:q.y,f:()=>drawScoot(q)})}
-  for(const p of players)if(!(p.res==='boom'&&ART['burst'+(p.i+1)]))ds.push({y:p.y+15,f:()=>drawPlayer(p,t)});
+  for(const p of players)if(!hasBurst(p))ds.push({y:p.y+15,f:()=>drawPlayer(p,t)});
   ds.sort((a,b)=>a.y-b.y);for(const d of ds)d.f();
   for(const c of clouds){const a=c.life/c.max;if(ART.cloud){cx.globalAlpha=a*.85;const R=c.r*(1.6-a*.6)*1.2;cx.drawImage(ART.cloud,c.x-R,c.y-R,R*2,R*2);cx.globalAlpha=1;continue}cx.fillStyle=c.big?`rgba(150,190,60,${a*.55})`:`rgba(170,200,110,${a*.45})`;cx.beginPath();cx.arc(c.x,c.y,c.r*(1.6-a*.6),0,7);cx.fill()}
-  for(const p of players)if(p.res==='boom'&&ART['burst'+(p.i+1)])drawPlayer(p,t); // 爆發圖畫在臭雲上面
+  for(const p of players)if(hasBurst(p))drawPlayer(p,t); // 爆發圖畫在臭雲上面
   cx.drawImage(lan,0,0);
   cx.restore();
   // 視窗外的對手箭頭
