@@ -39,7 +39,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #startBtn{position:absolute;left:22.2%;top:87.1%;width:53.5%;height:9.3%;border:0;border-radius:999px;background:transparent;cursor:pointer;padding:0}
 #startBtn:active{background:#fff3}#startBtn:focus-visible{outline:3px solid #fff}
 #over{flex-direction:column;gap:10px}
-#overImg{display:block;width:min(560px,94%);max-height:42%;object-fit:contain;filter:drop-shadow(0 10px 30px #000a);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.overImg{display:block;width:min(560px,94%);max-height:42%;object-fit:contain;filter:drop-shadow(0 10px 30px #000a);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 #over .card{padding:14px 18px}
 .card{width:min(460px,100%);background:#1e1622f2;border:2px solid #ffcf3f55;border-radius:20px;padding:22px;box-shadow:0 20px 60px #000a;max-height:100%;overflow:auto}
@@ -106,7 +106,7 @@ footer{padding:6px 14px;font-size:13px;color:var(--mut);background:#1a0c12;borde
     <div class="row"><input id="linkOut" readonly><button id="copyBtn" style="flex:0 0 auto">複製邀請連結</button></div>
     <p class="small">把邀請連結傳給朋友，對方打開就會自動填好房間碼。遊戲會同時試「直連」和「伺服器轉送」兩種連線，哪個通就用哪個，右上角會顯示目前用哪一種。</p>
   </div></div>
-  <div id="over" class="ov hidden"><img id="overImg" alt=""><div class="card">
+  <div id="over" class="ov hidden"><img id="overWin" class="overImg hidden" src="assets/win.png" alt="勝利"><img id="overLose" class="overImg hidden" src="assets/lose.png" alt="失敗"><div class="card">
     <h2 id="overT">結果</h2>
     <p id="overP"></p>
     <div class="row"><button class="go" id="againBtn">再來一局</button><button id="backBtn">回選單</button></div>
@@ -521,12 +521,12 @@ function updateHud(t){const on=state==='play'&&mode!=='local'&&players.length>0;
   setH('hHint','text',urg?'快找開著的 WC！放屁可以衝刺，但會更急':'在攤位前站一下就會開吃，吃到 100% 就要找廁所');
   setH('hOpp','text',o?(o.res==='win'?o.name+' 已上廁所':o.res==='boom'?o.name+' 炸裂了':o.name+'　'+(o.ph===2?'便意 '+Math.floor(o.u):'肚子 '+Math.floor(o.f))+'%'):'');
   const fb=document.getElementById('fartBtn');fb.classList.toggle('cool',m.cd>0);setH('fartCd','text',m.cd>0?'充氣 '+m.cd.toFixed(1):'衝刺！')}
-function overDelay(){const m=me();if(mode==='local'){return players.some(p=>p.res==='win')?.3:2}return m.res==='win'?.3:m.res==='boom'?2:1}
+function overDelay(){const m=me();if(mode==='local'){return players.some(p=>p.res==='win')?.3:2.5}return m.res==='win'?.3:m.res==='boom'?2.5:1}
 function checkEnd(dt){const w=players.find(p=>p.res==='win');
   if(w)for(const p of players)if(!p.res&&!p.remote){p.res='lose';p.end=p.el}
   const m=me();let done;
   if(mode==='online')done=!!m.res;else done=players.every(p=>p.res)||!!w;
-  if(done){endTimer+=dt;if(endTimer>overDelay()&&!overShown){overShown=true;$('#over').classList.remove('hidden');$('#pad').classList.add('hidden');const won=mode==='local'?players.some(p=>p.res==='win'):me().res==='win';setMusic(won?'win':'lose')}}
+  if(done){endTimer+=dt;if(endTimer>overDelay()&&!overShown){overShown=true;{const won=mode==='local'?players.some(p=>p.res==='win'):me().res==='win';$('#overWin').classList.toggle('hidden',!won);$('#overLose').classList.toggle('hidden',won)}$('#over').classList.remove('hidden');$('#pad').classList.add('hidden');const won=mode==='local'?players.some(p=>p.res==='win'):me().res==='win';setMusic(won?'win':'lose')}}
   if(overShown)fillOver()}
 function fillOver(){const m=me(),w=players.find(p=>p.res==='win');let T1='',P='';const sec=v=>(v||0).toFixed(1)+' 秒';
   if(mode==='solo'){if(m.res==='win'){let best=null;try{best=+localStorage.getItem('yeshi-best')||null;if(!best||m.end<best){localStorage.setItem('yeshi-best',m.end);best=m.end}}catch(e){}T1='趕上了！';P=`你在 ${sec(m.end)} 衝進廁所。${best?'最佳紀錄 '+sec(best)+'。':''}`}else{T1='夜市炸裂';P='你沒撐到廁所，整條街都聞到了。多吃點珍奶跑快一點吧。'}}
@@ -535,7 +535,6 @@ function fillOver(){const m=me(),w=players.find(p=>p.res==='win');let T1='',P=''
     if(m.res==='win'){T1='你搶到廁所了！';P=`用時 ${sec(m.end)}。${o&&o.name} 只能在門外跳腳。`}
     else if(m.res==='lose'){T1=(o?o.name:'對手')+' 先上了';P=`對手用了 ${sec(o&&o.end)}，你還在外面夾緊。`}
     else if(m.res==='boom'){if(o&&o.res==='win'){T1='你炸裂了';P=`${o.name} 也已經上完廁所了。`}else if(o&&o.res==='boom'){T1='兩個都炸了';P='平手，夜市今晚收攤了。'}else{T1='你炸裂了';P='等對手看他撐不撐得到廁所…'}}}
-  const won=mode==='local'?!!w:m.res==='win',oi=$('#overImg'),src='assets/'+(won?'win':'lose')+'.png';if(oi.dataset.s!==src){oi.dataset.s=src;oi.src=src}
   $('#overT').textContent=T1;$('#overP').textContent=P}
 
 /* ---------- 畫面 ---------- */
