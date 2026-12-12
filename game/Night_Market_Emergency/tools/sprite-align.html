@@ -105,7 +105,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.3</small></h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.4</small></h1>
   <div class="grp"><select id="who"><option value="player1">玩家 1（紅）</option><option value="player2">玩家 2（藍）</option></select></div>
   <div class="grp" style="margin-left:auto">
     <button id="undo" title="Ctrl+Z（最多 32 步）">復原</button>
@@ -370,7 +370,8 @@ async function blobsFor(paths){const b={};for(const p of paths){const s=sheetOf(
 async function boot(){let src='預設值';const rec=await idbGet();
   if(rec&&rec.json){CFG=normalize(rec.json);src='這台電腦存的設定';
     for(const p in rec.blobs||{}){const im=await loadImage(URL.createObjectURL(rec.blobs[p]));if(im){const s=addSheet(p,p.split('/').pop()+'（這台電腦）',im,true,false);s.bgOn=false;process(s)}}}
-  else{try{const r=await fetch('../assets/sprites.json',{cache:'no-cache'});if(r.ok){CFG=normalize(await r.json());src='GitHub 上的 sprites.json'}}catch(e){}}
+  else{try{const r=await fetch('../assets/sprites.json',{cache:'no-cache'});if(r.ok){CFG=normalize(await r.json());src='GitHub 上的 sprites.json'}}catch(e){}
+    if(!CFG){await new Promise(ok=>{const sc=document.createElement('script');sc.src='../assets/sprites.js?'+Date.now();sc.onload=sc.onerror=ok;document.head.appendChild(sc)});if(window.YESHI_SPRITES){CFG=normalize(window.YESHI_SPRITES);src='assets/sprites.js'}}}
   if(!CFG)CFG=gridDefault();
   await Promise.all([...usedPaths()].map(ensureSheet));
   if(rec&&rec.pool){POOL=rec.pool.filter(t=>sheetOf(t.path)).map(t=>({...t,id:nid++}))}
@@ -378,7 +379,7 @@ async function boot(){let src='預設值';const rec=await idbGet();
     const seen=new Set();for(const c of Object.values(CFG.characters))for(const a of Object.values(c.actions))for(const f of a.frames){const k=f.img+'|'+bkey(f);if(seen.has(k)||POOL.length>=MAXLIB)continue;seen.add(k);POOL.push({id:nid++,path:f.img,x:f.x,y:f.y,w:f.w,h:f.h,auto:false})}}
   for(const s of SHEETS){s.removed=new Set(s.boxes.filter(b=>!poolHas(s.path,b)).map(bkey))}
   cur=Object.keys(C().actions)[0]||null;
-  say('已載入：'+src);syncUI();syncSheetUI();buildCmds()}
+  if(location.protocol==='file:')say('注意：這個工具要用網址打開（https://jamiace.github.io/html/game/Night_Market_Emergency/tools/sprite-align.html），直接開檔案時瀏覽器不准讀圖片像素，去背和切圖會失效',1);else say('已載入：'+src);syncUI();syncSheetUI();buildCmds()}
 
 /* ---------- 動作清單 ---------- */
 function useOf(name){const u=C().use||{};return SLOTS.filter(([s])=>u[s]===name)}
@@ -571,9 +572,10 @@ function cleanCfg(){return JSON.parse(JSON.stringify(CFG))}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 $('#dlJson').onclick=()=>{download(new Blob([fmt(cleanCfg())],{type:'application/json'}),'sprites.json');
   const nl=[...usedPaths()].filter(p=>(sheetOf(p)||{}).local);say(nl.length?'已下載 sprites.json。注意：動作用到新的圖，請改用「下載 JSON＋圖」':'已下載 sprites.json：放進遊戲的 assets/ 覆蓋後推上 GitHub',nl.length)};
-$('#dlZip').onclick=async()=>{const files=[{name:'assets/sprites.json',data:new TextEncoder().encode(fmt(cleanCfg()))}],b=await blobsFor(usedPaths());
-  for(const p in b)files.push({name:p,data:new Uint8Array(await b[p].arrayBuffer())});download(zip(files),'sprites.zip');say(`已下載 sprites.zip（${files.length} 個檔案）：解壓到遊戲資料夾最上層覆蓋後推上 GitHub`)};
-$('#save').onclick=async()=>{try{const paths=new Set([...usedPaths(),...POOL.map(t=>t.path)]);await idbPut({json:cleanCfg(),pool:POOL.map(({id,...t})=>t),blobs:await blobsFor(paths),t:Date.now()});savedAt=JSON.stringify({c:CFG,p:POOL});say('已存到這台電腦（含素材庫）：重新整理遊戲就會套用（只限這台電腦、這個瀏覽器）')}catch(e){say('存檔失敗：'+e,1)}};
+const jsOf=t=>'// 由 tools/sprite-align.html 產生，內容和 sprites.json 一樣（讓直接用檔案打開的遊戲也讀得到）\nwindow.YESHI_SPRITES='+t.trimEnd()+';\n';
+$('#dlZip').onclick=async()=>{const jt=fmt(cleanCfg()),files=[{name:'assets/sprites.json',data:new TextEncoder().encode(jt)},{name:'assets/sprites.js',data:new TextEncoder().encode(jsOf(jt))}],b=await blobsFor(usedPaths());
+  for(const p in b)files.push({name:p,data:new Uint8Array(await b[p].arrayBuffer())});download(zip(files),'sprites.zip');say(`已下載 sprites.zip（${files.length} 個檔案）：解壓到遊戲資料夾（index.html 所在那一層）覆蓋，本機遊戲重新整理就會套用；推上 GitHub 後大家都會套用`)};
+$('#save').onclick=async()=>{try{const paths=new Set([...usedPaths(),...POOL.map(t=>t.path)]);await idbPut({json:cleanCfg(),pool:POOL.map(({id,...t})=>t),blobs:await blobsFor(paths),t:Date.now()});savedAt=JSON.stringify({c:CFG,p:POOL});say('已存到這個瀏覽器（含素材庫）：用同一個網址開的遊戲重新整理就會套用。直接開檔案或別的網址的遊戲讀不到，請用「下載 JSON＋圖（zip）」',0)}catch(e){say('存檔失敗：'+e,1)}};
 $('#clearLocal').onclick=async()=>{if(!confirm('刪掉這台電腦存的設定和素材庫？遊戲會改回 GitHub 上的 sprites.json。'))return;await idbPut(null);say('已清除。重新整理這一頁會載入 GitHub 上的設定')};
 $('#jsonIn').onchange=e=>{const fl=e.target.files[0];if(!fl)return;fl.text().then(async t=>{snap();CFG=normalize(JSON.parse(t));await Promise.all([...usedPaths()].map(ensureSheet));cur=Object.keys(C().actions)[0]||null;syncUI();syncSheetUI();buildCmds();
   const miss=[...usedPaths()].filter(p=>!sheetOf(p));say('已匯入 '+fl.name+(miss.length?'；找不到圖：'+miss.join('、'):''),miss.length)}).catch(()=>say('這個檔案讀不懂',1));e.target.value=''};
