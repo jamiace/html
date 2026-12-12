@@ -105,7 +105,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.11</small></h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.12</small></h1>
   <div class="grp"><span style="color:var(--mut)">角色</span><select id="who"></select><button id="chAdd" title="新增角色">＋</button><button id="chRen">改名</button><button id="chDel" class="danger">刪除</button></div>
   <div class="grp"><span style="color:var(--mut)">輸出檔名</span><input type="text" id="projName" style="width:110px" title="會輸出 檔名.json 和 檔名.js"><span style="color:var(--mut)">.json</span></div>
   <div class="grp" style="margin-left:auto">
@@ -157,7 +157,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
       <button id="hitBtn" title="快捷鍵 H">⚔ 設為作用幀</button>
     </div>
     <div id="callBox">
-      <div class="row"><span>作用參數</span><select id="callPick" style="flex:1;min-width:0"></select><input type="text" id="callArg" list="actNames" placeholder="特效名稱或編號（可先空著）" style="width:190px"><button id="callAdd">加入</button><small id="callCnt" style="color:var(--mut)"></small></div>
+      <div class="row"><span>作用參數</span><select id="callPick" style="flex:1;min-width:0"></select><select id="callArg" title="串播的特效（預設空的，之後再指定也可以）" style="width:190px"></select><button id="callAdd">加入</button><small id="callCnt" style="color:var(--mut)"></small></div>
       <div id="calls"></div>
     </div>
     <div class="row">
@@ -496,6 +496,10 @@ const MAXCMD=256,MAXCALL=16,TYPE={chain:'串播',formula:'呼叫公式',action:'
 const cmdById=id=>CFG.commands.find(c=>c.id===id);
 function cmdLabel(c){return c.type==='chain'?`#${c.id} 串播（內建）`:`#${c.id} ${TYPE[c.type]}：${c.name||'（未命名）'}`+(c.type==='action'&&c.action?` → ${c.action}`:'')}
 function callLabel(x){const c=cmdById(callId(x));if(!c)return`#${callId(x)}（已刪除）`;return c.type==='chain'?`串播：${callArg(x)||'（還沒指定特效）'}`:cmdLabel(c)}
+// 串播特效下拉清單：預設空的；選項是所有動作（其他角色的會寫成 角色/動作）
+function fxOpts(sl,val){sl.innerHTML='';const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sl.appendChild(o)};add('','（空）');
+  for(const n of Object.keys(C().actions))add(n,n);for(const [cn,ch] of Object.entries(CFG.characters))if(cn!==who)for(const n of Object.keys(ch.actions))add(cn+'/'+n,cn+'/'+n);
+  if(val&&![...sl.options].some(o=>o.value===val))add(val,val+'（找不到）');sl.value=val||''}
 function cmdUses(id){let n=0;for(const ch of Object.values(CFG.characters))for(const a of Object.values(ch.actions))for(const f of a.frames)for(const x of f.calls||[])if(callId(x)===id)n++;return n}
 function buildCmds(){const tb=$('#cmdTbl tbody');tb.innerHTML='';const names=new Set();for(const ch of Object.values(CFG.characters))for(const k of Object.keys(ch.actions))names.add(k);
   $('#actNames').innerHTML='';for(const n of names){const o=document.createElement('option');o.value=n;$('#actNames').appendChild(o)}
@@ -520,13 +524,13 @@ function syncCalls(){const f=A().frames[sel],box=$('#calls'),pk=$('#callPick');b
   [...pk.options].forEach((o,i)=>{if(CFG.commands[i])o.textContent=cmdLabel(CFG.commands[i])});
   const calls=(f&&f.calls)||[];$('#callCnt').textContent=f?`${calls.length} / ${MAXCALL}`:'';
   $('#callAdd').disabled=!f||!CFG.commands.length||calls.length>=MAXCALL;pk.disabled=!f||!CFG.commands.length;
-  const pc=cmdById(+pk.value);$('#callArg').style.display=pc&&pc.type==='chain'?'':'none';$('#callArg').disabled=!f;
+  const pc=cmdById(+pk.value);$('#callArg').style.display=pc&&pc.type==='chain'?'':'none';fxOpts($('#callArg'),'');$('#callArg').disabled=!f;
   calls.forEach((cl,i)=>{const c=cmdById(callId(cl)),ch=document.createElement('span');ch.className='chip';const t=document.createElement('span');t.textContent=`${i+1}. `+callLabel(cl);ch.appendChild(t);
-    if(c&&c.type==='chain'){t.style.cursor='pointer';t.title='點一下改特效名稱或編號';t.onclick=()=>{const v=prompt('串播的特效名稱或編號（可以空著）',callArg(cl));if(v==null)return;snap();calls[i]={id:c.id,arg:v.trim()};syncCalls();buildStrip()}}
+    if(c&&c.type==='chain'){t.textContent=`${i+1}. 串播：`;const sl=document.createElement('select');fxOpts(sl,callArg(cl));sl.title='換串播的特效';sl.onchange=()=>{snap();calls[i]={id:c.id,arg:sl.value};buildStrip()};ch.appendChild(sl)}
     if(i>0){const up=document.createElement('button');up.textContent='←';up.title='往前';up.onclick=()=>{snap();[calls[i-1],calls[i]]=[calls[i],calls[i-1]];syncCalls();buildStrip()};ch.appendChild(up)}
     const x=document.createElement('button');x.textContent='×';x.title='拿掉';x.onclick=()=>{snap();calls.splice(i,1);if(!calls.length)delete f.calls;syncCalls();buildStrip();buildCmds()};ch.appendChild(x);box.appendChild(ch)})}
 $('#callPick').onchange=e=>{e.target.blur();syncCalls()};
-$('#callAdd').onclick=()=>{const f=A().frames[sel],id=+$('#callPick').value,c=cmdById(id);if(!f||!c)return;f.calls=f.calls||[];if(f.calls.length>=MAXCALL){say(`一張最多 ${MAXCALL} 條`,1);return}snap();f.calls.push(c.type==='chain'?{id,arg:$('#callArg').value.trim()}:id);$('#callArg').value='';if(!f.hit){f.hit=true;say('已自動設為作用幀')}syncUI();buildCmds()};
+$('#callAdd').onclick=()=>{const f=A().frames[sel],id=+$('#callPick').value,c=cmdById(id);if(!f||!c)return;f.calls=f.calls||[];if(f.calls.length>=MAXCALL){say(`一張最多 ${MAXCALL} 條`,1);return}snap();f.calls.push(c.type==='chain'?{id,arg:$('#callArg').value}:id);if(!f.hit){f.hit=true;say('已自動設為作用幀')}syncUI();buildCmds()};
 
 /* ---------- 時間軸 ---------- */
 const tl=$('#tl'),tg=tl.getContext('2d');let pvK=-1;
