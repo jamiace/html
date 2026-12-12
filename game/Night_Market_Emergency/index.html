@@ -94,7 +94,9 @@ footer{padding:6px 14px;font-size:13px;color:var(--mut);background:#1a0c12;borde
     <div class="row"><button class="go" id="createBtn">建立房間</button><button id="localBtn">同一台雙人</button></div>
     <div class="row"><input id="codeIn" maxlength="4" placeholder="房間碼" autocapitalize="characters" style="flex:1 1 100px"><button id="joinBtn">加入房間</button></div>
     <div class="row"><button id="soloBtn">單人練習</button></div>
+    <div class="row"><a href="how-to.html" id="howBtn" style="flex:1;text-align:center;padding:12px;border-radius:12px;border:2px solid #ffcf3f66;color:#ffcf3f;font-weight:900;text-decoration:none">玩法說明</a></div>
     <p class="small" id="netNote"></p>
+    <p class="small" style="opacity:.6">音效取樣：<a href="https://github.com/jeroenjanssens/beatbox-samples" style="color:inherit">beatbox-samples</a> by Jeroen Janssens（CC BY 4.0）</p>
   </div></div>
   <div id="lobby" class="ov hidden"><div class="card">
     <h2>房間碼</h2>
@@ -225,13 +227,19 @@ function buildStatic(seed){curSeed=seed;
 
 /* ---------- 聲音：全部是 B-box 屁聲 ---------- */
 let ac=null,master,musicG,noiseBuf,musicOn=true,musicPlaying=true,step=0,nextT=0,bpm=128,urgentMusic=false,musicMode='menu';
-function setMusic(m){if(musicMode!==m||m==='win'||m==='lose'){musicMode=m;step=0}musicPlaying=true;bpm=m==='menu'?128:m==='win'?144:m==='lose'?96:96}
+// 真人 B-box 取樣做成的音樂（CC BY 4.0，jeroenjanssens/beatbox-samples），沒載到就退回合成版
+const SND={},SND_FILES=['menu','win','lose','burst'];let trackSrc=null,trackName='';
+function loadSnd(){for(const n of SND_FILES)fetch('assets/sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(a=>new Promise((ok,no)=>ac.decodeAudioData(a,ok,no))).then(buf=>{SND[n]=buf;if(n==='menu'&&musicMode==='menu'&&trackName!=='menu'&&playTrack('menu',true))musicPlaying=false}).catch(()=>{})}
+function stopTrack(){if(trackSrc){try{trackSrc.stop()}catch(e){}trackSrc=null}trackName=''}
+function playTrack(n,loop){stopTrack();if(!ac||!SND[n])return false;const s=ac.createBufferSource();s.buffer=SND[n];s.loop=!!loop;s.connect(musicG);s.start();trackSrc=s;trackName=n;s.onended=()=>{if(trackSrc===s){trackSrc=null;trackName=''}};return true}
+function setMusic(m){const fresh=musicMode!==m||m==='win'||m==='lose';if(fresh){musicMode=m;step=0}musicPlaying=true;
+  if(m==='game')stopTrack();else if(fresh||trackName!==m){if(playTrack(m,m==='menu'))musicPlaying=false}else if(trackName===m)musicPlaying=false;bpm=m==='menu'?128:m==='win'?144:m==='lose'?96:96}
 function initAudio(){if(ac){if(ac.state!=='running')ac.resume();return}
   try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
   master=ac.createGain();master.gain.value=.75;const comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination);
   musicG=ac.createGain();musicG.gain.value=.42;musicG.connect(master);
   noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  nextT=ac.currentTime+.05}
+  nextT=ac.currentTime+.05;musicG.gain.value=musicOn?.42:0;loadSnd()}
 function fart(o={},dest){if(!ac)return;const t=o.t??ac.currentTime,d=o.d??.4,f0=o.f0??120,f1=o.f1??70,rate=o.r??26,vol=o.v??.5,nz=o.nz??.25;
   const out=ac.createGain();out.gain.setValueAtTime(0.0001,t);out.gain.linearRampToValueAtTime(vol,t+.012);out.gain.setValueAtTime(vol,t+d*.55);out.gain.exponentialRampToValueAtTime(.0001,t+d);
   const am=ac.createGain();am.gain.value=.55;const lfo=ac.createOscillator();lfo.type='square';lfo.frequency.setValueAtTime(rate,t);lfo.frequency.linearRampToValueAtTime(rate*(o.rr??.7),t+d);
@@ -251,7 +259,7 @@ const sfx={
   gurgle:()=>{if(!ac)return;const t=ac.currentTime;fart({t,d:1.2,f0:70,f1:150,r:9,rr:3,v:.7,nz:.3});fart({t:t+1.1,d:.5,f0:180,f1:60,r:30,v:.6})},
   locked:()=>fart({d:.3,f0:220,f1:110,r:38,v:.45}),
   win:()=>{if(!ac)return;const t=ac.currentTime;[392,494,587,784].forEach((f,i)=>fart({t:t+i*.16,d:.15,f0:f,f1:f*.98,r:45,v:.45,lp:3000,w:'square',nz:.05}));fart({t:t+.7,d:1.6,f0:180,f1:45,r:20,rr:.4,v:.75,nz:.4})},
-  boom:()=>{if(!ac)return;const t=ac.currentTime;
+  boom:()=>{if(!ac)return;if(SND.burst){const s=ac.createBufferSource();s.buffer=SND.burst;s.connect(master);s.start();return}const t=ac.currentTime;
     // 先憋住的高音哀號 → 爆開的大噴發 → 一串濕濕的噴濺餘韻
     fart({t,d:.35,f0:520,f1:900,r:60,rr:1.4,v:.4,lp:3200,w:'square',nz:.05});
     fart({t:t+.32,d:2.6,f0:110,f1:30,r:22,rr:.25,v:1,nz:.95,lp:1600,nf:450});
@@ -310,7 +318,7 @@ function schedule(){if(!ac)return;const sp=60/bpm/4;if(nextT<ac.currentTime-.2)n
     else if(musicOn&&musicPlaying)musicStep(step,t);
     nextT+=sp;step++}}
 setInterval(schedule,25);
-$('#muteBtn').onclick=()=>{initAudio();musicOn=!musicOn;$('#muteBtn').textContent='音樂：'+(musicOn?'開':'關');$('#hMute').textContent=musicOn?'音樂':'靜音'};
+$('#muteBtn').onclick=()=>{initAudio();musicOn=!musicOn;if(musicG)musicG.gain.value=musicOn?.42:0;$('#muteBtn').textContent='音樂：'+(musicOn?'開':'關');$('#hMute').textContent=musicOn?'音樂':'靜音'};
 $('#hMute').onclick=()=>$('#muteBtn').click();
 
 /* ---------- 輸入 ---------- */

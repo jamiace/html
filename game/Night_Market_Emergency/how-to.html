@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>玩法說明｜夜市急急便</title>
+<style>
+:root{color-scheme:dark;--bg:#120f17;--card:#1e1622;--ink:#fff4e0;--red:#e8343c;--yel:#ffcf3f;--teal:#3fc6c9;--mut:#b8a9a0;--grn:#b6e36b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px 16px 80px}
+.hero{display:block;width:min(420px,100%);margin:0 auto}
+.back{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:#120f17ee;border-bottom:1px solid #ffcf3f33;backdrop-filter:blur(4px)}
+.back a{color:var(--bg);background:var(--yel);font-weight:900;text-decoration:none;padding:8px 16px;border-radius:999px}
+.back b{font-size:18px}
+h1{font-size:26px;text-align:center;margin:12px 0 4px}
+.lead{text-align:center;color:var(--mut);margin:0 0 20px}
+section{background:var(--card);border:2px solid #ffcf3f33;border-radius:18px;padding:18px;margin:16px 0}
+h2{margin:0 0 10px;font-size:21px;display:flex;align-items:center;gap:10px}
+h2 .n{flex:0 0 34px;height:34px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-size:18px}
+p{margin:6px 0}
+.mut{color:var(--mut);font-size:14px}
+.k{display:inline-block;min-width:28px;padding:0 8px;border:1px solid #fff6;border-bottom-width:3px;border-radius:6px;background:#2b2230;font-weight:700;text-align:center;font-size:14px;line-height:24px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.step{background:#2a2030;border-radius:14px;padding:10px 6px;text-align:center;font-size:14px;line-height:1.4}
+.step b{display:block;font-size:15px;color:var(--yel)}
+.spr{display:block;margin:0 auto 6px;background-repeat:no-repeat}
+.p1{background-image:url(assets/player1.png);background-size:600% 500%;width:64px;aspect-ratio:108/133}
+.p2{background-image:url(assets/player2.png);background-size:600% 500%;width:64px;aspect-ratio:120/139}
+.dog{background-image:url(assets/dog.png);background-size:400% 100%;width:92px;aspect-ratio:181/128}
+.row{display:flex;gap:14px;align-items:center;margin:10px 0}
+.row img,.row .spr{flex:0 0 auto}
+.row div{flex:1}
+.bar{height:22px;border-radius:8px;background:#000;overflow:hidden;position:relative;margin:6px 0}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:8px}
+.bar span{position:absolute;left:8px;top:0;font-weight:900;font-size:14px;line-height:22px}
+.foods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.food{background:#2a2030;border-radius:14px;padding:8px;text-align:center;font-size:14px;line-height:1.35}
+.food img{width:100%;max-width:110px;display:block;margin:0 auto 4px}
+.food b{display:block;font-size:15px}
+.tag{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.t-spd{background:#9ee6ff;color:#08202a}.t-stk{background:var(--grn);color:#1a2608}
+.haz{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.hz{background:#2a2030;border-radius:14px;padding:10px;display:flex;gap:10px;align-items:center;font-size:14px;line-height:1.45}
+.hz img,.hz .spr{width:64px;flex:0 0 64px;margin:0}
+.hz b{display:block;font-size:15px}
+.sign{display:inline-block;padding:0 10px;border-radius:4px;font-weight:900;color:#fff}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.ends img{width:100%}
+.tip li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:6px 4px;border-top:1px solid #ffffff1a;vertical-align:top}
+td:first-child{white-space:nowrap;color:var(--yel);font-weight:700;padding-right:10px}
+footer{color:var(--mut);font-size:12px;text-align:center;margin-top:24px}
+footer a{color:var(--mut)}
+@media(max-width:520px){.steps{grid-template-columns:repeat(2,1fr)}.haz{grid-template-columns:1fr}.foods{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="back"><b>玩法說明</b><a href="./">回遊戲</a></div>
+<main>
+<img class="hero" src="assets/title.png" alt="夜市急急便">
+<h1>吃飽了，然後呢？</h1>
+<p class="lead">在夜市吃到撐，再跟對手比誰先衝進廁所。<br>先到的贏，憋不住的……社會性死亡。</p>
+
+<section>
+<h2><span class="n">1</span>一局怎麼玩</h2>
+<div class="steps">
+  <div class="step"><span class="spr p1" style="background-position:0% 100%"></span><b>逛夜市</b>到處走，找攤位</div>
+  <div class="step"><span class="spr p1" style="background-position:40% 75%"></span><b>吃到 100%</b>站在攤位前就會開吃</div>
+  <div class="step"><span class="spr p1" style="background-position:40% 25%"></span><b>開始內急</b>便意一直往上衝</div>
+  <div class="step"><img src="assets/toilet.png" alt="" style="width:62px;display:block;margin:0 auto 6px"><b>衝進廁所</b>先到的人贏</div>
+</div>
+</section>
+
+<section>
+<h2><span class="n">2</span>操作</h2>
+<table>
+<tr><td>手機</td><td>左下角<b>按住拖曳</b>移動，右下角綠色<b>放屁</b>按鈕衝刺</td></tr>
+<tr><td>電腦</td><td><span class="k">W</span><span class="k">A</span><span class="k">S</span><span class="k">D</span> 或方向鍵移動，<span class="k">空白鍵</span> 或 <span class="k">F</span> 放屁</td></tr>
+<tr><td>同一台雙人</td><td>P1：<span class="k">WASD</span>＋<span class="k">F</span>　P2：方向鍵＋<span class="k">Enter</span>（只有電腦有這個模式）</td></tr>
+</table>
+</section>
+
+<section>
+<h2><span class="n">3</span>吃東西：把肚子吃到 100%</h2>
+<div class="row"><span class="spr p2" style="background-position:20% 75%"></span><div>
+<p>走到攤位前面<b>站著不動</b>：</p>
+<p>① 先<b>排隊 3 秒</b>（腳下出現虛線圈）<br>② 再<b>開吃 6 秒</b>（變成黃色實線圈），吃完肚子就會增加。</p>
+<p class="mut">每個攤位一個人只能吃一次，吃過的會變暗、打勾。中途走開就要重新排隊；被臭暈時會暫停。</p>
+</div></div>
+<div class="bar"><i style="width:62%;background:var(--yel)"></i><span style="color:#000">肚子 62%</span></div>
+<div class="foods" style="margin-top:12px">
+  <div class="food"><img src="assets/stall_chicken.png" alt=""><b>雞排</b>+30%</div>
+  <div class="food"><img src="assets/stall_sausage.png" alt=""><b>大腸包小腸</b>+28%</div>
+  <div class="food"><img src="assets/stall_oyster.png" alt=""><b>蚵仔煎</b>+24%<br><span class="tag t-stk">臭屁加強</span></div>
+  <div class="food"><img src="assets/stall_stinkytofu.png" alt=""><b>臭豆腐</b>+22%<br><span class="tag t-stk">臭屁加強</span></div>
+  <div class="food"><img src="assets/stall_luwei.png" alt=""><b>滷味</b>+22%<br><span class="tag t-stk">臭屁加強</span></div>
+  <div class="food"><img src="assets/stall_corn.png" alt=""><b>烤玉米</b>+20%</div>
+  <div class="food"><img src="assets/stall_boba.png" alt=""><b>珍珠奶茶</b>+18%<br><span class="tag t-spd">加速 6 秒</span></div>
+  <div class="food"><img src="assets/stall_sweetpotato.png" alt=""><b>地瓜球</b>+14%</div>
+  <div class="food"><img src="assets/stall_tanghulu.png" alt=""><b>糖葫蘆</b>+12%</div>
+</div>
+<p class="mut" style="margin-top:10px">吃得越大份，越快吃飽。可是吃飽的那一刻內急就開始了，要先想好廁所在哪。</p>
+</section>
+
+<section>
+<h2><span class="n">4</span>內急：開始倒數</h2>
+<div class="row"><span class="spr p1" style="background-position:20% 25%"></span><div>
+<p>肚子一到 100%，畫面上方的條變成紅色<b>「便意」</b>，從 25% 開始一直上升。</p>
+<div class="bar"><i style="width:78%;background:var(--red)"></i><span>便意 78%</span></div>
+<p><b>便意到 100% 就會爆發</b>，直接輸掉。什麼都不做的話，大約 30 秒就撐不住了。</p>
+</div></div>
+</section>
+
+<section>
+<h2><span class="n">5</span>找廁所</h2>
+<div class="row"><img src="assets/toilet.png" alt="" style="width:90px"><div>
+<p>地圖上有好幾間廁所，但<b>只有 2 間是開著的</b>，每局位置都不一樣。</p>
+<p>走近廁所會看到牌子：<span class="sign" style="background:var(--teal)">空的！</span> 可以進去，<span class="sign" style="background:var(--red)">清潔中</span> 不能用，趕快換下一間。</p>
+<p class="mut">看過的廁所會記住，之後遠遠也看得到牌子。有些路被紅白路障封住，要自己繞路。</p>
+</div></div>
+</section>
+
+<section>
+<h2><span class="n">6</span>放屁：衝刺＋攻擊</h2>
+<div class="row"><img src="assets/cloud.png" alt="" style="width:90px"><div>
+<p>按放屁會<b>往前衝一小段</b>，屁雲範圍內的<b>對手會被臭暈</b>一下。</p>
+<p>放完要等 <b>2.2 秒</b>充氣才能再放（按鈕會變灰、顯示倒數）。</p>
+<p class="mut">內急時放屁會讓便意多一點點，別放太兇。</p>
+</div></div>
+<div class="row"><img src="assets/stall_stinkytofu.png" alt="" style="width:90px"><div>
+<p><span class="tag t-stk">臭屁加強</span> 吃了<b>臭豆腐、滷味（滷蛋）、蚵仔煎（有蛋）</b>之後 12 秒內：</p>
+<p>屁雲變得更大，放屁冷卻馬上重置，而且<b>連野狗都會被薰暈 4 秒</b>。</p>
+</div></div>
+</section>
+
+<section>
+<h2><span class="n">7</span>小心路上的阻礙</h2>
+<div class="haz">
+  <div class="hz"><span class="spr dog" style="width:64px;background-position:0 0"></span><div><b>野狗</b>在路上來回巡邏。被咬會暈一下、被彈開。還沒吃飽時肚子會掉一點，內急時便意會上升。</div></div>
+  <div class="hz"><img src="assets/scooter.png" alt="" style="width:34px;flex-basis:64px;object-fit:contain;height:64px"><div><b>機車</b>沿著外圍大馬路呼嘯而過。被撞會暈 1.5 秒，影響更大。</div></div>
+  <div class="hz"><img src="assets/manhole.png" alt=""><div><b>人孔蓋</b>踩到會掉下去，<b>卡住 3 秒</b>動不了，眼冒金星。</div></div>
+  <div class="hz"><span class="spr p2" style="background-position:60% 50%"></span><div><b>被撞或被臭到</b>時會暈眩一下，這段時間不能動，也不能吃東西。</div></div>
+</div>
+<p class="mut" style="margin-top:8px">被撞到之後會閃爍一小段時間，這時候不會再被撞。</p>
+</section>
+
+<section>
+<h2><span class="n">8</span>輸贏</h2>
+<div class="ends">
+  <div><img src="assets/win.png" alt="勝利"><p><b>勝利：</b>第一個衝進「空的」廁所。</p></div>
+  <div><img src="assets/lose.png" alt="失敗"><p><b>失敗：</b>便意爆到 100%，或對手先上到廁所。</p></div>
+</div>
+<div class="row" style="justify-content:center"><img src="assets/burst1.png" alt="" style="width:120px"><img src="assets/burst2.png" alt="" style="width:120px"></div>
+<p class="mut" style="text-align:center">爆發的人會當場現形 2 秒……全夜市都看到了。</p>
+</section>
+
+<section>
+<h2><span class="n">9</span>遊戲模式</h2>
+<table>
+<tr><td>建立房間</td><td>拿到 4 碼房間碼，按「複製邀請連結」傳給朋友。對方點開連結會自動填好房間碼。</td></tr>
+<tr><td>加入房間</td><td>輸入朋友給的房間碼，按加入。兩邊都按「我準備好了」就開始。</td></tr>
+<tr><td>同一台雙人</td><td>同一台電腦、同一個鍵盤，畫面左右分割。</td></tr>
+<tr><td>單人練習</td><td>自己跑一圈，挑戰最快上到廁所的紀錄。</td></tr>
+</table>
+<p class="mut">線上對戰兩邊是同一張地圖。右上角會顯示連線方式：「直連」或「伺服器轉送」，哪種通就用哪種。</p>
+</section>
+
+<section class="tip">
+<h2><span class="n">★</span>小撇步</h2>
+<ul>
+<li>吃東西時先記住沿路廁所的位置，吃飽後才不會亂跑。</li>
+<li>最後一口挑離廁所近的攤位吃。</li>
+<li>珍奶加速很適合吃飽前最後一份。</li>
+<li>對手在排隊或開吃時靠過去放個屁，把他臭暈就能拖慢他。</li>
+<li>帶著臭屁加強去走有野狗的路，狗會被薰暈，可以直接穿過去。</li>
+</ul>
+</section>
+
+<footer>音效取樣：<a href="https://github.com/jeroenjanssens/beatbox-samples">beatbox-samples</a> by Jeroen Janssens（CC BY 4.0），經剪輯、變調與混音。</footer>
+</main>
+</body>
+</html>

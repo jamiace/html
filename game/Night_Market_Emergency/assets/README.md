@@ -50,3 +50,11 @@
 ## 放好之後
 
 把圖 commit + push 到 `game/Night_Market_Emergency/assets/`，GitHub Pages 更新後（約 1 分鐘）重新整理遊戲就會看到。
+
+## 音效／音樂取樣來源
+
+`assets/sfx/menu.mp3`（標題與房間，30 秒循環）、`win.mp3`（10 秒）、`lose.mp3`（10 秒）、`burst.mp3`（爆掉音效）是用真人 B-box 取樣剪輯、變調、混音做成的。
+
+- 取樣：[jeroenjanssens/beatbox-samples](https://github.com/jeroenjanssens/beatbox-samples) by Jeroen Janssens
+- 授權：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，需要標示出處（遊戲選單與玩法說明頁底部已標示）
+- 遊戲中的跑步背景音樂和其他小音效，仍是 Web Audio 即時合成的屁聲 B-box。
