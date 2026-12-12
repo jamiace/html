@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>sprite-player 範例</title>
+<style>body{background:#222;color:#eee;font:14px sans-serif}canvas{background:#3a3340;display:block}</style>
+<p>sprite-player.js 範例：讀 ../assets/sprites.json，播放每個角色的第一個動作。<span id="log"></span></p>
+<canvas id="cv" width="900" height="320"></canvas>
+<script src="../assets/sprites.js"></script>
+<script src="sprite-player.js"></script>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+(async()=>{
+  const set=location.protocol==='file:'?await SpritePlayer.load(window.SPRITE_DATA.sprites,{base:'../assets/'}):await SpritePlayer.load('../assets/sprites.json');
+  const actors=set.characterNames().map(n=>{const a=set.actor(n);a.play(set.actionNames(n)[0]);a.onHit=(f,c)=>{window.hits=(window.hits||0)+1};return a});
+  window.SET=set;window.ACTORS=actors;let last=performance.now();
+  (function loop(now){ctx.clearRect(0,0,cv.width,cv.height);actors.forEach((a,i)=>{a.update(now-last);a.draw(ctx,110+i*220,280)});last=now;requestAnimationFrame(loop)})(last);
+})().catch(e=>document.getElementById('log').textContent='錯誤：'+e.message);
+</script>

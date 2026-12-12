@@ -107,7 +107,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.21</small></h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.26</small></h1>
   <div class="grp"><span style="color:var(--mut)">角色</span><select id="who"></select><button id="chAdd" title="新增角色">＋</button><button id="chRen">改名</button><button id="chDel" class="danger">刪除</button></div>
   <div class="grp"><span style="color:var(--mut)">輸出檔名</span><input type="text" id="projName" style="width:110px" title="會輸出 檔名.json 和 檔名.js"><span style="color:var(--mut)">.json</span></div>
   <div class="grp" style="margin-left:auto">
@@ -167,10 +167,10 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
       <button id="onionAll">殘影：全部</button>
       <button id="showCell" class="on">圖塊框</button>
       <span style="color:var(--mut)">底色</span><span id="edBgs"></span>
-      <button id="eraser" title="快捷鍵 E。在對位畫面上塗抹，擦掉這張圖的像素（存檔時取代原本的圖，Ctrl+Z 可以復原）">🧽 橡皮擦</button><span style="color:var(--mut)">筆刷</span><input type="range" id="brush" min="1" max="60" step="1" value="6" style="width:90px"><output id="brushV">6</output>
+      <button id="eraser" title="快捷鍵 E。在對位畫面上塗抹，擦掉這張圖的像素（存檔時取代原本的圖，Ctrl+Z 可以復原）">🧽 橡皮擦</button><span style="color:var(--mut)">筆刷</span><input type="range" id="brush" min="1" max="60" step="1" value="6" style="width:90px"><output id="brushV">6</output><span style="color:var(--mut)">強度</span><input type="range" id="eStr" min="1" max="100" step="1" value="100" style="width:80px" title="橡皮擦一筆擦掉多少：100% 全擦掉，50% 變半透明"><output id="eStrV">100%</output>
       <span style="min-width:0;margin-left:auto;color:var(--mut)">縮放</span><input type="range" id="zoom" min="0.25" max="6" step="0.25" value="3">
     </div>
-    <p class="hint">在畫面上<b>拖曳</b>移動這一張；點一下對位畫面或 X/Y 欄位（會出現黃框）後，<span class="kbd">←↑→↓</span> 調偏移，一次 1 像素，加 <span class="kbd">Shift</span> 一次 10；其他時候 <span class="kbd">←</span>/<span class="kbd">→</span> 是上一張／下一張；<span class="kbd">A</span>/<span class="kbd">D</span> 換上一張／下一張；<span class="kbd">H</span> 切換作用幀；<span class="kbd">E</span> 橡皮擦（在畫面上塗抹擦掉像素，Esc 關閉）；<span class="kbd">空白鍵</span> 播放／暫停；<span class="kbd">Ctrl+Z</span> 復原。黃色十字是腳底中心（遊戲裡影子的位置），橫線是地面。</p>
+    <p class="hint">在畫面上<b>拖曳</b>移動這一張；點一下對位畫面或 X/Y 欄位（會出現黃框）後，<span class="kbd">←↑→↓</span> 調偏移，一次 1 像素，加 <span class="kbd">Shift</span> 一次 10；其他時候 <span class="kbd">←</span>/<span class="kbd">→</span> 是上一張／下一張；<span class="kbd">A</span>/<span class="kbd">D</span> 換上一張／下一張；<span class="kbd">H</span> 切換作用幀；<span class="kbd">E</span> 橡皮擦、<span class="kbd">V</span> 拖移、<span class="kbd">[</span>/<span class="kbd">]</span> 筆刷大小、<span class="kbd">+</span>/<span class="kbd">-</span> 看圖放大縮小（只是看，不改圖）；<span class="kbd">空白鍵</span> 播放／暫停；<span class="kbd">Ctrl+Z</span> 復原。黃色十字是腳底中心（遊戲裡影子的位置），橫線是地面。</p>
   </section>
 
   <section class="pan">
@@ -628,9 +628,9 @@ function edToImg(e,f){const r=ed.getBoundingClientRect(),dpr=devicePixelRatio||1
   return{u:f.x+((e.clientX-r.left)*dpr-x0)/(G.z*k),v:f.y+((e.clientY-r.top)*dpr-y0)/(G.z*k)}}
 function eraseAt(e){const f=A().frames[sel],sh=f&&sheetOf(f.img);if(!sh||!erz)return;const {u,v}=edToImg(e,f),R=+$('#brush').value/2,pts=[];
   const steps=erz.last?Math.max(1,Math.ceil(Math.hypot(u-erz.last.u,v-erz.last.v)/Math.max(1,R/2))):1;for(let i=1;i<=steps;i++)pts.push(erz.last?{u:erz.last.u+(u-erz.last.u)*i/steps,v:erz.last.v+(v-erz.last.v)*i/steps}:{u,v});erz.last={u,v};
-  let bx0=1e9,by0=1e9,bx1=-1,by1=-1;const W=sh.W,R2=R*R;
+  let bx0=1e9,by0=1e9,bx1=-1,by1=-1;const W=sh.W,R2=R*R,K=1-(+$('#eStr').value||100)/100;
   for(const p of pts){const xa=Math.max(f.x,Math.floor(p.u-R)),xb=Math.min(f.x+f.w-1,Math.ceil(p.u+R)),ya=Math.max(f.y,Math.floor(p.v-R)),yb=Math.min(f.y+f.h-1,Math.ceil(p.v+R));
-    for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const dx=x+.5-p.u,dy=y+.5-p.v;if(dx*dx+dy*dy>R2&&!(R<1&&Math.abs(dx)<=.5&&Math.abs(dy)<=.5))continue;const i=(y*W+x)*4+3;if(sh.data[i]||sh.orig.data[i]){sh.data[i]=0;sh.orig.data[i]=0;if(x<bx0)bx0=x;if(y<by0)by0=y;if(x>bx1)bx1=x;if(y>by1)by1=y}}}
+    for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const dx=x+.5-p.u,dy=y+.5-p.v;if(dx*dx+dy*dy>R2&&!(R<1&&Math.abs(dx)<=.5&&Math.abs(dy)<=.5))continue;const li=(y-f.y)*f.w+(x-f.x);if(erz.done[li])continue;erz.done[li]=1;const i=(y*W+x)*4+3,na=Math.round(erz.px.d[li*4+3]*K),no=Math.round(erz.px.o[li*4+3]*K);if(sh.data[i]!==na||sh.orig.data[i]!==no){sh.data[i]=na;sh.orig.data[i]=no;if(x<bx0)bx0=x;if(y<by0)by0=y;if(x>bx1)bx1=x;if(y>by1)by1=y}}}
   if(bx1>=0){erz.hit=true;sh.edited=true;sh.cv.getContext('2d').putImageData(new ImageData(sh.data,sh.W,sh.H),0,0,bx0,by0,bx1-bx0+1,by1-by0+1)}}
 function frameUsers(img){let n=0;for(const c of Object.values(CFG.characters))for(const a of Object.values(c.actions))for(const q of a.frames)if(q.img===img)n++;return n}
 function forkFrame(f,src){const c=document.createElement('canvas');c.width=f.w;c.height=f.h;c.getContext('2d').drawImage(src.cv,f.x,f.y,f.w,f.h,0,0,f.w,f.h);
@@ -644,14 +644,14 @@ function setEdBg(i){i=ED_BGS[i]?i:0;ed.style.background=ED_BGS[i][1];[...$('#edB
 ED_BGS.forEach(([n,c],i)=>{const b=document.createElement('button');b.title='底色：'+n;b.style.background=c;b.onclick=e=>{e.currentTarget.blur();setEdBg(i)};$('#edBgs').appendChild(b)});
 setEdBg(+(()=>{try{return localStorage.getItem('spriteEdBg')}catch(e){return 0}})()||0);
 function setEraser(on){ERASE=on;$('#eraser').classList.toggle('on',on);ed.style.cursor=on?'none':''}
-$('#eraser').onclick=()=>setEraser(!ERASE);$('#brush').oninput=e=>$('#brushV').textContent=e.target.value;
+$('#eraser').onclick=()=>setEraser(!ERASE);$('#eStr').oninput=e=>$('#eStrV').textContent=e.target.value+'%';$('#brush').oninput=e=>$('#brushV').textContent=e.target.value;
 ed.addEventListener('pointermove',e=>{edMouse=e;if(erz)eraseAt(e)});ed.addEventListener('pointerleave',()=>edMouse=null);
 ed.addEventListener('pointerdown',e=>{area='strip';ed.focus();const f=A().frames[sel];if(!f)return;
   if(ERASE){let sh=sheetOf(f.img);if(!sh)return;
     // 每一張自己有一份圖：這一張還跟別人共用同一張大圖時，先把這一格複製成自己的小圖，再擦
     if(f.x||f.y||f.w!==sh.W||f.h!==sh.H||frameUsers(f.img)>1){snap();sh=forkFrame(f,sh);if(!sh)return}ed.setPointerCapture(e.pointerId);const n=f.w*f.h*4,o=new Uint8ClampedArray(n),d=new Uint8ClampedArray(n);
     for(let y=0;y<f.h;y++){const a=((f.y+y)*sh.W+f.x)*4;o.set(sh.orig.data.subarray(a,a+f.w*4),y*f.w*4);d.set(sh.data.subarray(a,a+f.w*4),y*f.w*4)}
-    erz={px:{s:sh,x:f.x,y:f.y,w:f.w,h:f.h,o,d},hit:false,last:null};eraseAt(e);return}
+    erz={px:{s:sh,x:f.x,y:f.y,w:f.w,h:f.h,o,d},hit:false,last:null,done:new Uint8Array(f.w*f.h)};eraseAt(e);return}
 ed.setPointerCapture(e.pointerId);ed.classList.add('drag');snap();drag={x:e.clientX,y:e.clientY,dx:f.dx,dy:f.dy}});
 ed.addEventListener('pointermove',e=>{if(!drag)return;const f=A().frames[sel],k=(devicePixelRatio||1)/edGeom().z;f.dx=Math.round(drag.dx+(e.clientX-drag.x)*k);f.dy=Math.round(drag.dy+(e.clientY-drag.y)*k);$('#dx').value=f.dx;$('#dy').value=f.dy});
 const endDrag=()=>{if(erz){if(erz.hit){hist.push({px:erz.px});while(hist.length>MAXUNDO)hist.shift();undoLbl();buildStrip();drawSheet()}erz=null;return}if(!drag)return;const f=A().frames[sel];if(f&&f.dx===drag.dx&&f.dy===drag.dy){hist.pop();undoLbl()}drag=null;ed.classList.remove('drag');buildStrip()};
@@ -715,7 +715,7 @@ $('#dlJson').onclick=()=>{const nm=projFile(),jt=fmt(cleanCfg());download(new Bl
   // 直接開檔案的遊戲讀的是 .js，所以一定一起給
   setTimeout(()=>download(new Blob([jsOf(jt)],{type:'text/javascript'}),nm+'.js',true),400);
   const nl=[...usedPaths()].filter(p=>{const s=sheetOf(p);return s&&(s.local||s.bgOn||s.edited)});say(nl.length?`已下載 ${nm}.json 和 ${nm}.js（兩個都要放進去）。注意：有新的或去背過的圖，請改用「下載 zip」或「存到資料夾」`:`已下載 ${nm}.json 和 ${nm}.js：兩個都放到同一個資料夾（遊戲是 assets\\）覆蓋舊檔`,nl.length)};
-var jsOf=t=>{const nm=projFile();return`// 由角色動作對位工具產生，內容和 ${nm}.json 一樣（讓直接用檔案打開的網頁也讀得到）\nwindow.SPRITE_DATA=window.SPRITE_DATA||{};\nwindow.SPRITE_DATA[${JSON.stringify(nm)}]=`+t.trimEnd()+';\n'+(nm==='sprites'?'window.YESHI_SPRITES=window.SPRITE_DATA.sprites;\n':'')};
+var jsOf=t=>{const nm=projFile();return`// 由角色動作對位工具產生，內容和 ${nm}.json 一樣（讓直接用檔案打開的網頁也讀得到）\nwindow.SPRITE_DATA=window.SPRITE_DATA||{};\nwindow.SPRITE_DATA[${JSON.stringify(nm)}]=`+t.trimEnd()+';\n'};
 $('#dlZip').onclick=async()=>{try{say('正在打包…');const nm=projFile(),jt=fmt(cleanCfg()),files=[{name:nm+'.json',data:new TextEncoder().encode(jt)},{name:nm+'.js',data:new TextEncoder().encode(jsOf(jt))}],b=await blobsFor(usedPaths(),true);
   for(const p in b)files.push({name:p,data:new Uint8Array(await b[p].arrayBuffer())});download(zip(files),nm+'.zip');const bad=blobsFor.bad||[];say(`已下載 ${nm}.zip（${files.length} 個檔案）：解壓到要放 ${nm}.json 的資料夾`+(bad.length?`。這些圖沒能打包：${bad.join('、')}`:''),bad.length)}catch(err){console.error(err);say('打包 zip 失敗：'+(err&&err.message||err)+'。請把這行字截圖給我',1);throw err}};
 $('#save').onclick=async()=>{try{saveBrowser.noImg=false;await saveBrowser();if(saveBrowser.noImg){say('已備份設定，但圖片沒能存進這個瀏覽器。請用「存檔（json）」存成檔案',1);return}say('已存到這個瀏覽器（含素材庫）。同一個網址開的網頁遊戲會直接讀；直接開檔案的遊戲請用「存到資料夾」或「下載 zip」')}catch(e){say('存檔失敗：'+e,1)}};
@@ -745,7 +745,13 @@ document.addEventListener('keydown',e=>{const tg=e.target,isText=tg.tagName==='T
   if(F.length&&(e.code==='KeyD'||e.key==='.')){sel=(sel+1)%F.length;stripSel.clear();syncFrame();return}
   if(f&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();removeFrames([...new Set([sel,...stripSel])]);return}
   if(e.code==='KeyH'&&f){e.preventDefault();toggleHit();return}
-  if(e.code==='KeyE'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();setEraser(!ERASE);return}
+  // 工具熱鍵（大小寫都一樣，用實體按鍵判斷，中文輸入法下也有效）：E 橡皮擦、V 拖移、+/- 看圖放大縮小、[ ] 筆刷大小
+  if(!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    if(e.code==='KeyE'){e.preventDefault();setEraser(true);return}
+    if(e.code==='KeyV'){e.preventDefault();setEraser(false);return}
+    const zin=e.code==='Equal'||e.code==='NumpadAdd'||e.key==='+',zout=e.code==='Minus'||e.code==='NumpadSubtract'||e.key==='-';
+    if(zin||zout){e.preventDefault();const z=$('#zoom');z.value=Math.min(6,Math.max(.25,+z.value+(zin?.25:-.25)));return}
+    if(e.code==='BracketLeft'||e.code==='BracketRight'){e.preventDefault();const b=$('#brush'),v=+b.value,d=Math.max(1,Math.round(v*.15));b.value=Math.min(+b.max,Math.max(+b.min,v+(e.code==='BracketRight'?d:-d)));$('#brushV').textContent=b.value;if(!ERASE)setEraser(true);return}}
   if(e.key==='Escape'&&ERASE){setEraser(false);return}
   if(e.code==='Space'){e.preventDefault();$('#play').click()}},true);
 // 按鈕被點過後會留著焦點，空白鍵會再按一次那個按鈕：點完就把焦點拿掉，空白鍵也不讓按鈕吃掉
