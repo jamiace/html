@@ -32,6 +32,7 @@ main{display:grid;grid-template-columns:250px minmax(420px,1fr) 300px;gap:12px;p
 .anim.on small{color:var(--acc)}
 .row{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
 .row>span:first-child{color:var(--mut);min-width:64px}
+#edBgs{display:inline-flex;gap:4px;vertical-align:middle}#edBgs button{width:22px;height:22px;min-width:0;padding:0;border-radius:5px;border:2px solid var(--line)}#edBgs button.on{border-color:var(--acc)}
 #ed{width:100%;height:500px;display:block;background:#0f0c13;border-radius:8px;cursor:grab;touch-action:none}
 #ed.drag{cursor:grabbing}
 #ed:focus,#dx:focus,#dy:focus{outline:2px solid var(--acc);outline-offset:1px}
@@ -106,7 +107,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.17</small></h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.18</small></h1>
   <div class="grp"><span style="color:var(--mut)">角色</span><select id="who"></select><button id="chAdd" title="新增角色">＋</button><button id="chRen">改名</button><button id="chDel" class="danger">刪除</button></div>
   <div class="grp"><span style="color:var(--mut)">輸出檔名</span><input type="text" id="projName" style="width:110px" title="會輸出 檔名.json 和 檔名.js"><span style="color:var(--mut)">.json</span></div>
   <div class="grp" style="margin-left:auto">
@@ -165,6 +166,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
       <button id="onion" class="on">殘影：上一張</button>
       <button id="onionAll">殘影：全部</button>
       <button id="showCell" class="on">圖塊框</button>
+      <span style="color:var(--mut)">底色</span><span id="edBgs"></span>
       <button id="eraser" title="快捷鍵 E。在對位畫面上塗抹，擦掉這張圖的像素（存檔時取代原本的圖，Ctrl+Z 可以復原）">🧽 橡皮擦</button><span style="color:var(--mut)">筆刷</span><input type="range" id="brush" min="1" max="60" step="1" value="6" style="width:90px"><output id="brushV">6</output>
       <span style="min-width:0;margin-left:auto;color:var(--mut)">縮放</span><input type="range" id="zoom" min="0.25" max="6" step="0.25" value="3">
     </div>
@@ -636,6 +638,11 @@ function forkFrame(f,src){const c=document.createElement('canvas');c.width=f.w;c
   const ns=addSheet(np,np.split('/').pop(),c,true,false);ns.bgOn=false;process(ns);ns.own=true;ns.edited=true;
   f.img=np;f.x=0;f.y=0;if(POOL.length<MAXLIB)POOL.push({id:nid++,path:np,x:0,y:0,w:f.w,h:f.h,auto:false});
   syncSheetUI();buildLib();say(`這張改用自己的圖「${np}」，擦除不會影響其他張`);return ns}
+// 編輯區底色：換不同顏色比較容易看出沒擦乾淨的像素
+const ED_BGS=[['深色','#0f0c13'],['黑','#000'],['白','#fff'],['洋紅','#ff00ff'],['綠','#00c853'],['藍','#2962ff'],['棋盤','repeating-conic-gradient(#bbb 0% 25%,#fff 0% 50%) 0 0/16px 16px']];
+function setEdBg(i){i=ED_BGS[i]?i:0;ed.style.background=ED_BGS[i][1];[...$('#edBgs').children].forEach((b,k)=>b.classList.toggle('on',k===i));try{localStorage.setItem('spriteEdBg',i)}catch(e){}}
+ED_BGS.forEach(([n,c],i)=>{const b=document.createElement('button');b.title='底色：'+n;b.style.background=c;b.onclick=e=>{e.currentTarget.blur();setEdBg(i)};$('#edBgs').appendChild(b)});
+setEdBg(+(()=>{try{return localStorage.getItem('spriteEdBg')}catch(e){return 0}})()||0);
 function setEraser(on){ERASE=on;$('#eraser').classList.toggle('on',on);ed.style.cursor=on?'none':''}
 $('#eraser').onclick=()=>setEraser(!ERASE);$('#brush').oninput=e=>$('#brushV').textContent=e.target.value;
 ed.addEventListener('pointermove',e=>{edMouse=e;if(erz)eraseAt(e)});ed.addEventListener('pointerleave',()=>edMouse=null);
