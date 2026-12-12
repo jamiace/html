@@ -105,7 +105,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.12</small></h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.13</small></h1>
   <div class="grp"><span style="color:var(--mut)">角色</span><select id="who"></select><button id="chAdd" title="新增角色">＋</button><button id="chRen">改名</button><button id="chDel" class="danger">刪除</button></div>
   <div class="grp"><span style="color:var(--mut)">輸出檔名</span><input type="text" id="projName" style="width:110px" title="會輸出 檔名.json 和 檔名.js"><span style="color:var(--mut)">.json</span></div>
   <div class="grp" style="margin-left:auto">
@@ -133,7 +133,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
     </div>
     <p class="warn" id="useWarn"></p>
     <h2 style="margin-top:14px">整個角色</h2>
-    <div class="row"><span>遊戲中縮放</span><input type="number" id="scale" step="1" min="5" max="400"> %</div>
+    <div class="row"><span>遊戲中縮放</span><input type="number" id="scale" step="0.1" min="0.1" max="1000"> %</div>
     <p class="hint" id="scaleHint"></p>
     <p class="hint">縮放只是等比例放大縮小，不會壓扁。預覽裡的灰色格線一格是 48 點。</p>
     <h2 style="margin-top:14px">狀態清單（給程式用，可不填）</h2>
@@ -150,7 +150,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
       <button id="copyPrev" title="把上一張的偏移套到這一張">同上一張</button>
       <button id="applyAll" title="把這一張的偏移套到這個動作所有張">偏移套用到整個動作</button>
     </div>
-    <div class="row"><span>這張縮放</span><input type="number" id="fsc" min="1" max="1000" step="1" style="width:80px" title="這一張圖自己的大小（100 = 原尺寸，小於 100 是縮小）"> %<button id="fscAll">縮放套用到整個動作</button><small style="color:var(--mut)">以腳底中心為準縮放；和下面畫面的「縮放」不同，那個只是看圖用的放大鏡</small></div>
+    <div class="row"><span>這張縮放</span><input type="number" id="fsc" min="0.1" max="1000" step="0.1" style="width:80px" title="這一張圖自己的大小（100 = 原尺寸，小於 100 是縮小）"> %<button id="fscAll">縮放套用到整個動作</button><small style="color:var(--mut)">以腳底中心為準縮放；和下面畫面的「縮放」不同，那個只是看圖用的放大鏡</small></div>
     <div class="row">
       <span>播放時間</span><input type="number" id="ms" step="10" min="16"> 毫秒
       <button id="msAll">時間套用到整個動作</button>
@@ -655,10 +655,10 @@ $('#projName').onchange=e=>{const v=e.target.value.trim().replace(/\.json$/i,'')
 $('#states').onchange=e=>{snap();const seen=new Set();CFG.states=e.target.value.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.search(/[=＝:：]/);return i<0?{key:l,label:''}:{key:l.slice(0,i).trim(),label:l.slice(i+1).trim()}}).filter(x=>x.key&&!seen.has(x.key)&&seen.add(x.key));syncUI()};
 $('#newProj').onclick=()=>{if(!confirm('開新專案？目前的內容如果還沒存會不見（可以按復原找回）'))return;snap();CFG=emptyProj();DIR=null;BASE=null;SHEETS.length=0;POOL=[];libSel.clear();who='角色1';cur=null;sel=0;syncUI();syncSheetUI();buildCmds();say('已開新專案：先開圖片，再新增動作')};
 $('#who').onchange=e=>{e.target.blur();who=e.target.value;cur=Object.keys(C().actions)[0]||null;sel=0;stripSel.clear();syncUI()};
-$('#scale').onchange=e=>{snap();C().scale=Math.max(.05,(+e.target.value||70)/100);syncUI()};
+$('#scale').onchange=e=>{snap();C().scale=Math.round(Math.max(.1,+e.target.value||100)*10)/1000;syncUI()};
 for(const id of['dx','dy']){$('#'+id).onchange=e=>{const f=A().frames[sel];if(!f)return;if(!numSnap)snap();numSnap=false;f[id]=Math.round(+e.target.value||0);buildStrip()};$('#'+id).oninput=e=>{const f=A().frames[sel];if(f&&e.target.value!==''&&!isNaN(+e.target.value)){if(!numSnap){snap();numSnap=true}f[id]=Math.round(+e.target.value)}}}
 let numSnap=false;
-function setSc(f,v){v=Math.max(1,Math.min(1000,+v))/100;if(v===1)delete f.sc;else f.sc=Math.round(v*1000)/1000}
+function setSc(f,v){v=Math.round(Math.max(.1,Math.min(1000,+v))*10)/1000;if(v===1)delete f.sc;else f.sc=Math.round(v*1000)/1000}
 $('#fsc').oninput=e=>{const f=A().frames[sel];if(f&&e.target.value!==''&&!isNaN(+e.target.value)&&+e.target.value>0){if(!numSnap){snap();numSnap=true}setSc(f,e.target.value)}};
 $('#fsc').onchange=e=>{const f=A().frames[sel];if(!f)return;if(!numSnap)snap();numSnap=false;setSc(f,+e.target.value||100);$('#fsc').value=Math.round((f.sc||1)*1000)/10;buildStrip()};
 $('#fscAll').onclick=()=>{const f=A().frames[sel];if(!f)return;snap();for(const o of A().frames)setSc(o,(f.sc||1)*100);say('縮放已套用到整個動作')};

@@ -323,7 +323,7 @@ setInterval(schedule,25);
 $('#muteBtn').onclick=()=>{initAudio();musicOn=!musicOn;if(musicG)musicG.gain.value=musicOn?.42:0;$('#muteBtn').textContent='音樂：'+(musicOn?'開':'關');$('#hMute').textContent=musicOn?'音樂':'靜音'};
 $('#hMute').onclick=()=>$('#muteBtn').click();
 // 版本號：每次推送都要加一
-const GAME_VERSION='v1.0.12';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
+const GAME_VERSION='v1.0.13';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
 
 /* ---------- 輸入 ---------- */
 const keys=new Set(),pressed=new Set();
