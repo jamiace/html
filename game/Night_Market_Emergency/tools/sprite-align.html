@@ -105,7 +105,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.4</small></h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.5</small></h1>
   <div class="grp"><select id="who"><option value="player1">玩家 1（紅）</option><option value="player2">玩家 2（藍）</option></select></div>
   <div class="grp" style="margin-left:auto">
     <button id="undo" title="Ctrl+Z（最多 32 步）">復原</button>
@@ -113,7 +113,8 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
     <button id="clearLocal" title="刪掉這台電腦存的設定和素材庫，遊戲改回 GitHub 上的版本">清除這台電腦的設定</button>
     <button id="dlJson">下載 JSON</button>
     <button id="dlZip" title="sprites.json 和去背後的圖，解壓到遊戲資料夾即可">下載 JSON＋圖（zip）</button>
-    <button class="pri" id="save" title="存在這台電腦的瀏覽器（含素材庫），開同一個網址的遊戲就會套用">存到這台電腦的遊戲</button>
+    <button class="pri" id="saveDir" title="直接寫進電腦裡的遊戲資料夾（Chrome／Edge）；第一次會請你選資料夾，按住 Shift 點可以換資料夾">存到遊戲資料夾</button>
+    <button id="save" title="存在這台電腦的瀏覽器（含素材庫），開同一個網址的遊戲就會套用">存到這台電腦的遊戲</button>
   </div>
 </header>
 <main>
@@ -362,7 +363,24 @@ function insertItems(items,at){if(!items.length)return;if(!cur){say('先在左�
 /* ---------- 本機存檔（IndexedDB，遊戲也讀同一個） ---------- */
 function idb(){return new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function idbGet(){try{const db=await idb();return await new Promise(ok=>{const q=db.transaction('kv','readonly').objectStore('kv').get('cfg');q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}
-async function idbPut(v){const db=await idb();return new Promise((ok,no)=>{const tx=db.transaction('kv','readwrite');v===null?tx.objectStore('kv').delete('cfg'):tx.objectStore('kv').put(v,'cfg');tx.oncomplete=ok;tx.onerror=()=>no(tx.error)})}
+async function idbPut(v,key='cfg'){const db=await idb();return new Promise((ok,no)=>{const tx=db.transaction('kv','readwrite');v===null?tx.objectStore('kv').delete(key):tx.objectStore('kv').put(v,key);tx.oncomplete=ok;tx.onerror=()=>no(tx.error)})}
+async function idbGetKey(key){try{const db=await idb();return await new Promise(ok=>{const q=db.transaction('kv','readonly').objectStore('kv').get(key);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}}
+/* ---------- 直接寫進遊戲資料夾（File System Access，Chrome／Edge） ---------- */
+async function findGameDir(d){const has=async(h,n,k)=>{try{k==='dir'?await h.getDirectoryHandle(n):await h.getFileHandle(n);return true}catch(e){return false}};
+  if(await has(d,'index.html')&&await has(d,'assets','dir'))return d;
+  if(d.name==='assets'||d.name==='tools')return null;
+  for(const path of[['Night_Market_Emergency'],['game','Night_Market_Emergency']]){let h=d;try{for(const n of path)h=await h.getDirectoryHandle(n);if(await has(h,'index.html'))return h}catch(e){}}return null}
+async function writeFile(dir,parts,data){let h=dir;for(const n of parts.slice(0,-1))h=await h.getDirectoryHandle(n,{create:true});const fh=await h.getFileHandle(parts[parts.length-1],{create:true}),w=await fh.createWritable();await w.write(data);await w.close()}
+$('#saveDir').onclick=async e=>{if(!window.showDirectoryPicker){say('這個瀏覽器（Firefox）不支援直接寫資料夾：請用 Chrome 或 Edge 開工具，或改用「下載 JSON＋圖（zip）」',1);return}
+  try{let dir=e.shiftKey?null:await idbGetKey('dir');
+    if(dir&&(await dir.queryPermission({mode:'readwrite'}))!=='granted'&&(await dir.requestPermission({mode:'readwrite'}))!=='granted')dir=null;
+    if(!dir){say('請選遊戲資料夾（index.html 所在的 Night_Market_Emergency）');const pick=await window.showDirectoryPicker({id:'yeshi-game',mode:'readwrite'});dir=await findGameDir(pick);
+      if(!dir){say('這個資料夾裡找不到遊戲的 index.html 和 assets，請選 Night_Market_Emergency 資料夾',1);return}try{await idbPut(dir,'dir')}catch(e){}}
+    const jt=fmt(cleanCfg());await writeFile(dir,['assets','sprites.json'],jt);await writeFile(dir,['assets','sprites.js'],jsOf(jt));
+    const b=await blobsFor(usedPaths());for(const p in b)await writeFile(dir,p.split('/'),b[p]);
+    await idbPut({json:cleanCfg(),pool:POOL.map(({id,...t})=>t),blobs:await blobsFor(new Set([...usedPaths(),...POOL.map(t=>t.path)])),t:Date.now()});savedAt=JSON.stringify({c:CFG,p:POOL});
+    say(`已寫進「${dir.name}」資料夾（sprites.json、sprites.js${Object.keys(b).length?`、${Object.keys(b).length} 張圖`:''}）：重新整理本機遊戲就會套用`)}
+  catch(err){if(err&&err.name==='AbortError')say('取消了');else say('寫入失敗：'+err,1)}};
 function usedPaths(){const u=new Set();for(const c of Object.values(CFG.characters))for(const a of Object.values(c.actions||{}))for(const f of a.frames||[])u.add(f.img);return u}
 function sheetBlob(s){return new Promise(ok=>s.cv.toBlob(ok,'image/png'))}
 async function blobsFor(paths){const b={};for(const p of paths){const s=sheetOf(p);if(s&&s.local)b[p]=await sheetBlob(s)}return b}
@@ -572,7 +590,7 @@ function cleanCfg(){return JSON.parse(JSON.stringify(CFG))}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 $('#dlJson').onclick=()=>{download(new Blob([fmt(cleanCfg())],{type:'application/json'}),'sprites.json');
   const nl=[...usedPaths()].filter(p=>(sheetOf(p)||{}).local);say(nl.length?'已下載 sprites.json。注意：動作用到新的圖，請改用「下載 JSON＋圖」':'已下載 sprites.json：放進遊戲的 assets/ 覆蓋後推上 GitHub',nl.length)};
-const jsOf=t=>'// 由 tools/sprite-align.html 產生，內容和 sprites.json 一樣（讓直接用檔案打開的遊戲也讀得到）\nwindow.YESHI_SPRITES='+t.trimEnd()+';\n';
+var jsOf=t=>'// 由 tools/sprite-align.html 產生，內容和 sprites.json 一樣（讓直接用檔案打開的遊戲也讀得到）\nwindow.YESHI_SPRITES='+t.trimEnd()+';\n';
 $('#dlZip').onclick=async()=>{const jt=fmt(cleanCfg()),files=[{name:'assets/sprites.json',data:new TextEncoder().encode(jt)},{name:'assets/sprites.js',data:new TextEncoder().encode(jsOf(jt))}],b=await blobsFor(usedPaths());
   for(const p in b)files.push({name:p,data:new Uint8Array(await b[p].arrayBuffer())});download(zip(files),'sprites.zip');say(`已下載 sprites.zip（${files.length} 個檔案）：解壓到遊戲資料夾（index.html 所在那一層）覆蓋，本機遊戲重新整理就會套用；推上 GitHub 後大家都會套用`)};
 $('#save').onclick=async()=>{try{const paths=new Set([...usedPaths(),...POOL.map(t=>t.path)]);await idbPut({json:cleanCfg(),pool:POOL.map(({id,...t})=>t),blobs:await blobsFor(paths),t:Date.now()});savedAt=JSON.stringify({c:CFG,p:POOL});say('已存到這個瀏覽器（含素材庫）：用同一個網址開的遊戲重新整理就會套用。直接開檔案或別的網址的遊戲讀不到，請用「下載 JSON＋圖（zip）」',0)}catch(e){say('存檔失敗：'+e,1)}};
