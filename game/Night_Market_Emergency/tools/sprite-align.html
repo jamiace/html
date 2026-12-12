@@ -106,7 +106,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.15</small></h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.16</small></h1>
   <div class="grp"><span style="color:var(--mut)">角色</span><select id="who"></select><button id="chAdd" title="新增角色">＋</button><button id="chRen">改名</button><button id="chDel" class="danger">刪除</button></div>
   <div class="grp"><span style="color:var(--mut)">輸出檔名</span><input type="text" id="projName" style="width:110px" title="會輸出 檔名.json 和 檔名.js"><span style="color:var(--mut)">.json</span></div>
   <div class="grp" style="margin-left:auto">
@@ -626,11 +626,19 @@ function eraseAt(e){const f=A().frames[sel],sh=f&&sheetOf(f.img);if(!sh||!erz)re
   for(const p of pts){const xa=Math.max(f.x,Math.floor(p.u-R)),xb=Math.min(f.x+f.w-1,Math.ceil(p.u+R)),ya=Math.max(f.y,Math.floor(p.v-R)),yb=Math.min(f.y+f.h-1,Math.ceil(p.v+R));
     for(let y=ya;y<=yb;y++)for(let x=xa;x<=xb;x++){const dx=x+.5-p.u,dy=y+.5-p.v;if(dx*dx+dy*dy>R2&&!(R<1&&Math.abs(dx)<=.5&&Math.abs(dy)<=.5))continue;const i=(y*W+x)*4+3;if(sh.data[i]||sh.orig.data[i]){sh.data[i]=0;sh.orig.data[i]=0;if(x<bx0)bx0=x;if(y<by0)by0=y;if(x>bx1)bx1=x;if(y>by1)by1=y}}}
   if(bx1>=0){erz.hit=true;sh.edited=true;sh.cv.getContext('2d').putImageData(new ImageData(sh.data,sh.W,sh.H),0,0,bx0,by0,bx1-bx0+1,by1-by0+1)}}
+function frameUsers(img){let n=0;for(const c of Object.values(CFG.characters))for(const a of Object.values(c.actions))for(const q of a.frames)if(q.img===img)n++;return n}
+function forkFrame(f,src){const c=document.createElement('canvas');c.width=f.w;c.height=f.h;c.getContext('2d').drawImage(src.cv,f.x,f.y,f.w,f.h,0,0,f.w,f.h);
+  const m=f.img.match(/^(.*\/)?([^\/]*?)(\.[a-z0-9]+)?$/i),dir=m[1]||'',base=(m[2]||'tile').replace(/_e\d+$/,'');let k=1,np;do{np=`${dir}${base}_e${k++}.png`}while(sheetOf(np)||usedPaths().has(np));
+  const ns=addSheet(np,np.split('/').pop(),c,true,false);ns.bgOn=false;process(ns);ns.own=true;ns.edited=true;
+  f.img=np;f.x=0;f.y=0;if(POOL.length<MAXLIB)POOL.push({id:nid++,path:np,x:0,y:0,w:f.w,h:f.h,auto:false});
+  syncSheetUI();buildLib();say(`這張改用自己的圖「${np}」，擦除不會影響其他張`);return ns}
 function setEraser(on){ERASE=on;$('#eraser').classList.toggle('on',on);ed.style.cursor=on?'none':''}
 $('#eraser').onclick=()=>setEraser(!ERASE);$('#brush').oninput=e=>$('#brushV').textContent=e.target.value;
 ed.addEventListener('pointermove',e=>{edMouse=e;if(erz)eraseAt(e)});ed.addEventListener('pointerleave',()=>edMouse=null);
 ed.addEventListener('pointerdown',e=>{area='strip';ed.focus();const f=A().frames[sel];if(!f)return;
-  if(ERASE){const sh=sheetOf(f.img);if(!sh)return;ed.setPointerCapture(e.pointerId);const n=f.w*f.h*4,o=new Uint8ClampedArray(n),d=new Uint8ClampedArray(n);
+  if(ERASE){let sh=sheetOf(f.img);if(!sh)return;
+    // 每一張自己有一份圖：這一張還跟別人共用同一張大圖時，先把這一格複製成自己的小圖，再擦
+    if(f.x||f.y||f.w!==sh.W||f.h!==sh.H||frameUsers(f.img)>1){snap();sh=forkFrame(f,sh);if(!sh)return}ed.setPointerCapture(e.pointerId);const n=f.w*f.h*4,o=new Uint8ClampedArray(n),d=new Uint8ClampedArray(n);
     for(let y=0;y<f.h;y++){const a=((f.y+y)*sh.W+f.x)*4;o.set(sh.orig.data.subarray(a,a+f.w*4),y*f.w*4);d.set(sh.data.subarray(a,a+f.w*4),y*f.w*4)}
     erz={px:{s:sh,x:f.x,y:f.y,w:f.w,h:f.h,o,d},hit:false,last:null};eraseAt(e);return}
 ed.setPointerCapture(e.pointerId);ed.classList.add('drag');snap();drag={x:e.clientX,y:e.clientY,dx:f.dx,dy:f.dy}});
