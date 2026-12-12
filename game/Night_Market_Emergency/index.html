@@ -332,7 +332,7 @@ setInterval(schedule,25);
 $('#muteBtn').onclick=()=>{initAudio();musicOn=!musicOn;if(musicG)musicG.gain.value=musicOn?.42:0;$('#muteBtn').textContent='音樂：'+(musicOn?'開':'關');$('#hMute').textContent=musicOn?'音樂':'靜音'};
 $('#hMute').onclick=()=>$('#muteBtn').click();
 // 版本號：每次推送都要加一
-const GAME_VERSION='v1.0.24';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
+const GAME_VERSION='v1.0.25';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
 
 /* ---------- 輸入 ---------- */
 const keys=new Set(),pressed=new Set();
@@ -704,7 +704,8 @@ function view(vx,vy,vw,vh,focus,t){viewFocus=focus;
   stalls.forEach((st,i)=>{const im=ART['stall_'+st.k.id];if(!im)return;const X=st.x*T,Y=st.y*T;if(X<L0||X>L1||Y<U0||Y>U1)return;ds.push({y:Y+T*(st.dn?1.35:1.0),f:()=>drawStallArt(st,im,focus.eaten.has(i),t)})});
   for(const d of DOGP){const q=dogPos(d,dogT(d));q.st=d.su&&gt<d.su;ds.push({y:q.y,f:()=>drawDog(q,t)})}
   for(const sc of SCOOT){const q=scootPos(sc,gt);if(q.vis)ds.push({y:q.y,f:()=>drawScoot(q)})}
-  for(const p of players)if(!hasBurst(p))ds.push({y:p.y+15,f:()=>drawPlayer(p,t)});
+  // 玩家：自己跟別人腳底高度差在 3 以內時，自己畫在上面
+  for(const p of players)if(!hasBurst(p)){let y=p.y+15;if(p===focus)for(const o of players)if(o!==p&&!hasBurst(o)&&Math.abs(o.y-p.y)<=3)y=Math.max(y,o.y+15+.001);ds.push({y,f:()=>drawPlayer(p,t)})}
   ds.sort((a,b)=>a.y-b.y);for(const d of ds)d.f();
   for(const c of clouds){const a=c.life/c.max;if(ART.cloud){cx.globalAlpha=a*.85;const R=c.r*(1.6-a*.6)*1.2;cx.drawImage(ART.cloud,c.x-R,c.y-R,R*2,R*2);cx.globalAlpha=1;continue}cx.fillStyle=c.big?`rgba(150,190,60,${a*.55})`:`rgba(170,200,110,${a*.45})`;cx.beginPath();cx.arc(c.x,c.y,c.r*(1.6-a*.6),0,7);cx.fill()}
   for(const p of players)if(hasBurst(p))drawPlayer(p,t); // 爆發圖畫在臭雲上面
