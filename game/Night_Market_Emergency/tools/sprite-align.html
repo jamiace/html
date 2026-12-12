@@ -106,7 +106,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.16</small></h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.17</small></h1>
   <div class="grp"><span style="color:var(--mut)">角色</span><select id="who"></select><button id="chAdd" title="新增角色">＋</button><button id="chRen">改名</button><button id="chDel" class="danger">刪除</button></div>
   <div class="grp"><span style="color:var(--mut)">輸出檔名</span><input type="text" id="projName" style="width:110px" title="會輸出 檔名.json 和 檔名.js"><span style="color:var(--mut)">.json</span></div>
   <div class="grp" style="margin-left:auto">
@@ -433,7 +433,9 @@ async function loadProjectImages(keep){if(!keep){SHEETS.length=0;POOL=[];libSel.
   for(const s of SHEETS)s.removed=new Set(s.boxes.filter(b=>!poolHas(s.path,b)).map(bkey));who=Object.keys(CFG.characters)[0];cur=Object.keys(C().actions)[0]||null;sel=0;
   syncUI();syncSheetUI();buildCmds();const miss=[...usedPaths()].filter(p=>!sheetOf(p));if(miss.length)say('找不到圖：'+miss.join('、')+'。請用「開啟 JSON（＋圖）」或圖片區的「開啟圖片」把這些檔案選進來',1)}
 
-async function boot(){let src='新專案';const rec=await idbGet();
+async function boot(){let src='新專案';let rec=await idbGet();
+  // 瀏覽器備份比資料夾裡的 json 舊時，用 json（避免舊備份蓋掉新存的檔）
+  if(rec&&rec.json){try{const r=await fetch('../assets/sprites.json',{cache:'no-cache'});if(r.ok){const j=await r.json();if(j&&j.savedAt&&j.savedAt>(rec.t||0)&&(j.name||'sprites')===(rec.json.name||'sprites'))rec=null}}catch(e){}}
   if(rec&&rec.json){
     // 舊版（v3）存的路徑有 assets/ 開頭：先整份備份一次，再把圖和素材庫的路徑改成新格式
     const fix=p=>typeof p==='string'&&p.startsWith('assets/')?p.slice(7):p;let bak=null;try{bak=await idbGetKey('cfg_v3bak')}catch(e){}
@@ -469,7 +471,9 @@ function addAction(){const n=$('#newName').value.trim();if(!n){$('#newName').foc
   snap();C().actions[n]={frames:[]};cur=n;sel=0;$('#newName').value='';syncUI();buildCmds();say(`已建立「${n}」，從素材庫把圖拖進播放順序`)}
 $('#addAct').onclick=addAction;$('#newName').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)addAction()});
 $('#actName').onchange=e=>{const n=e.target.value.trim(),c=C();if(!n||n===cur){e.target.value=cur;return}if(c.actions[n]){say('已經有叫「'+n+'」的動作',1);e.target.value=cur;return}
-  snap();const acts={};for(const k of Object.keys(c.actions))acts[k===cur?n:k]=c.actions[k];c.actions=acts;for(const s in c.use||{})if(c.use[s]===cur)c.use[s]=n;for(const cm of CFG.commands)if(cm.type==='action'&&cm.action===cur)cm.action=n;cur=n;syncUI();buildCmds()};
+  snap();const acts={};for(const k of Object.keys(c.actions))acts[k===cur?n:k]=c.actions[k];c.actions=acts;for(const s in c.use||{})if(c.use[s]===cur)c.use[s]=n;for(const cm of CFG.commands)if(cm.type==='action'&&cm.action===cur)cm.action=n;renameRefs(x=>x===cur||x===who+'/'+cur?(x.includes('/')?who+'/'+n:n):x);cur=n;syncUI();buildCmds()};
+// 動作或角色改名時，串播裡寫到舊名字的地方一起改
+function renameRefs(fn){for(const ch of Object.values(CFG.characters))for(const a of Object.values(ch.actions))for(const f of a.frames)if(f.calls)f.calls=f.calls.map(x=>typeof x==='object'&&x&&x.arg?{...x,arg:fn(x.arg)}:x)}
 $('#actUse').onchange=e=>{e.target.blur();const c=C();snap();c.use=c.use||{};for(const s in c.use)if(c.use[s]===cur)delete c.use[s];if(e.target.value)c.use[e.target.value]=cur;syncUI()};
 $('#dupAct').onclick=()=>{if(!cur)return;const c=C();let n=cur+' 副本',i=2;while(c.actions[n])n=cur+' 副本'+i++;snap();c.actions[n]=JSON.parse(JSON.stringify(c.actions[cur]));cur=n;syncUI()};
 $('#delAct').onclick=()=>{if(!cur||!confirm(`刪除動作「${cur}」？（素材庫的圖不會被刪）`))return;const c=C();snap();delete c.actions[cur];for(const s in c.use||{})if(c.use[s]===cur)delete c.use[s];cur=Object.keys(c.actions)[0]||null;sel=0;syncUI()};
@@ -668,7 +672,7 @@ function loop(now){if(CFG){drawEd();drawPv(now);drawTl()}requestAnimationFrame(l
 
 /* ---------- 控制項 ---------- */
 $('#chAdd').onclick=()=>{const n=(prompt('新角色名稱（中英文都可以）')||'').trim();if(!n)return;if(CFG.characters[n]){say('已經有「'+n+'」',1);return}snap();CFG.characters[n]={scale:C().scale||1,use:{},actions:{}};who=n;cur=null;sel=0;syncUI()};
-$('#chRen').onclick=()=>{const n=(prompt('角色「'+who+'」改名為',who)||'').trim();if(!n||n===who)return;if(CFG.characters[n]){say('已經有「'+n+'」',1);return}snap();const o={};for(const k of Object.keys(CFG.characters))o[k===who?n:k]=CFG.characters[k];CFG.characters=o;who=n;syncUI()};
+$('#chRen').onclick=()=>{const n=(prompt('角色「'+who+'」改名為',who)||'').trim();if(!n||n===who)return;if(CFG.characters[n]){say('已經有「'+n+'」',1);return}snap();const o={};for(const k of Object.keys(CFG.characters))o[k===who?n:k]=CFG.characters[k];CFG.characters=o;const old=who;renameRefs(x=>x.startsWith(old+'/')?n+x.slice(old.length):x);who=n;syncUI()};
 $('#chDel').onclick=()=>{if(Object.keys(CFG.characters).length<2)return;if(!confirm('刪除角色「'+who+'」和它所有的動作？'))return;snap();delete CFG.characters[who];who=Object.keys(CFG.characters)[0];cur=Object.keys(C().actions)[0]||null;syncUI()};
 $('#projName').onchange=e=>{const v=e.target.value.trim().replace(/\.json$/i,'');if(!v){e.target.value=CFG.name;return}snap();CFG.name=v};
 $('#states').onchange=e=>{snap();const seen=new Set();CFG.states=e.target.value.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.search(/[=＝:：]/);return i<0?{key:l,label:''}:{key:l.slice(0,i).trim(),label:l.slice(i+1).trim()}}).filter(x=>x.key&&!seen.has(x.key)&&seen.add(x.key));syncUI()};
@@ -695,7 +699,7 @@ $('#bob').onclick=e=>{bob=!bob;e.target.classList.toggle('on',bob)};
 $('#undo').onclick=()=>{const s=hist.pop();undoLbl();if(s&&typeof s==='object'&&s.px){const q=s.px,sh=q.s;for(let y=0;y<q.h;y++){const a=((q.y+y)*sh.W+q.x)*4;sh.orig.data.set(q.o.subarray(y*q.w*4,(y+1)*q.w*4),a);sh.data.set(q.d.subarray(y*q.w*4,(y+1)*q.w*4),a)}sh.cv.getContext('2d').putImageData(new ImageData(sh.data,sh.W,sh.H),0,0,q.x,q.y,q.w,q.h);buildStrip();drawSheet();say('已復原擦除');return}
   if(s){const o=JSON.parse(s);CFG=o.c;POOL=o.p;setTimeout(buildCmds);for(const id of[...libSel])if(!POOL.some(t=>t.id===id))libSel.delete(id);stripSel.clear();syncUI();drawSheet();say('已復原')}};
 function fmt(o){return JSON.stringify(o,null,1).replace(/\{\s*("img"[^{}]*?)\s*\}/g,(m,b)=>'{'+b.replace(/\s*\n\s*/g,' ')+'}')+'\n'}
-function cleanCfg(){return JSON.parse(JSON.stringify(CFG))}
+function cleanCfg(){const o=JSON.parse(JSON.stringify(CFG));o.savedAt=Date.now();return o}
 // 下載：連結放進頁面再點（Firefox 需要），另外留一個可以手動點的下載連結，以防瀏覽器擋掉自動下載
 let lastDl=null;function download(blob,name){if(lastDl)URL.revokeObjectURL(lastDl);const u=lastDl=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=u;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000);
