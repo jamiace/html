@@ -47,6 +47,18 @@
 | `stall_luwei.png` | 滷味 |
 | `stall_tanghulu.png` | 糖葫蘆 |
 
+## 角色動作（對位工具）
+
+用 [對位工具](https://jamiace.github.io/Night_Market_Emergency/tools/sprite-align.html)（`tools/sprite-align.html`）做 player1／player2 的動作。
+
+- **開圖、去背、切圖**：開 PNG／WEBP（可一次多張），自動去背（容差、吸取背景色），自動找出每一個圖案切成一張，放進素材庫（合併距離可調，也可以自己框）。圖案整個框起來，不裁切、不縮放。
+- **素材庫**：最多 256 個，可收折、捲動；點選、Ctrl／Shift 複選、框選、Delete 移除。素材庫的圖還不屬於任何動作，要拖進播放順序才算。
+- **動作**：手動新增、命名（中英文都可以），再從素材庫拖圖進來；可以從好幾張圖湊成同一個動作。每張設定順序、播放毫秒、X/Y 偏移；每個動作指定「遊戲中用於」哪個狀態（一般跑步、內急跑步、暈眩、原地開吃、原地等待／排隊）。
+- **作用幀與指令表**：動作裡任何幾張可以標成作用幀（例如揮刀下去那張；多段傷害就標好幾張），時間軸上是紅色 ⚔。指令表最多 256 條，每條是「呼叫公式」（名稱＋公式內容）或「播放動作」（指定一個動作串）；每張作用幀最多挑 16 條，照順序執行。遊戲播到作用幀時：呼叫公式交給程式裡的 `SPR_FORMULAS[名稱](玩家, 指令)`，播放動作就接著播一次那個動作。
+- 設定存在 `assets/sprites.json`（version 3：`characters.playerN.{scale, use, actions.{名稱}.frames[{img,x,y,w,h,ax,ay,dx,dy,ms,hit,calls}]}`、`commands[{id,name,type,formula|action}]`），新圖去背後放在 `assets/anim/`。
+- 「存到這台電腦的遊戲」：存在這台電腦的瀏覽器（含素材庫和圖），重新整理遊戲馬上看到，會優先於 `assets/sprites.json`。「清除這台電腦的設定」可改回 GitHub 上的版本。
+- 「下載 JSON＋圖（zip）」：解壓到遊戲資料夾最上層覆蓋，推上 GitHub 後所有人都會套用。
+
 ## 放好之後
 
 把圖 commit + push 到 `game/Night_Market_Emergency/assets/`，GitHub Pages 更新後（約 1 分鐘）重新整理遊戲就會看到。

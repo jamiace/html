@@ -113,7 +113,7 @@ footer{padding:6px 14px;font-size:13px;color:var(--mut);background:#1a0c12;borde
   </div></div>
 </div>
 <div id="pad" class="hidden"><div id="joyZone"><div id="joy"><i></i></div><small>按住拖曳移動</small></div><button id="fartBtn">放屁<span class="cd" id="fartCd">衝刺！</span></button></div>
-<footer id="help">單人／線上：WASD 或方向鍵移動，空白鍵或 F 放屁衝刺。同一台雙人：P1 用 WASD＋F，P2 用方向鍵＋Enter。在攤位前停一下就會開吃。</footer>
+<footer id="help">單人／線上：WASD 或方向鍵移動，空白鍵或 F 放屁衝刺。同一台雙人：P1 用 WASD＋F 或空白鍵，P2 用方向鍵＋Enter。在攤位前停一下就會開吃。</footer>
 </div>
 <script>
 {
@@ -323,9 +323,25 @@ $('#hMute').onclick=()=>$('#muteBtn').click();
 
 /* ---------- 輸入 ---------- */
 const keys=new Set(),pressed=new Set();
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();const k=e.key.length===1?e.key.toLowerCase():e.key;if(!keys.has(k))pressed.add(k);keys.add(k)});
-addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys.delete(k)});
-addEventListener('blur',()=>keys.clear());
+// 用實體按鍵位置判斷（e.code），中文輸入法（注音）開著時 WASD 也能用
+function keyName(e){const c=e.code||'';if(c.startsWith('Key'))return c.slice(3).toLowerCase();if(c==='Space')return ' ';if(c==='Enter'||c==='NumpadEnter')return 'Enter';if(c.startsWith('Arrow'))return c;const k=e.key||'';return k.length===1?k.toLowerCase():k}
+// 在 capture 階段收鍵盤：Firefox 的某些擴充功能（例如 Vim 類快捷鍵）會在冒泡前把按鍵攔下
+const keyDownAt={},keyPrevDown={},keyRel={},DBGLOG=[];let dbgBub=0,dbgCap=0,dbgMoved=0;
+function dlog(s){DBGLOG.push(((performance.now()/1000)%1000).toFixed(2)+' '+s);if(DBGLOG.length>10)DBGLOG.shift()}
+addEventListener('keydown',e=>{dbgCap++;const k=keyName(e);dlog(`down ${k} (${e.key}/${e.code}) on ${e.target.tagName}${e.repeat?' repeat':''}`);
+  if(e.target.tagName==='INPUT'&&state!=='play')return;if(!e.repeat){keyPrevDown[k]=keyDownAt[k]||0;keyDownAt[k]=performance.now()}if(keyRel[k]){clearTimeout(keyRel[k]);keyRel[k]=0}
+  if(state==='play'&&(k.startsWith('Arrow')||k===' '||k==='Enter'||k.length===1&&'wasdf'.includes(k)))e.preventDefault();if(!keys.has(k))pressed.add(k);keys.add(k)},true);
+addEventListener('keydown',()=>{dbgBub++});
+// 有些電腦會在 keydown 後幾毫秒就送 keyup（按住也一樣），這種緊貼的 keyup 等 0.6 秒沒有新的 keydown 才放開
+addEventListener('keyup',e=>{const k=keyName(e),dt=performance.now()-(keyDownAt[k]||0);dlog(`up ${k} after ${dt|0}ms`);
+  if(dt<25){if(keyRel[k])clearTimeout(keyRel[k]);const rep=keyDownAt[k]-keyPrevDown[k]<120;keyRel[k]=setTimeout(()=>{keys.delete(k);keyRel[k]=0},rep?70:520)}else keys.delete(k)},true);
+addEventListener('blur',e=>{if(e.target===window){dlog('window blur');keys.clear()}});
+// 除錯：網址加 ?debug=1 會在左下角顯示按鍵紀錄（保留最近 10 筆，截圖按鍵不會洗掉前面的紀錄）
+const DBG=/[?&]debug=1/.test(location.search);let dbgEl=null,dbgFr=0,dbgT0=0,dbgFps=0;
+if(DBG){dbgEl=document.createElement('pre');dbgEl.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99;margin:0;padding:6px 8px;background:#000d;color:#0f0;font:12px/1.4 monospace;pointer-events:none;white-space:pre';document.body.appendChild(dbgEl)}
+function dbgTick(now){if(!DBG)return;dbgFr++;if(now-dbgT0>1000){dbgFps=dbgFr;dbgFr=0;dbgT0=now}
+  const p=players[0],inp=p?readInput(p.ctrl):null;if(p&&state==='play')dbgMoved=Math.max(dbgMoved,Math.hypot(p.x-SPAWN.x+26,p.y-SPAWN.y)|0);
+  dbgEl.textContent=`state=${state} mode=${mode} fps=${dbgFps} touch=${isTouch} ua=${/Firefox/.test(navigator.userAgent)?'Firefox':'other'}\nkeydown capture=${dbgCap} bubble=${dbgBub}  held=[${[...keys].join(',')}]\n`+(p?`p1 x=${p.x|0} y=${p.y|0} in=${inp.x},${inp.y} 最遠離開出生點=${dbgMoved}px\n`:'')+DBGLOG.join('\n')}
 const joy={on:false,x:0,y:0,id:null,ox:0,oy:0},touchFart={v:false};
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window)||navigator.maxTouchPoints>0;
 if(isTouch){document.getElementById('localBtn').classList.add('hidden');document.getElementById('help').classList.add('hidden')}
@@ -342,7 +358,7 @@ jz.addEventListener('pointerup',joyEnd);jz.addEventListener('pointercancel',joyE
 $('#fartBtn').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();touchFart.v=true;$('#fartBtn').classList.add('on');setTimeout(()=>$('#fartBtn').classList.remove('on'),120)});
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 function readInput(ctrl){let x=0,y=0,f=false;const K=k=>keys.has(k),P=k=>pressed.has(k);
-  if(ctrl!=='k2'){if(K('a'))x--;if(K('d'))x++;if(K('w'))y--;if(K('s'))y++;if(P('f'))f=true}
+  if(ctrl!=='k2'){if(K('a'))x--;if(K('d'))x++;if(K('w'))y--;if(K('s'))y++;if(P('f'))f=true;if(ctrl==='k1'&&P(' '))f=true}
   if(ctrl!=='k1'){if(K('ArrowLeft'))x--;if(K('ArrowRight'))x++;if(K('ArrowUp'))y--;if(K('ArrowDown'))y++}
   if(ctrl==='any'){if(P(' '))f=true;if(joy.on){x+=joy.x;y+=joy.y}if(touchFart.v){f=true;touchFart.v=false}}
   if(ctrl==='k2'&&(P('Enter')||P('/')||P('0')))f=true;
@@ -361,7 +377,7 @@ function startGame(s,m){seed=s;mode=m;const r=rng(seed);genMap(s);buildStatic(se
   if(m==='solo')players=[mkP(0,nm,'any')];
   else if(m==='local')players=[mkP(0,'P1','k1'),mkP(1,'P2','k2')];
   else{const mine=isHost()?0:1;const me=mkP(mine,nm,'any');const op=mkP(1-mine,oppName(),'none');op.remote=true;op.tx=op.x;op.ty=op.y;players=mine===0?[me,op]:[op,me]}
-  gt=0;clouds=[];overShown=false;endTimer=0;state='play';urgentMusic=false;setMusic('game');
+  gt=0;clouds=[];overShown=false;endTimer=0;state='play';urgentMusic=false;setMusic('game');if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   for(const id of['#menu','#lobby','#over'])$(id).classList.add('hidden');
   $('#pad').classList.toggle('hidden',!(isTouch&&m!=='local'));
   for(const p of players)if(!p.remote)say(p,'先去吃東西！');sfx.fart()}
@@ -393,7 +409,7 @@ function updateP(p,dt){
     if(hole){p.x=hole.x;p.y=hole.y;p.vx=p.vy=0;p.stun=3;p.fall=3;p.inv=4.6;sfx.slip();say(p,'掉進人孔蓋了！','#ff8a8f');if(p.ctrl==='any')buzz([60,60,200]);
       if(p.ph===2)p.u=Math.min(100,p.u+6);else p.f=Math.max(0,p.f-5);inp={x:0,y:0,f:false}}}
   const onOil=false;
-  const sp=220*(p.spd>0?1.4:1)*(p.dash>0?2.3:1)*(p.ph===2&&p.u>75?.92:1),k=onOil?1.6:14;
+  const sp=220*(p.spd>0?1.4:1)*(p.dash>0?2.3:1)*(p.ph===2&&p.u>75?.92:1),k=onOil?1.6:(inp.x||inp.y?18:26);
   p.vx+=(inp.x*sp-p.vx)*Math.min(1,dt*k);p.vy+=(inp.y*sp-p.vy)*Math.min(1,dt*k);
   const nx=p.x+p.vx*dt;if(hits(nx,p.y))p.vx=0;else p.x=nx;const ny=p.y+p.vy*dt;if(hits(p.x,ny))p.vy=0;else p.y=ny;
   if(Math.abs(p.vx)>5)p.face=Math.sign(p.vx);const mv=Math.hypot(p.vx,p.vy);p.walk+=mv*dt*.05;
@@ -521,8 +537,12 @@ function updateHud(t){const on=state==='play'&&mode!=='local'&&players.length>0;
   setH('hHint','text',urg?'快找開著的 WC！放屁可以衝刺，但會更急':'在攤位前站一下就會開吃，吃到 100% 就要找廁所');
   setH('hOpp','text',o?(o.res==='win'?o.name+' 已上廁所':o.res==='boom'?o.name+' 炸裂了':o.name+'　'+(o.ph===2?'便意 '+Math.floor(o.u):'肚子 '+Math.floor(o.f))+'%'):'');
   const fb=document.getElementById('fartBtn');fb.classList.toggle('cool',m.cd>0);setH('fartCd','text',m.cd>0?'充氣 '+m.cd.toFixed(1):'衝刺！')}
-function overDelay(){const m=me();if(mode==='local'){return players.some(p=>p.res==='win')?.3:2.5}return m.res==='win'?.3:m.res==='boom'?2.5:1}
-function checkEnd(dt){const w=players.find(p=>p.res==='win');
+function overDelay(){const m=me(),ls=players.some(p=>p.ls);if(mode==='local'){return players.some(p=>p.res==='win')&&!ls?.3:2.5}return m.res==='win'?(ls?2.5:.3):m.res==='boom'?2.5:1}
+function checkEnd(dt){
+  // 最後倖存者：有人爆掉後，如果場上只剩一個人還沒爆，就算沒吃飽也直接獲勝
+  if(players.length>1&&!players.some(p=>p.res==='win')&&players.some(p=>p.res==='boom')){const alive=players.filter(p=>p.res!=='boom');
+    if(alive.length===1&&!alive[0].res&&!alive[0].remote){const a=alive[0];a.res='win';a.end=a.el;a.ls=true;sfx.win();say(a,mode==='online'?'對手爆掉了！你撐到最後！':'只剩你沒爆！','#3fc6c9')}}
+  const w=players.find(p=>p.res==='win');
   if(w)for(const p of players)if(!p.res&&!p.remote){p.res='lose';p.end=p.el}
   const m=me();let done;
   if(mode==='online')done=!!m.res;else done=players.every(p=>p.res)||!!w;
@@ -530,9 +550,9 @@ function checkEnd(dt){const w=players.find(p=>p.res==='win');
   if(overShown)fillOver()}
 function fillOver(){const m=me(),w=players.find(p=>p.res==='win');let T1='',P='';const sec=v=>(v||0).toFixed(1)+' 秒';
   if(mode==='solo'){if(m.res==='win'){let best=null;try{best=+localStorage.getItem('yeshi-best')||null;if(!best||m.end<best){localStorage.setItem('yeshi-best',m.end);best=m.end}}catch(e){}T1='趕上了！';P=`你在 ${sec(m.end)} 衝進廁所。${best?'最佳紀錄 '+sec(best)+'。':''}`}else{T1='夜市炸裂';P='你沒撐到廁所，整條街都聞到了。多吃點珍奶跑快一點吧。'}}
-  else if(mode==='local'){if(w){T1=w.name+' 搶到廁所！';P=`${w.name} 用了 ${sec(w.end)}。`+players.filter(p=>p!==w).map(p=>p.res==='boom'?p.name+' 半路炸裂。':p.name+' 只能在門外跳腳。').join('')}else{T1='兩個都炸了';P='夜市今晚收攤了。'}}
+  else if(mode==='local'){if(w&&w.ls){T1=w.name+' 撐到最後！';P=players.filter(p=>p!==w).map(p=>p.name+' 半路爆掉了。').join('')+`${w.name} 是最後一個還沒爆的人，直接獲勝。`}else if(w){T1=w.name+' 搶到廁所！';P=`${w.name} 用了 ${sec(w.end)}。`+players.filter(p=>p!==w).map(p=>p.res==='boom'?p.name+' 半路炸裂。':p.name+' 只能在門外跳腳。').join('')}else{T1='兩個都炸了';P='夜市今晚收攤了。'}}
   else{const o=players.find(p=>p.remote);
-    if(m.res==='win'){T1='你搶到廁所了！';P=`用時 ${sec(m.end)}。${o&&o.name} 只能在門外跳腳。`}
+    if(m.res==='win'&&m.ls){T1='你撐到最後了！';P=`${o?o.name:'對手'} 半路爆掉了，你是最後一個沒爆的人，直接獲勝。`}else if(m.res==='win'){T1='你搶到廁所了！';P=`用時 ${sec(m.end)}。${o&&o.name} 只能在門外跳腳。`}
     else if(m.res==='lose'){T1=(o?o.name:'對手')+' 先上了';P=`對手用了 ${sec(o&&o.end)}，你還在外面夾緊。`}
     else if(m.res==='boom'){if(o&&o.res==='win'){T1='你炸裂了';P=`${o.name} 也已經上完廁所了。`}else if(o&&o.res==='boom'){T1='兩個都炸了';P='平手，夜市今晚收攤了。'}else{T1='你炸裂了';P='等對手看他撐不撐得到廁所…'}}}
   $('#overT').textContent=T1;$('#overP').textContent=P}
@@ -556,20 +576,44 @@ function drawScoot(q){cx.save();cx.translate(q.x,q.y);if(q.hz)cx.rotate(q.dir>0?
   const gr=cx.createLinearGradient(0,10,0,110);gr.addColorStop(0,'rgba(255,250,200,.35)');gr.addColorStop(1,'rgba(255,250,200,0)');cx.fillStyle=gr;cx.beginPath();cx.moveTo(-6,12);cx.lineTo(-30,110);cx.lineTo(30,110);cx.lineTo(6,12);cx.fill();
   if(ART.scooter){cx.rotate(Math.PI);cx.drawImage(ART.scooter,-21,-30,42,42*ART.scooter.height/ART.scooter.width);cx.restore();return}
   cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(-11,-20,22,42);cx.fillStyle='#e9e4da';cx.beginPath();cx.roundRect(-9,-22,18,40,8);cx.fill();cx.fillStyle='#e8343c';cx.fillRect(-9,-6,18,10);cx.fillStyle='#333';cx.beginPath();cx.arc(0,-2,8,0,7);cx.fill();cx.fillStyle='#ffe066';cx.fillRect(-4,14,8,4);cx.restore()}
-const PANC=[[.492,.983],[.51,.993]];
+/* ---------- 角色動作設定：assets/sprites.json（用 tools/sprite-align.html 製作）；這台電腦用工具「存到遊戲」的設定優先 ---------- */
+let SPR=null;const SPRIMG={};
+// 作用幀：動作播到標了 hit 的那一張時，依序執行那張的指令（sprites.json 的 commands）
+// 呼叫公式：交給 SPR_FORMULAS[指令名稱](玩家, 指令)；播放動作：接著播一次指定的動作
+const SPR_FORMULAS={};
+function sprHit(p,action,fi,f,t){for(const id of f.calls||[]){const c=SPR&&SPR._cmd[id];if(!c)continue;
+  if(c.type==='action'&&c.action)p._play={n:c.action,t0:t};
+  else if(c.type==='formula'){const fn=SPR_FORMULAS[c.name];if(fn)try{fn(p,c,action,fi)}catch(e){console.warn('公式',c.name,e)}}}}
+function sprUse(j,blobs){if(!j||!j.characters)return false;const urls={};
+  for(const ch of Object.values(j.characters))for(const A of Object.values(ch.actions||{})){let tot=0;
+    for(const f of A.frames||[]){let src=f.img;if(blobs&&blobs[src])src=urls[src]||(urls[src]=URL.createObjectURL(blobs[src]));
+      if(!SPRIMG[src]){const im=new Image();im.src=src;SPRIMG[src]=im}f._im=SPRIMG[src];f.ms=Math.max(16,+f.ms||100);tot+=f.ms}A._tot=tot}
+  j._cmd={};for(const c of j.commands||[])j._cmd[c.id]=c;SPR=j;return true}
+function sprIdb(){return new Promise(ok=>{try{const r=indexedDB.open('yeshi-sprites',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+  r.onsuccess=()=>{try{const q=r.result.transaction('kv','readonly').objectStore('kv').get('cfg');q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)}catch(e){ok(null)}};r.onerror=()=>ok(null)}catch(e){ok(null)}})}
+sprIdb().then(rec=>{if(rec&&sprUse(rec.json,rec.blobs))return;return fetch('assets/sprites.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>sprUse(j))}).catch(()=>{});
 function drawPlayer(p,t){const x=p.x,y=p.y,b=12+Math.min(1,p.f/100)*6,bob=Math.sin(p.walk)*2;cx.save();cx.translate(x,y);
   if(p.inv>0&&!p.stun&&Math.floor(t*12)%2&&p.el<3.5)cx.globalAlpha=.5;
   if(p.fall>0){if(Math.floor(t*10)%2)cx.globalAlpha=.35;const k=p.fall>2.6?1-(3-p.fall)/0.4*.45:p.fall<.3?1-p.fall/.3*.45:.55;cx.scale(k,k)}
   cx.fillStyle='rgba(0,0,0,.4)';cx.beginPath();cx.ellipse(0,14,b,5,0,0,7);cx.fill();
   if(p.dash>0){cx.fillStyle='rgba(170,210,90,.5)';cx.beginPath();cx.arc(-p.vx*.06,-p.vy*.06,b,0,7);cx.fill()}
   const wob=p.ph===2?Math.sin(t*(8+p.u/8))*(1+p.u/40):0;cx.rotate(wob*.04);
-  const pim=ART['player'+(p.i+1)],bim=p.res==='boom'&&ART['burst'+(p.i+1)];
+  const SC=SPR&&SPR.characters&&SPR.characters['player'+(p.i+1)],pim=SC||ART['player'+(p.i+1)],bim=p.res==='boom'&&ART['burst'+(p.i+1)];
   if(bim){cx.rotate(-wob*.04);const dh=150,dw=dh*bim.width/bim.height,sh=Math.sin(t*40)*2;cx.drawImage(bim,-dw/2+sh,15-dh,dw,dh);cx.globalAlpha=1;cx.restore();return}
-  if(pim){const fw=pim.width/6,fh=pim.height/5,mv=Math.hypot(p.vx,p.vy)>20||(p.remote&&(p.mv||0)>20);
+  if(pim){const mv=Math.hypot(p.vx,p.vy)>20||(p.remote&&(p.mv||0)>20);
     const eating=p.remote?!!p.eating:(p.ph===1&&p.eat>=0&&p.ep>=EAT_WAIT&&p.stun<=0);
-    // 列：0一般跑 1內急跑 2暈眩 3開吃 4原地等待（每列格數 5,5,4,4,6）
-    let row,fr;if(p.stun>0||p.fall>0){row=2;fr=Math.floor(t*7)%4}else if(eating){row=3;fr=Math.floor(t*5)%4}else if(mv){row=p.ph===2?1:0;fr=Math.floor(p.walk*1.3)%5}else if(p.ph===2){row=1;fr=Math.floor(t*6)%5}else{row=4;fr=Math.floor(t*4)%6}
-    const an=PANC[p.i]||[.5,.99],dh=94,dw=dh*fw/fh;cx.save();cx.scale(p.face<0?-1:1,1);cx.drawImage(pim,fr*fw,row*fh,fw,fh,-dw*an[0],15-dh*an[1]+(mv?bob*.4:0),dw,dh);cx.restore()}
+    // 動作：run 一般跑、urgent 內急跑、dizzy 暈眩、eat 開吃、idle 原地等待／排隊
+    let ak;if(p.stun>0||p.fall>0)ak='dizzy';else if(eating)ak='eat';else if(mv)ak=p.ph===2?'urgent':'run';else if(p.ph===2)ak='urgent';else ak='idle';
+    const by=mv?bob*.4:0;cx.save();cx.scale(p.face<0?-1:1,1);
+    if(SC){const U=SC.use||{},act=k=>{const n=U[k]!=null?U[k]:k,a=SC.actions[n];return a&&a._tot?[n,a]:null};let [an,A]=act(ak)||act('idle')||[null,null],clk=(mv&&(ak==='run'||ak==='urgent')?p.walk/11:t)*1000;
+      if(p._play){const P=SC.actions[p._play.n],e=(t-p._play.t0)*1000;if(P&&P._tot&&e>=0&&e<P._tot){an=p._play.n;A=P;clk=e}else p._play=null}
+      if(A&&A._tot){let m=clk%A._tot,fi=0;for(;fi<A.frames.length-1;fi++){if(m<A.frames[fi].ms)break;m-=A.frames[fi].ms}const f=A.frames[fi];
+        const hk=an+'#'+fi+'#'+(p._play?p._play.t0:0);if(p._hk!==hk){p._hk=hk;if(f.hit)sprHit(p,an,fi,f,t)}
+        const s=SC.scale||.7,ax=f.ax==null?.5:f.ax,ay=f.ay==null?1:f.ay;
+        if(f._im&&f._im.complete&&f._im.naturalWidth)cx.drawImage(f._im,f.x,f.y,f.w,f.h,(-f.w*ax+(f.dx||0))*s,15+(-f.h*ay+(f.dy||0))*s+by,f.w*s,f.h*s)}}
+    else{const fw=pim.width/6,fh=pim.height/5,row=['run','urgent','dizzy','eat','idle'].indexOf(ak),n=[5,5,4,4,6][row],fr=Math.floor(mv?p.walk*1.3:t*6)%n,dh=94,dw=dh*fw/fh;
+      cx.drawImage(pim,fr*fw,row*fh,fw,fh,-dw/2,15-dh*.99+by,dw,dh)}
+    cx.restore()}
   else{
   cx.fillStyle=p.col;cx.beginPath();cx.ellipse(0,2+bob*.3,b,b*.95,0,0,7);cx.fill();cx.fillStyle='rgba(255,255,255,.25)';cx.beginPath();cx.ellipse(-b*.35,-b*.2,b*.35,b*.25,0,0,7);cx.fill();
   cx.fillStyle=p.ph===2?`rgb(${240},${200-p.u},${170-p.u})`:'#f1c9a0';cx.beginPath();cx.arc(0,-14+bob,9,0,7);cx.fill();
@@ -581,9 +625,22 @@ function drawPlayer(p,t){const x=p.x,y=p.y,b=12+Math.min(1,p.f/100)*6,bob=Math.s
   if(p.stun>0&&!pim){cx.fillStyle='#ffe066';for(let i=0;i<3;i++){const a=t*6+i*2.1;cx.fillRect(Math.cos(a)*14-2,(pim?-70:-28)+Math.sin(a)*4-2,4,4)}}
   cx.globalAlpha=1;cx.font='700 22px "Noto Sans TC",sans-serif';cx.textAlign='center';const w=cx.measureText(p.name).width+12;cx.fillStyle='rgba(0,0,0,.6)';const LY=pim?-42:0;cx.fillRect(-w/2,-62+LY,w,28);cx.fillStyle=p.col;cx.fillRect(-w/2,-36+LY,w,3);cx.fillStyle='#fff';cx.fillText(p.name,0,-40+LY);
   // 吃東西進度
-  if(p.ph===1&&p.eat>=0&&p.ep>0){if(p.ep<EAT_WAIT){cx.strokeStyle='rgba(255,244,224,.5)';cx.lineWidth=3;cx.setLineDash([4,5]);cx.beginPath();cx.arc(0,0,b+8,-Math.PI/2,-Math.PI/2+p.ep/EAT_WAIT*Math.PI*2);cx.stroke();cx.setLineDash([]);
-      cx.font='900 20px "Noto Sans TC",sans-serif';cx.lineWidth=4;cx.strokeStyle='#000';cx.strokeText('排隊中',0,42);cx.fillStyle='#fff4e0';cx.fillText('排隊中',0,42)}
-    else{cx.strokeStyle='#ffcf3f';cx.lineWidth=5;cx.beginPath();cx.arc(0,0,b+8,-Math.PI/2,-Math.PI/2+(p.ep-EAT_WAIT)/EAT_TIME*Math.PI*2);cx.stroke()}}
+  if(p.ph===1&&p.eat>=0&&p.ep>0){cx.font='900 26px "Noto Sans TC",sans-serif';cx.textAlign='center';cx.lineJoin='round';
+    if(p.ep<EAT_WAIT){
+      // 排隊：橫向進度條＋沙漏，不畫圈，避免跟開吃的圈搞混
+      const k=p.ep/EAT_WAIT,W=150,H=36,x0=-W/2,y0=40,rr=(x,y,w,h,r)=>{cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)};
+      cx.fillStyle='rgba(0,0,0,.78)';rr(x0-3,y0-3,W+6,H+6,20);cx.fill();
+      cx.save();rr(x0,y0,W,H,18);cx.clip();cx.fillStyle='#e8343c';cx.fillRect(x0,y0,W*k,H);
+      cx.fillStyle='rgba(255,255,255,.18)';for(let i=-2;i<12;i++){const sx=x0+((i*22+t*40)%(W+44))-22;cx.beginPath();cx.moveTo(sx,y0+H);cx.lineTo(sx+12,y0+H);cx.lineTo(sx+24,y0);cx.lineTo(sx+12,y0);cx.fill()}cx.restore();
+      // 沙漏
+      const hx=x0+22,hy=y0+H/2,fl=Math.floor(t*2)%2?-1:1;cx.save();cx.translate(hx,hy);cx.scale(1,fl);cx.strokeStyle='#fff';cx.lineWidth=2.5;cx.beginPath();cx.moveTo(-8,-12);cx.lineTo(8,-12);cx.lineTo(-8,12);cx.lineTo(8,12);cx.closePath();cx.stroke();cx.fillStyle='#ffcf3f';cx.beginPath();cx.moveTo(-5,9);cx.lineTo(5,9);cx.lineTo(0,3);cx.fill();cx.restore();
+      cx.lineWidth=5;cx.strokeStyle='#000';const txt='排隊中 '+Math.ceil(EAT_WAIT-p.ep);cx.strokeText(txt,12,y0+27);cx.fillStyle='#fff';cx.fillText(txt,12,y0+27)}
+    else{
+      // 開吃：黃色發光圈
+      const R=40,k=(p.ep-EAT_WAIT)/EAT_TIME;cx.save();cx.translate(0,4);cx.scale(1,.62);
+      cx.lineWidth=11;cx.strokeStyle='rgba(0,0,0,.65)';cx.beginPath();cx.arc(0,0,R,0,7);cx.stroke();
+      cx.shadowColor='#ffcf3f';cx.shadowBlur=14;cx.lineWidth=8;cx.strokeStyle='#ffcf3f';cx.lineCap='round';cx.beginPath();cx.arc(0,0,R,-Math.PI/2,-Math.PI/2+Math.max(.02,k)*Math.PI*2);cx.stroke();cx.restore();
+      cx.lineWidth=6;cx.strokeStyle='#000';cx.strokeText('開吃中',0,67);cx.fillStyle='#ffcf3f';cx.fillText('開吃中',0,67)}}
   let my=pim?-130:-72;for(const m of p.msgs){cx.globalAlpha=Math.min(1,m.life);cx.font='900 26px "Noto Sans TC",sans-serif';cx.lineWidth=6;cx.strokeStyle='rgba(0,0,0,.8)';cx.strokeText(m.text,0,my-(2.2-m.life)*10);cx.fillStyle=m.col;cx.fillText(m.text,0,my-(2.2-m.life)*10);my-=32}
   cx.globalAlpha=1;cx.restore()}
 function bar(x,y,w,v,col,label){cx.fillStyle='rgba(0,0,0,.55)';cx.fillRect(x,y,w,30);cx.fillStyle=col;cx.fillRect(x+3,y+3,(w-6)*clamp(v/100,0,1),24);cx.font='900 22px "Noto Sans TC",sans-serif';cx.textAlign='left';cx.lineWidth=4;cx.strokeStyle='rgba(0,0,0,.75)';cx.strokeText(label,x+8,y+23);cx.fillStyle='#fff';cx.fillText(label,x+8,y+23)}
@@ -629,7 +686,7 @@ function view(vx,vy,vw,vh,focus,t){
   cx.restore()}
 const zoomFor=(w,h)=>h>w*1.1?clamp(Math.min(w/400,h/600),.6,1.6):clamp(Math.min(w/760,h/470),.6,1.6);
 let lastT=performance.now();
-function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;const t=now/1000;
+function frame(now){try{dbgTick(now)}catch(e){}const dt=Math.min(.05,(now-lastT)/1000);lastT=now;const t=now/1000;
   cx.setTransform(DPR,0,0,DPR,0,0);
   if(state==='play'||state==='over'&&players.length){
     if(state==='play'){gt+=dt;for(const p of players){if(p.remote){const k=Math.min(1,dt*12);const ox=p.x;p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;p.walk+=Math.abs(p.x-ox)*.08+(p.mv||0)*dt*.05;p.el+=p.res?0:dt}else updateP(p,dt)}
