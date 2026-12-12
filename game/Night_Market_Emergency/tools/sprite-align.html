@@ -105,7 +105,7 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.7</small></h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.8</small></h1>
   <div class="grp"><span style="color:var(--mut)">角色</span><select id="who"></select><button id="chAdd" title="新增角色">＋</button><button id="chRen">改名</button><button id="chDel" class="danger">刪除</button></div>
   <div class="grp"><span style="color:var(--mut)">輸出檔名</span><input type="text" id="projName" style="width:110px" title="會輸出 檔名.json 和 檔名.js"><span style="color:var(--mut)">.json</span></div>
   <div class="grp" style="margin-left:auto">
@@ -113,10 +113,10 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
     <button id="newProj" class="danger" title="清空，開一個新的專案">新專案</button>
     <button id="openDir" title="選一個資料夾，讀裡面的 JSON 和圖（Chrome／Edge）">開啟資料夾…</button>
     <label class="btn" title="可以同時選 JSON 和它用到的圖片">開啟 JSON（＋圖）…<input type="file" id="jsonIn" accept=".json,.js,application/json,image/*" multiple></label>
-    <button class="pri" id="saveDir" title="寫進你選的資料夾：檔名.json、檔名.js 和用到的圖（Chrome／Edge）。按住 Shift 點可以換資料夾">存到資料夾</button>
+    <button class="pri" id="saveDir" title="Ctrl+S。Chrome／Edge：直接寫進你選的資料夾（檔名.json、檔名.js 和用到的圖），按住 Shift 點可以換資料夾。Firefox：下載含 json、js 和圖的 zip">存檔（json）</button>
     <button id="dlZip" title="JSON、JS 和所有用到的圖打包成 zip">下載 zip</button>
     <button id="dlJson">只下載 JSON</button>
-    <button id="save" title="存在這個瀏覽器裡（含素材庫）。同一個網址開的網頁遊戲會直接讀">存到這個瀏覽器</button>
+    <button id="save" title="只是備份在這個瀏覽器裡（含素材庫），換瀏覽器或換網址就看不到。要給遊戲用請按「存檔（json）」">瀏覽器備份</button>
     <button id="clearLocal" title="刪掉這個瀏覽器裡存的設定和素材庫">清除瀏覽器存檔</button>
   </div>
 </header>
@@ -397,7 +397,8 @@ async function writeFile(dir,parts,data){let h=dir;for(const n of parts.slice(0,
 async function pickDir(mode){if(!window.showDirectoryPicker){say('這個瀏覽器（Firefox）不能直接讀寫資料夾：請用 Chrome 或 Edge 開工具，或改用「開啟 JSON（＋圖）」和「下載 zip」',1);return null}
   return await window.showDirectoryPicker({id:'sprite-tool',mode})}
 async function okPerm(d,mode){try{return(await d.queryPermission({mode}))==='granted'||(await d.requestPermission({mode}))==='granted'}catch(e){return false}}
-$('#saveDir').onclick=async e=>{try{let dir=e.shiftKey?null:(DIR||await idbGetKey('dir'));
+$('#saveDir').onclick=async e=>{if(!window.showDirectoryPicker){try{await saveBrowser()}catch(_){}await $('#dlZip').onclick();say('Firefox 不能直接寫資料夾，已改成下載 '+projFile()+'.zip：把裡面的檔案解壓到放 '+projFile()+'.json 的資料夾（遊戲是 assets\\），覆蓋舊檔，遊戲重新整理就會套用');return}
+  try{let dir=e.shiftKey?null:(DIR||await idbGetKey('dir'));
     if(dir&&!(await okPerm(dir,'readwrite')))dir=null;
     if(!dir){say('請選要存檔的資料夾（JSON 會放在這裡，圖片放在裡面的 '+(imgDir()||'同一層')+'）');dir=await pickDir('readwrite');if(!dir)return;try{await idbPut(dir,'dir')}catch(e){}}
     DIR=dir;const nm=projFile(),jt=fmt(cleanCfg());await writeFile(dir,[nm+'.json'],jt);await writeFile(dir,[nm+'.js'],jsOf(jt));
@@ -655,6 +656,7 @@ $('#jsonIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';c
       await loadProjectImages(true);if(![...usedPaths()].some(p=>!sheetOf(p)))say('已開啟 '+jf.name)}catch(err){say('這個檔案讀不懂',1)}}
   else if(imgs.length)openFiles(imgs)};
 document.addEventListener('keydown',e=>{const tg=e.target,isText=tg.tagName==='TEXTAREA'||tg.tagName==='INPUT'&&tg.type==='text';
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.code==='KeyS'){e.preventDefault();$('#saveDir').click();return}
   if(!isText&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.code==='KeyZ'){e.preventDefault();if(tg.tagName==='INPUT')tg.blur();$('#undo').click();return}
   const offMode=tg.id==='dx'||tg.id==='dy'||tg===ed;
   if(!isText&&!offMode&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const F=A().frames;if(F.length){e.preventDefault();sel=(sel+(e.key==='ArrowLeft'?-1:1)+F.length)%F.length;stripSel.clear();syncFrame();const el=document.querySelectorAll('#strip .fr')[sel];if(el)el.scrollIntoView({block:'nearest',inline:'nearest'});if(tg.tagName==='SELECT'||tg.type==='range')tg.blur()}return}
