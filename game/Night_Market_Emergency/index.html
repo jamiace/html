@@ -332,7 +332,7 @@ setInterval(schedule,25);
 $('#muteBtn').onclick=()=>{initAudio();musicOn=!musicOn;if(musicG)musicG.gain.value=musicOn?.42:0;$('#muteBtn').textContent='音樂：'+(musicOn?'開':'關');$('#hMute').textContent=musicOn?'音樂':'靜音'};
 $('#hMute').onclick=()=>$('#muteBtn').click();
 // 版本號：每次推送都要加一
-const GAME_VERSION='v1.0.22';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
+const GAME_VERSION='v1.0.23';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
 
 /* ---------- 輸入 ---------- */
 const keys=new Set(),pressed=new Set();
@@ -660,7 +660,8 @@ function drawPlayer(p,t){const x=p.x,y=p.y,b=12+Math.min(1,p.f/100)*6,bob=Math.s
   if(p.stun>0&&!pim){cx.fillStyle='#ffe066';for(let i=0;i<3;i++){const a=t*6+i*2.1;cx.fillRect(Math.cos(a)*14-2,(pim?-70:-28)+Math.sin(a)*4-2,4,4)}}
   cx.globalAlpha=1;cx.font='700 22px "Noto Sans TC",sans-serif';cx.textAlign='center';const w=cx.measureText(p.name).width+12;cx.fillStyle='rgba(0,0,0,.6)';const LY=pim?-42:0;cx.fillRect(-w/2,-62+LY,w,28);cx.fillStyle=p.col;cx.fillRect(-w/2,-36+LY,w,3);cx.fillStyle='#fff';cx.fillText(p.name,0,-40+LY);
   // 吃東西進度
-  if(p.ph===1&&p.eat>=0&&p.ep>0){cx.font='900 26px "Noto Sans TC",sans-serif';cx.textAlign='center';cx.lineJoin='round';
+  const mine=!viewFocus||p===viewFocus;
+  if(mine&&p.ph===1&&p.eat>=0&&p.ep>0){cx.font='900 26px "Noto Sans TC",sans-serif';cx.textAlign='center';cx.lineJoin='round';
     if(p.ep<EAT_WAIT){
       // 排隊：橫向進度條＋沙漏，不畫圈，避免跟開吃的圈搞混
       const k=p.ep/EAT_WAIT,W=150,H=36,x0=-W/2,y0=40,rr=(x,y,w,h,r)=>{cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,r):cx.rect(x,y,w,h)};
@@ -676,7 +677,7 @@ function drawPlayer(p,t){const x=p.x,y=p.y,b=12+Math.min(1,p.f/100)*6,bob=Math.s
       cx.lineWidth=11;cx.strokeStyle='rgba(0,0,0,.65)';cx.beginPath();cx.arc(0,0,R,0,7);cx.stroke();
       cx.shadowColor='#ffcf3f';cx.shadowBlur=14;cx.lineWidth=8;cx.strokeStyle='#ffcf3f';cx.lineCap='round';cx.beginPath();cx.arc(0,0,R,-Math.PI/2,-Math.PI/2+Math.max(.02,k)*Math.PI*2);cx.stroke();cx.restore();
       cx.lineWidth=6;cx.strokeStyle='#000';cx.lineJoin='round';cx.strokeText('開吃中',0,67);cx.fillStyle='#ffcf3f';cx.fillText('開吃中',0,67)}}
-  let my=pim?-130:-72;for(const m of p.msgs){cx.globalAlpha=Math.min(1,m.life);cx.font='900 26px "Noto Sans TC",sans-serif';cx.lineWidth=6;cx.strokeStyle='rgba(0,0,0,.8)';cx.lineJoin='round';cx.strokeText(m.text,0,my-(2.2-m.life)*10);cx.fillStyle=m.col;cx.fillText(m.text,0,my-(2.2-m.life)*10);my-=32}
+  let my=pim?-130:-72;if(mine)for(const m of p.msgs){cx.globalAlpha=Math.min(1,m.life);cx.font='900 26px "Noto Sans TC",sans-serif';cx.lineWidth=6;cx.strokeStyle='rgba(0,0,0,.8)';cx.lineJoin='round';cx.strokeText(m.text,0,my-(2.2-m.life)*10);cx.fillStyle=m.col;cx.fillText(m.text,0,my-(2.2-m.life)*10);my-=32}
   cx.globalAlpha=1;cx.restore()}
 function bar(x,y,w,v,col,label){cx.fillStyle='rgba(0,0,0,.55)';cx.fillRect(x,y,w,30);cx.fillStyle=col;cx.fillRect(x+3,y+3,(w-6)*clamp(v/100,0,1),24);cx.font='900 22px "Noto Sans TC",sans-serif';cx.textAlign='left';cx.lineWidth=4;cx.strokeStyle='rgba(0,0,0,.75)';cx.lineJoin='round';cx.strokeText(label,x+8,y+23);cx.fillStyle='#fff';cx.fillText(label,x+8,y+23)}
 function drawStallArt(st,im,eaten,t){const X=st.x*T,Y=st.y*T,w=T*2.875,h=w*im.height/im.width,bx=X+T/2-w/2,by=Y+T*(st.dn?1.35:1.0)-h;
@@ -686,7 +687,8 @@ function drawStallArt(st,im,eaten,t){const X=st.x*T,Y=st.y*T,w=T*2.875,h=w*im.he
     st.fa=st.fa==null?1:st.fa+((hide?.25:1)-st.fa)*Math.min(1,dt*8)}
   cx.globalAlpha=(eaten?.5:1)*(st.fa??1);cx.drawImage(im,bx,by,w,h);cx.globalAlpha=1;
   if(eaten){cx.font='900 40px sans-serif';cx.textAlign='center';cx.lineWidth=6;cx.strokeStyle='rgba(0,0,0,.7)';cx.lineJoin='round';cx.strokeText('✓',X+T/2,by+h*.55);cx.fillStyle='#b6e36b';cx.fillText('✓',X+T/2,by+h*.55)}}
-function view(vx,vy,vw,vh,focus,t){
+let viewFocus=null; // 每個畫面只看得到自己的提示文字和排隊／開吃介面
+function view(vx,vy,vw,vh,focus,t){viewFocus=focus;
   const nar=vw<560,HH=104,canvasHud=mode==='local',topY=canvasHud&&nar?HH+20:0;const s=zoomFor(vw,vh);let camX=focus.x-vw/s/2,camY=focus.y-(topY+(vh-topY)/2)/s;camX=clamp(camX,-40,WW-vw/s+40);camY=clamp(camY,-40-topY/s,WH-vh/s+40);if(vw/s>WW)camX=(WW-vw/s)/2;if(vh/s>WH)camY=(WH-vh/s)/2;
   cx.save();cx.beginPath();cx.rect(vx,vy,vw,vh);cx.clip();cx.fillStyle='#0b0910';cx.fillRect(vx,vy,vw,vh);cx.translate(vx,vy);cx.scale(s,s);cx.translate(-camX,-camY);
   cx.drawImage(base,0,0);
