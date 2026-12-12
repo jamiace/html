@@ -433,7 +433,7 @@ function updateP(p,dt){
   // 野狗、機車
   if(p.inv<=0&&p.dash<=0){
     for(const d of DOGP){if(d.su&&gt<d.su)continue;const q=dogPos(d,dogT(d));if(dist(p.x,p.y,q.x,q.y)<32){hurt(p,q.x,q.y,.9,7,8);sfx.bark();say(p,'野狗！','#ffb36b');break}}
-    for(const s of SCOOT){const q=scootPos(s,gt);if(q.vis&&Math.abs(p.x-q.x)<(q.hz?36:24)&&Math.abs(p.y-q.y)<(q.hz?24:36)){hurt(p,q.x,q.y,1.5,10,6);sfx.horn();say(p,'被機車叭！','#ffb36b');break}}}}
+    for(const s of SCOOT){const q=scootPos(s,gt);const B=scootBox(q);if(q.vis&&Math.abs(p.x-B.x)<(q.hz?B.hl:B.hw)&&Math.abs(p.y-B.y)<(q.hz?B.hw:B.hl)){hurt(p,B.x,B.y,1.5,10,6);sfx.horn();say(p,'被機車叭！','#ffb36b');break}}}}
 function hurt(p,x,y,st,du,df){if(p.ctrl==='any')buzz(st>1?[80,40,120]:90);p.stun=st;p.inv=st+.9;const a=Math.atan2(p.y-y,p.x-x);p.vx=Math.cos(a)*420;p.vy=Math.sin(a)*420;
   // 被撞時還是會往後滑一點
   for(let i=0;i<8;i++){const nx=p.x+Math.cos(a)*3,ny=p.y+Math.sin(a)*3;if(hits(nx,ny))break;p.x=nx;p.y=ny}
@@ -580,8 +580,13 @@ function drawDog(q,t){if(q.st){cx.save();cx.translate(q.x,q.y);cx.fillStyle='#ff
   cx.strokeStyle='#8a5a2b';cx.lineWidth=3;cx.beginPath();cx.moveTo(-14,-2);cx.lineTo(-21,-8+Math.sin(t*20)*4);cx.stroke();
   cx.fillStyle='#9a6632';cx.beginPath();cx.ellipse(0,0,15,8,0,0,7);cx.fill();cx.beginPath();cx.arc(13,-5,8,0,7);cx.fill();
   cx.fillStyle='#6b4220';cx.beginPath();cx.moveTo(10,-11);cx.lineTo(14,-17);cx.lineTo(16,-9);cx.fill();cx.fillStyle='#222';cx.beginPath();cx.arc(20,-4,2,0,7);cx.fill();cx.fillStyle='#fff';cx.fillRect(14,-7,2,2);cx.restore()}
-function drawScoot(q){cx.save();cx.translate(q.x,q.y);if(q.hz)cx.rotate(q.dir>0?-Math.PI/2:Math.PI/2);else if(q.dir<0)cx.rotate(Math.PI);
-  const gr=cx.createLinearGradient(0,10,0,110);gr.addColorStop(0,'rgba(255,250,200,.35)');gr.addColorStop(1,'rgba(255,250,200,0)');cx.fillStyle=gr;cx.beginPath();cx.moveTo(-6,12);cx.lineTo(-30,110);cx.lineTo(30,110);cx.lineTo(6,12);cx.fill();
+// 機車：用對位工具的「機車」角色（第一個動作），圖的上方＝車頭＝前進方向；判定框跟著圖的大小和位置走
+function scootSpr(){const C=SPR&&SPR.characters&&SPR.characters['機車'],A=C&&((C.use&&C.actions[C.use.run])||Object.values(C.actions||{})[0]);if(!A||!A._tot)return null;const f=A.frames.find(q=>!q.off)||A.frames[0],s=C.scale||.7,k=f.sc||1,ax=f.ax==null?.5:f.ax,ay=f.ay==null?1:f.ay;
+  const L=f.h*k*s,W=f.w*k*s,top=(-f.h*k*ay+(f.dy||0))*s,left=(-f.w*k*ax+(f.dx||0))*s;return{C,A,s,L,W,fwd:-(top+L/2),side:-(left+W/2),front:-top}}
+function scootBox(q){const S=scootSpr();if(!S)return{x:q.x,y:q.y,hl:36,hw:24};const fx=q.hz?q.dir:0,fy=q.hz?0:q.dir;return{x:q.x+fx*S.fwd-fy*S.side,y:q.y+fy*S.fwd+fx*S.side,hl:S.L*.41,hw:S.W*.57}}
+function drawScoot(q){const S=scootSpr();cx.save();cx.translate(q.x,q.y);if(q.hz)cx.rotate(q.dir>0?-Math.PI/2:Math.PI/2);else if(q.dir<0)cx.rotate(Math.PI);
+  const c0=S?S.front-18:12,gr=cx.createLinearGradient(0,c0-2,0,c0+98);gr.addColorStop(0,'rgba(255,250,200,.35)');gr.addColorStop(1,'rgba(255,250,200,0)');cx.fillStyle=gr;cx.beginPath();cx.moveTo(-6,c0);cx.lineTo(-30,c0+98);cx.lineTo(30,c0+98);cx.lineTo(6,c0);cx.fill();
+  if(S){const f=sprFrame(S.A,performance.now()),k=f.sc||1,ax=f.ax==null?.5:f.ax,ay=f.ay==null?1:f.ay;if(f._im&&f._im.complete&&f._im.naturalWidth){cx.rotate(Math.PI);cx.drawImage(f._im,f.x,f.y,f.w,f.h,(-f.w*k*ax+(f.dx||0))*S.s,(-f.h*k*ay+(f.dy||0))*S.s,f.w*k*S.s,f.h*k*S.s);cx.restore();return}}
   if(ART.scooter){cx.rotate(Math.PI);cx.drawImage(ART.scooter,-21,-30,42,42*ART.scooter.height/ART.scooter.width);cx.restore();return}
   cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(-11,-20,22,42);cx.fillStyle='#e9e4da';cx.beginPath();cx.roundRect(-9,-22,18,40,8);cx.fill();cx.fillStyle='#e8343c';cx.fillRect(-9,-6,18,10);cx.fillStyle='#333';cx.beginPath();cx.arc(0,-2,8,0,7);cx.fill();cx.fillStyle='#ffe066';cx.fillRect(-4,14,8,4);cx.restore()}
 /* ---------- 角色動作設定：assets/sprites.json（用 tools/sprite-align.html 製作）；這台電腦用工具「存到遊戲」的設定優先 ---------- */
