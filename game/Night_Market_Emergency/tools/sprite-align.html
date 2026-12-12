@@ -105,10 +105,10 @@ body.dragging-now,body.dragging-now *{cursor:grabbing!important}
 </head>
 <body>
 <header>
-  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.2</small></h1>
+  <h1>角色動作對位工具 <small id="toolVer" style="font-size:12px;color:var(--mut);font-weight:400">v1.0.3</small></h1>
   <div class="grp"><select id="who"><option value="player1">玩家 1（紅）</option><option value="player2">玩家 2（藍）</option></select></div>
   <div class="grp" style="margin-left:auto">
-    <button id="undo" title="Ctrl+Z">復原</button>
+    <button id="undo" title="Ctrl+Z（最多 32 步）">復原</button>
     <label class="btn">匯入 JSON…<input type="file" id="jsonIn" accept=".json,application/json"></label>
     <button id="clearLocal" title="刪掉這台電腦存的設定和素材庫，遊戲改回 GitHub 上的版本">清除這台電腦的設定</button>
     <button id="dlJson">下載 JSON</button>
@@ -228,7 +228,8 @@ const DB='yeshi-sprites',MAXLIB=256,EMPTY={frames:[]};
 let CFG=null,who='player1',cur=null,sel=0,playing=true,flip=false,bob=false,area='strip';
 const SHEETS=[];let sheetIdx=0;
 let POOL=[],nid=1;const libSel=new Set();let libAnchor=null;const stripSel=new Set();
-const hist=[];function snap(){hist.push(JSON.stringify({c:CFG,p:POOL}));if(hist.length>300)hist.shift()}
+const MAXUNDO=32,hist=[];function snap(){hist.push(JSON.stringify({c:CFG,p:POOL}));while(hist.length>MAXUNDO)hist.shift();undoLbl()}
+function undoLbl(){const b=document.getElementById('undo');if(b){b.textContent=`復原（${hist.length}）`;b.disabled=!hist.length}}
 const C=()=>CFG.characters[who];
 const A=()=>(cur&&C().actions[cur])||EMPTY;
 const sheetOf=p=>SHEETS.find(s=>s.path===p);
@@ -531,7 +532,7 @@ function drawEd(){const r=ed.getBoundingClientRect(),dpr=devicePixelRatio||1;if(
 let drag=null;
 ed.addEventListener('pointerdown',e=>{area='strip';ed.focus();const f=A().frames[sel];if(!f)return;ed.setPointerCapture(e.pointerId);ed.classList.add('drag');snap();drag={x:e.clientX,y:e.clientY,dx:f.dx,dy:f.dy}});
 ed.addEventListener('pointermove',e=>{if(!drag)return;const f=A().frames[sel],k=(devicePixelRatio||1)/edGeom().z;f.dx=Math.round(drag.dx+(e.clientX-drag.x)*k);f.dy=Math.round(drag.dy+(e.clientY-drag.y)*k);$('#dx').value=f.dx;$('#dy').value=f.dy});
-const endDrag=()=>{if(!drag)return;const f=A().frames[sel];if(f&&f.dx===drag.dx&&f.dy===drag.dy)hist.pop();drag=null;ed.classList.remove('drag');buildStrip()};
+const endDrag=()=>{if(!drag)return;const f=A().frames[sel];if(f&&f.dx===drag.dx&&f.dy===drag.dy){hist.pop();undoLbl()}drag=null;ed.classList.remove('drag');buildStrip()};
 ed.addEventListener('pointerup',endDrag);ed.addEventListener('pointercancel',endDrag);
 ed.addEventListener('wheel',e=>{e.preventDefault();const z=$('#zoom');z.value=Math.min(6,Math.max(1,+z.value-Math.sign(e.deltaY)*.25))},{passive:false});
 
@@ -551,7 +552,8 @@ function loop(now){if(CFG){drawEd();drawPv(now);drawTl()}requestAnimationFrame(l
 /* ---------- 控制項 ---------- */
 $('#who').onchange=e=>{e.target.blur();who=e.target.value;cur=Object.keys(C().actions)[0]||null;sel=0;stripSel.clear();syncUI()};
 $('#scale').onchange=e=>{snap();C().scale=Math.max(.05,(+e.target.value||70)/100);syncUI()};
-for(const id of['dx','dy']){$('#'+id).onchange=e=>{const f=A().frames[sel];if(!f)return;snap();f[id]=Math.round(+e.target.value||0);buildStrip()};$('#'+id).oninput=e=>{const f=A().frames[sel];if(f&&e.target.value!==''&&!isNaN(+e.target.value))f[id]=Math.round(+e.target.value)}}
+for(const id of['dx','dy']){$('#'+id).onchange=e=>{const f=A().frames[sel];if(!f)return;if(!numSnap)snap();numSnap=false;f[id]=Math.round(+e.target.value||0);buildStrip()};$('#'+id).oninput=e=>{const f=A().frames[sel];if(f&&e.target.value!==''&&!isNaN(+e.target.value)){if(!numSnap){snap();numSnap=true}f[id]=Math.round(+e.target.value)}}}
+let numSnap=false;
 $('#ms').onchange=e=>{const f=A().frames[sel];if(!f)return;snap();const v=Math.max(16,Math.round(+e.target.value||100));for(const i of new Set([sel,...stripSel]))if(A().frames[i])A().frames[i].ms=v;syncUI()};
 $('#msAll').onclick=()=>{const f=A().frames[sel];if(!f)return;snap();for(const o of A().frames)o.ms=f.ms;syncUI();say('播放時間已套用到整個動作')};
 $('#zero').onclick=()=>{const f=A().frames[sel];if(!f)return;snap();f.dx=f.dy=0;syncFrame();buildStrip()};
@@ -563,7 +565,7 @@ $('#showCell').onclick=e=>e.target.classList.toggle('on');
 $('#play').onclick=()=>{playing=!playing;$('#play').textContent=playing?'暫停':'播放';$('#play').classList.toggle('on',playing)};
 $('#flip').onclick=e=>{flip=!flip;e.target.classList.toggle('on',flip)};
 $('#bob').onclick=e=>{bob=!bob;e.target.classList.toggle('on',bob)};
-$('#undo').onclick=()=>{const s=hist.pop();if(s){const o=JSON.parse(s);CFG=o.c;POOL=o.p;setTimeout(buildCmds);for(const id of[...libSel])if(!POOL.some(t=>t.id===id))libSel.delete(id);stripSel.clear();syncUI();drawSheet();say('已復原')}};
+$('#undo').onclick=()=>{const s=hist.pop();undoLbl();if(s){const o=JSON.parse(s);CFG=o.c;POOL=o.p;setTimeout(buildCmds);for(const id of[...libSel])if(!POOL.some(t=>t.id===id))libSel.delete(id);stripSel.clear();syncUI();drawSheet();say('已復原')}};
 function fmt(o){return JSON.stringify(o,null,1).replace(/\{\s*("img"[^{}]*?)\s*\}/g,(m,b)=>'{'+b.replace(/\s*\n\s*/g,' ')+'}')+'\n'}
 function cleanCfg(){return JSON.parse(JSON.stringify(CFG))}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
@@ -576,9 +578,10 @@ $('#clearLocal').onclick=async()=>{if(!confirm('刪掉這台電腦存的設定�
 $('#jsonIn').onchange=e=>{const fl=e.target.files[0];if(!fl)return;fl.text().then(async t=>{snap();CFG=normalize(JSON.parse(t));await Promise.all([...usedPaths()].map(ensureSheet));cur=Object.keys(C().actions)[0]||null;syncUI();syncSheetUI();buildCmds();
   const miss=[...usedPaths()].filter(p=>!sheetOf(p));say('已匯入 '+fl.name+(miss.length?'；找不到圖：'+miss.join('、'):''),miss.length)}).catch(()=>say('這個檔案讀不懂',1));e.target.value=''};
 document.addEventListener('keydown',e=>{const tg=e.target,isText=tg.tagName==='TEXTAREA'||tg.tagName==='INPUT'&&tg.type==='text';
+  if(!isText&&(e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.code==='KeyZ'){e.preventDefault();if(tg.tagName==='INPUT')tg.blur();$('#undo').click();return}
   const offMode=tg.id==='dx'||tg.id==='dy'||tg===ed;
   if(!isText&&!offMode&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const F=A().frames;if(F.length){e.preventDefault();sel=(sel+(e.key==='ArrowLeft'?-1:1)+F.length)%F.length;stripSel.clear();syncFrame();const el=document.querySelectorAll('#strip .fr')[sel];if(el)el.scrollIntoView({block:'nearest',inline:'nearest'});if(tg.tagName==='SELECT'||tg.type==='range')tg.blur()}return}
-  if(!isText&&offMode&&/^Arrow/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const f=A().frames[sel];if(f){e.preventDefault();const st=e.shiftKey?10:1,mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];if(!e.repeat)snap();f.dx+=mv[0];f.dy+=mv[1];$('#dx').value=f.dx;$('#dy').value=f.dy;clearTimeout(kT);kT=setTimeout(buildStrip,250);return}}
+  if(!isText&&offMode&&/^Arrow/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const f=A().frames[sel];if(f){e.preventDefault();const st=e.shiftKey?10:1,mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];snap();f.dx+=mv[0];f.dy+=mv[1];$('#dx').value=f.dx;$('#dy').value=f.dy;clearTimeout(kT);kT=setTimeout(buildStrip,250);return}}
   if(!isText&&(e.ctrlKey||e.metaKey)&&area==='strip'&&tg.tagName!=='INPUT'){if(e.code==='KeyC'){e.preventDefault();copyFrames();return}if(e.code==='KeyV'){e.preventDefault();pasteFrames();return}}
   // 只有在打字的欄位裡不攔快捷鍵；數字欄位只讓數字、刪除、Enter、Tab 照常輸入
   if(isText||e.isComposing)return;
@@ -613,7 +616,7 @@ function zip(files){const parts=[],cd=[];let off=0;const enc=new TextEncoder();
     cd.push(c,nm);off+=30+nm.length+f.data.length}
   const cdSize=cd.reduce((s,p)=>s+p.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdSize,true);e.setUint32(16,off,true);
   return new Blob([...parts,...cd,e],{type:'application/zip'})}
-boot();requestAnimationFrame(loop);
+boot();undoLbl();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
