@@ -43,6 +43,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .overImg{display:block;width:min(560px,94%);max-height:42%;object-fit:contain;filter:drop-shadow(0 10px 30px #000a);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 #over .card{padding:14px 18px}
+#pause,#howOv{z-index:8}#howBox{width:min(760px,100%);height:100%;display:flex;flex-direction:column;gap:10px}#howFrame{flex:1;width:100%;border:2px solid #ffcf3f55;border-radius:16px;background:#1e1622}#howClose{flex:0 0 auto}
 .card{width:min(460px,100%);background:#1e1622f2;border:2px solid #ffcf3f55;border-radius:20px;padding:22px;box-shadow:0 20px 60px #000a;max-height:100%;overflow:auto}
 .card h2{margin:0 0 6px;font-size:34px;font-weight:900;line-height:1.05;color:var(--yel);text-wrap:balance}
 .card p{margin:6px 0 14px;color:#e8d9cc;font-size:15px}
@@ -61,7 +62,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 #hud .who span{font-size:17px;font-weight:700;color:var(--yel);font-variant-numeric:tabular-nums}
 #hOpp{font-size:14px;color:var(--mut);text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hud .hr{display:flex;align-items:center;gap:6px}.ver{font-size:12px;color:var(--mut);opacity:.8;font-variant-numeric:tabular-nums;white-space:nowrap}
-#hMute{min-height:36px;padding:4px 10px;font-size:13px;border-radius:10px}
+#hMute,#hPause{min-height:36px;padding:4px 10px;font-size:13px;border-radius:10px}
 #hud .meter{grid-column:1/-1;position:relative;height:30px;border-radius:9px;background:#0b080d;border:2px solid #ffffff22;overflow:hidden}
 #hFill{position:absolute;inset:0 auto 0 0;width:0;background:var(--yel);transition:width .15s}
 #hLabel{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:18px;font-weight:900;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000}
@@ -84,7 +85,7 @@ footer{padding:6px 14px;font-size:13px;color:var(--mut);background:#1a0c12;borde
 <body>
 <div id="app">
 <header><h1>夜市急急便</h1><span id="net">連線中…</span><small class="ver"></small><button id="muteBtn" title="背景音樂開關">音樂：開</button></header>
-<div id="hud" class="hidden"><div class="who"><i id="hDot"></i><b id="hName"></b><span id="hTime"></span></div><div id="hOpp"></div><span class="hr"><small class="ver"></small><button id="hMute">音樂</button></span><div class="meter"><div id="hFill"></div><span id="hLabel"></span></div><small id="hHint"></small></div>
+<div id="hud" class="hidden"><div class="who"><i id="hDot"></i><b id="hName"></b><span id="hTime"></span></div><div id="hOpp"></div><span class="hr"><small class="ver"></small><button id="hMute">音樂</button><button id="hPause" title="暫停（Esc）">暫停</button></span><div class="meter"><div id="hFill"></div><span id="hLabel"></span></div><small id="hHint"></small></div>
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="title" class="ov"><div id="tWrap"><img src="assets/title.png" alt="夜市急急便"><button id="startBtn" aria-label="遊戲開始"></button></div></div>
@@ -108,6 +109,14 @@ footer{padding:6px 14px;font-size:13px;color:var(--mut);background:#1a0c12;borde
     <div class="row"><input id="linkOut" readonly><button id="copyBtn" style="flex:0 0 auto">複製邀請連結</button></div>
     <p class="small">把邀請連結傳給朋友，對方打開就會自動填好房間碼。遊戲會同時試「直連」和「伺服器轉送」兩種連線，哪個通就用哪個，右上角會顯示目前用哪一種。</p>
   </div></div>
+  <div id="pause" class="ov hidden"><div class="card" style="text-align:center">
+    <h2>暫停</h2><p class="small" id="pauseNote"></p>
+    <div class="row"><button class="go" id="resumeBtn">繼續遊戲</button></div>
+    <div class="row"><button id="pHowBtn">遊戲說明</button></div>
+    <div class="row"><button id="titleBtn">回到標題</button></div>
+    <p class="small" style="opacity:.6">按 Esc 也可以繼續</p>
+  </div></div>
+  <div id="howOv" class="ov hidden"><div id="howBox"><iframe id="howFrame" title="遊戲說明"></iframe><button class="go" id="howClose">返回（Esc）</button></div></div>
   <div id="over" class="ov hidden"><img id="overWin" class="overImg hidden" src="assets/win.png" alt="勝利"><img id="overLose" class="overImg hidden" src="assets/lose.png" alt="失敗"><div class="card">
     <h2 id="overT">結果</h2>
     <p id="overP"></p>
@@ -323,7 +332,7 @@ setInterval(schedule,25);
 $('#muteBtn').onclick=()=>{initAudio();musicOn=!musicOn;if(musicG)musicG.gain.value=musicOn?.42:0;$('#muteBtn').textContent='音樂：'+(musicOn?'開':'關');$('#hMute').textContent=musicOn?'音樂':'靜音'};
 $('#hMute').onclick=()=>$('#muteBtn').click();
 // 版本號：每次推送都要加一
-const GAME_VERSION='v1.0.21';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
+const GAME_VERSION='v1.0.22';document.querySelectorAll('.ver').forEach(e=>e.textContent=GAME_VERSION);
 
 /* ---------- 輸入 ---------- */
 const keys=new Set(),pressed=new Set();
@@ -361,7 +370,7 @@ const joyEnd=e=>{if(e.pointerId!==joy.id)return;joy.on=false;joy.x=joy.y=0;joyCe
 jz.addEventListener('pointerup',joyEnd);jz.addEventListener('pointercancel',joyEnd);
 $('#fartBtn').addEventListener('pointerdown',e=>{e.preventDefault();initAudio();touchFart.v=true;$('#fartBtn').classList.add('on');setTimeout(()=>$('#fartBtn').classList.remove('on'),120)});
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
-function readInput(ctrl){let x=0,y=0,f=false;const K=k=>keys.has(k),P=k=>pressed.has(k);
+function readInput(ctrl){let x=0,y=0,f=false;if(paused)return{x,y,f};const K=k=>keys.has(k),P=k=>pressed.has(k);
   if(ctrl!=='k2'){if(K('a'))x--;if(K('d'))x++;if(K('w'))y--;if(K('s'))y++;if(P('f'))f=true;if(ctrl==='k1'&&P(' '))f=true}
   if(ctrl!=='k1'){if(K('ArrowLeft'))x--;if(K('ArrowRight'))x++;if(K('ArrowUp'))y--;if(K('ArrowDown'))y++}
   if(ctrl==='any'){if(P(' '))f=true;if(joy.on){x+=joy.x;y+=joy.y}if(touchFart.v){f=true;touchFart.v=false}}
@@ -712,15 +721,27 @@ function view(vx,vy,vw,vh,focus,t){
   cx.restore()}
 const zoomFor=(w,h)=>h>w*1.1?clamp(Math.min(w/400,h/600),.6,1.6):clamp(Math.min(w/760,h/470),.6,1.6);
 let lastT=performance.now();
+/* ---------- 暫停（Esc）：單人／同一台雙人會整個停住；連線對戰對手不會停，只是自己的角色原地不動 ---------- */
+let paused=false;
+function setPause(v){if(state!=='play')v=false;paused=v;keys.clear();pressed.clear();$('#pause').classList.toggle('hidden',!v);if(!v)$('#howOv').classList.add('hidden');$('#pauseNote').textContent=mode==='online'?'連線對戰中對手不會停下來，你的角色會先原地不動。':''}
+function openHow(){const f=$('#howFrame');if(!f.getAttribute('src'))f.setAttribute('src','how-to.html');$('#howOv').classList.remove('hidden')}
+addEventListener('keydown',e=>{if(e.key!=='Escape'||e.repeat)return;if(!$('#howOv').classList.contains('hidden')){e.preventDefault();$('#howOv').classList.add('hidden');return}if(state==='play'){e.preventDefault();try{sfx.click()}catch(_){}setPause(!paused)}},true);
+$('#hPause').onclick=()=>{sfx.click();setPause(true)};
+$('#resumeBtn').onclick=()=>{sfx.click();setPause(false)};
+$('#pHowBtn').onclick=()=>{sfx.click();openHow()};
+addEventListener('message',e=>{if(e.data==='yeshi-closeHow'){$('#howOv').classList.add('hidden');focus()}});
+$('#howClose').onclick=()=>{sfx.click();$('#howOv').classList.add('hidden');focus()};
+$('#titleBtn').onclick=()=>{sfx.click();setPause(false);setMusic('menu');if(nr){nr.leave();nr=null}peersNow=[];state='menu';players=[];for(const id of ['over','menu','lobby'])$('#'+id).classList.add('hidden');$('#pad').classList.add('hidden');$('#title').classList.remove('hidden')};
 function frame(now){try{dbgTick(now)}catch(e){}const dt=Math.min(.05,(now-lastT)/1000);lastT=now;const t=now/1000;
   cx.setTransform(DPR,0,0,DPR,0,0);
+  if(paused&&state!=='play')setPause(false);const frz=paused&&mode!=='online';
   if(state==='play'||state==='over'&&players.length){
-    if(state==='play'){gt+=dt;for(const p of players){if(p.remote){const k=Math.min(1,dt*12);const ox=p.x;p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;p.walk+=Math.abs(p.x-ox)*.08+(p.mv||0)*dt*.05;p.el+=p.res?0:dt}else updateP(p,dt)}
+    if(state==='play'&&!frz){gt+=dt;for(const p of players){if(p.remote){const k=Math.min(1,dt*12);const ox=p.x;p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;p.walk+=Math.abs(p.x-ox)*.08+(p.mv||0)*dt*.05;p.el+=p.res?0:dt}else updateP(p,dt)}
       const m=me();const anyU=players.some(p=>!p.remote&&p.ph===2&&!p.res);urgentMusic=anyU;if(musicMode==='game')bpm=anyU?124:96;
       if(mode==='online'&&nr&&now-lastSend>66){lastSend=now;nr.presence({g:{n:round,x:Math.round(m.x),y:Math.round(m.y),f:Math.round(m.f),u:Math.round(m.u),ph:m.ph,d:m.face,s:m.stun>0?1:0,ea:(m.ph===1&&m.eat>=0&&m.ep>=EAT_WAIT&&m.stun<=0)?1:0,fl:m.fall>0?+m.fall.toFixed(1):0,m:Math.round(Math.hypot(m.vx,m.vy)),fc:m.fc,fx:Math.round(m.fx),fy:Math.round(m.fy),fr:m.fr,r:m.res==='win'||m.res==='boom'?m.res:null,e:m.end?+m.end.toFixed(2):0}}).catch(()=>{})}
       checkEnd(dt)}
-    for(const p of players)for(const m of p.msgs)m.life-=dt;for(const p of players)p.msgs=p.msgs.filter(m=>m.life>0).slice(-3);
-    for(const c of clouds){c.life-=dt;c.y-=dt*8}clouds=clouds.filter(c=>c.life>0);
+    if(!frz){for(const p of players)for(const m of p.msgs)m.life-=dt;for(const p of players)p.msgs=p.msgs.filter(m=>m.life>0).slice(-3);
+    for(const c of clouds){c.life-=dt;c.y-=dt*8}clouds=clouds.filter(c=>c.life>0)}
     if(mode==='local'){if(VW>=VH){view(0,0,VW/2-1,VH,players[0],t);view(VW/2+1,0,VW/2-1,VH,players[1],t)}else{view(0,0,VW,VH/2-1,players[0],t);view(0,VH/2+1,VW,VH/2-1,players[1],t)}cx.fillStyle='#e8343c';if(VW>=VH)cx.fillRect(VW/2-1,0,2,VH);else cx.fillRect(0,VH/2-1,VW,2)}
     else view(0,0,VW,VH,me(),t)}
   else{// 選單背景：夜市街景慢慢移動

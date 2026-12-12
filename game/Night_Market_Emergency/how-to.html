@@ -181,5 +181,8 @@ footer a{color:var(--mut)}
 
 <footer>音效取樣：<a href="https://github.com/jeroenjanssens/beatbox-samples">beatbox-samples</a> by Jeroen Janssens（CC BY 4.0），經剪輯、變調與混音。</footer>
 </main>
+<script>/* 在遊戲暫停選單裡打開時：「回遊戲」和 Esc 都只是關掉說明 */
+if(window.top!==window){const c=()=>parent.postMessage('yeshi-closeHow','*');document.querySelectorAll('a[href="./"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();c()}));addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();c()}})}
+</script>
 </body>
 </html>
