@@ -38,6 +38,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #title{background:#0b0910;padding:0;z-index:5}
 #tWrap{position:relative;flex:0 0 auto}#tWrap img{display:block;width:100%;height:100%}
 #startBtn{position:absolute;left:22.2%;top:87.1%;width:53.5%;height:9.3%;border:0;border-radius:999px;background:transparent;cursor:pointer;padding:0}
+#tapStart{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(8,6,12,.72);backdrop-filter:blur(3px);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#tapStart b{font-size:clamp(22px,6vw,40px);color:#fff;letter-spacing:.12em;text-shadow:0 2px 12px #000;animation:tapPulse 1.6s ease-in-out infinite}
+#tapStart small{font-size:clamp(12px,3vw,15px);color:#fffb;letter-spacing:.08em}
+@keyframes tapPulse{0%,100%{opacity:.55;transform:scale(.97)}50%{opacity:1;transform:scale(1.03)}}
+@media (prefers-reduced-motion:reduce){#tapStart b{animation:none}}
 #startBtn:active{background:#fff3}#startBtn:focus-visible{outline:3px solid #fff}
 #over{flex-direction:column;gap:10px}
 .overImg{display:block;width:min(560px,94%);max-height:42%;object-fit:contain;filter:drop-shadow(0 10px 30px #000a);animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
@@ -102,6 +107,7 @@ footer{padding:6px 14px;font-size:13px;color:var(--mut);background:#1a0c12;borde
 <div id="hud" class="hidden"><div class="who"><i id="hDot"></i><b id="hName"></b><span id="hTime"></span><em id="hCnt"></em></div><div id="hOpp"></div><span class="hr"><small class="ver"></small><button id="hMute">音樂</button><button id="hPause" title="暫停（Esc）">暫停</button></span><div class="meter"><div id="hFill"></div><span id="hLabel"></span><b id="hFx">💥 便意歸零！</b></div><small id="hHint"></small></div>
 <div id="stage">
   <canvas id="cv"></canvas>
+  <div id="tapStart" role="button" tabindex="0" aria-label="點一下開始，開啟音樂"><b>點一下開始</b><small>🔊 開啟音樂</small></div>
   <div id="title" class="ov"><div id="tWrap"><img src="assets/title.png" alt="夜市急急便"><button id="startBtn" aria-label="遊戲開始"></button></div></div>
   <div id="menu" class="ov hidden"><div class="card">
     <h2>吃飽了，然後呢？</h2>
@@ -777,6 +783,10 @@ new ResizeObserver(resize).observe(stage);resize();
 function fitTitle(){const r=stage.getBoundingClientRect(),k=Math.min(r.width/811,r.height/869)*.97,w=document.getElementById('tWrap');w.style.width=811*k+'px';w.style.height=869*k+'px'}
 new ResizeObserver(fitTitle).observe(stage);fitTitle();
 addEventListener('pointerdown',()=>initAudio(),{once:true});addEventListener('keydown',()=>initAudio(),{once:true});
+(function(){const ts=document.getElementById('tapStart');if(!ts)return;let done=false;
+  const go=e=>{if(done)return;done=true;if(e){e.preventDefault();e.stopPropagation()}initAudio();try{sfx.click()}catch(x){}ts.classList.add('hidden');removeEventListener('keydown',onKey,true);const sb=document.getElementById('startBtn');if(sb)sb.focus({preventScroll:true})};
+  const onKey=e=>{if(e.repeat)return;go(e)};
+  ts.addEventListener('click',go);addEventListener('keydown',onKey,true);ts.focus({preventScroll:true})})();
 document.getElementById('startBtn').onclick=()=>{initAudio();try{sfx.click()}catch(e){}document.getElementById('title').classList.add('hidden');document.getElementById('menu').classList.remove('hidden');const ci=document.getElementById('codeIn');if(ci&&ci.value)document.getElementById('joinBtn').focus()};
 addEventListener('keydown',e=>{if(e.key==='Enter'&&!document.getElementById('title').classList.contains('hidden')){e.preventDefault();document.getElementById('startBtn').click()}},true);
 function drawDog(q,t){if(q.st){cx.save();cx.translate(q.x,q.y);cx.fillStyle='#ffe066';for(let i=0;i<3;i++){const a=t*6+i*2.1;cx.beginPath();cx.arc(Math.cos(a)*16,-40+Math.sin(a)*5,3.5,0,7);cx.fill()}cx.restore();t=0}
