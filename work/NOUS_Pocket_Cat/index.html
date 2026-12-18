@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f8f4">
+  <title>NOUS Pocket Cat</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header><div class="brand"><span class="logo">N<span>✦</span></span><span>NOUS<small>POCKET CAT</small></span></div><button class="device" id="diagnostics" aria-expanded="false"><span id="dot" class="dot"></span><span id="env">瀏覽器測試</span><span class="chevron">⌄</span></button></header>
+    <section class="hello"><div><p class="eyebrow">你的學習夥伴</p><h1>來陪小麥一下。</h1></div><div class="bond"><span>♥</span><strong id="level">Lv. 1</strong></div></section>
+    <section class="room" aria-label="3D 寵物互動空間"><canvas id="world" aria-label="小麥的3D房間，點擊地板移動，點擊貓咪撫摸"></canvas><div id="roomStatus" class="room-status"><span class="live"></span><span id="activity">悠閒散步中</span></div><button id="camera" class="camera" aria-label="旋轉視角">↻</button><p class="hint" id="hint">點小麥摸摸牠，點地板讓牠走過去</p><div class="speech" id="speech" role="status" aria-live="polite">喵，今天也一起努力吧！</div><div class="fallback" id="fallback" hidden><strong>這部裝置未能建立 WebGL</strong><p>請開啟診斷資訊，或用最新版 LINE 再試一次。</p></div></section>
+    <section class="status"><div><span class="status-icon">♥</span><div><label>親密度</label><div class="bar"><i id="bondbar"></i></div></div><strong id="bondvalue">35</strong></div><div><span class="status-icon energy">✦</span><div><label>活力</label><div class="bar"><i id="energybar"></i></div></div><strong id="energyvalue">85</strong></div></section>
+    <section class="actions" aria-label="寵物互動"><button data-action="pet"><span>♡</span>摸摸</button><button data-action="feed"><span>🍪</span>餵食</button><button data-action="play"><span>✳</span>玩耍</button><button data-action="sleep"><span>☾</span>睡覺</button></section>
+    <section class="detail" id="detail" hidden><h2>裝置診斷 <span id="fps">-- FPS</span></h2><dl><dt>執行環境</dt><dd id="runtime">偵測中</dd><dt>WebGL</dt><dd id="glversion">偵測中</dd><dt>GPU</dt><dd id="gpu">偵測中</dd><dt>畫面解析度</dt><dd id="resolution">--</dd><dt>LIFF SDK</dt><dd id="liffstatus">未設定 LIFF ID</dd></dl><form id="liffForm"><label for="liffId">LIFF ID（選填）</label><div class="formrow"><input id="liffId" placeholder="例如 1234567890-AbCdEfGh" autocomplete="off"><button type="submit">套用</button></div><p>直接在 LINE 點開網址可先測 WebGL；正式 LIFF 需在 LINE Developers 註冊此 HTTPS 頁面，取得 LIFF ID 後使用 LIFF URL 開啟。</p></form><button class="reset" id="reset">重設寵物狀態</button></section>
+    <footer>NOUS · 3D WebGL Prototype <span>r1</span></footer>
+  </main>
+  <script src="app.js" defer></script>
+</body>
+</html>
